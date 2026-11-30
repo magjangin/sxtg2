@@ -11,6 +11,7 @@ using RhythmGame.Play;
 using UnityEngine;
 using UnityEngine.UI;
 using UnityEngine.Video;
+using sxtg2.Features;
 using sxtg2.Helpers;
 using sxtg2.Helpers.Track;
 using sxtg2.Helpers.UI;
@@ -75,6 +76,13 @@ namespace sxtg2.Hooks
             }
         }
 
+        [HarmonyPatch("FetchBMSToModules")]
+        [HarmonyPostfix]
+        private static void FetchBMSToModulesPostfix()
+        {
+            JudgmentBar.RefreshJudgeRange();
+        }
+
         [HarmonyPatch("CheckBGMStart")]
         [HarmonyPrefix]
         private static bool CheckBGMStartPrefix(TrackData ___playTrack)
@@ -88,12 +96,20 @@ namespace sxtg2.Hooks
     {
         private static bool _isInitialized = false;
         private static bool _generateErrorLogged = false;
-        private static readonly AccessTools.FieldRef<RG_NoteObject, RectTransform> ShortNote =
-            AccessTools.FieldRefAccess<RG_NoteObject, RectTransform>("shortNote");
-        private static readonly AccessTools.FieldRef<RG_NoteObject, RectTransform> TailNote =
-            AccessTools.FieldRefAccess<RG_NoteObject, RectTransform>("tailNote");
-        private static readonly AccessTools.FieldRef<RG_NoteObject, RectTransform> HoldTexture =
-            AccessTools.FieldRefAccess<RG_NoteObject, RectTransform>("holdTexture");
+        private static bool _fieldsResolved;
+        private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _shortNoteRef;
+        private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _tailNoteRef;
+        private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _holdTextureRef;
+
+        private static void EnsureFields()
+        {
+            if (_fieldsResolved)
+                return;
+            _fieldsResolved = true;
+            _shortNoteRef = SafeReflect.FieldRef<RG_NoteObject, RectTransform>("shortNote");
+            _tailNoteRef = SafeReflect.FieldRef<RG_NoteObject, RectTransform>("tailNote");
+            _holdTextureRef = SafeReflect.FieldRef<RG_NoteObject, RectTransform>("holdTexture");
+        }
 
         public static void Initialize()
         {
@@ -143,12 +159,16 @@ namespace sxtg2.Hooks
 
         private static void ApplyCustomSprites(RG_NoteObject noteInstance, GameObject noteObject)
         {
+            EnsureFields();
             string noteType = CustomNoteSpriteLoader.ExtractNoteType(noteObject.name);
             ModLog.Verbose($"[NoteSpriteHook] 노트 생성: name={noteObject.name}, 추출된 타입={(string.IsNullOrEmpty(noteType) ? "(없음)" : noteType)}");
 
-            ApplyToTarget(ShortNote(noteInstance), CustomNoteSpriteLoader.GetCustomSpriteForNote(noteType));
-            ApplyToTarget(TailNote(noteInstance), CustomNoteSpriteLoader.GetTailNoteSprite(noteType));
-            ApplyToTarget(HoldTexture(noteInstance), CustomNoteSpriteLoader.GetHoldTextureSprite(noteType));
+            if (_shortNoteRef != null)
+                ApplyToTarget(_shortNoteRef(noteInstance), CustomNoteSpriteLoader.GetCustomSpriteForNote(noteType));
+            if (_tailNoteRef != null)
+                ApplyToTarget(_tailNoteRef(noteInstance), CustomNoteSpriteLoader.GetTailNoteSprite(noteType));
+            if (_holdTextureRef != null)
+                ApplyToTarget(_holdTextureRef(noteInstance), CustomNoteSpriteLoader.GetHoldTextureSprite(noteType));
         }
 
         private static void ApplyToTarget(RectTransform target, Sprite sprite)
@@ -212,7 +232,12 @@ namespace sxtg2.Hooks
                 }
 
                 if (amplitude <= 0f)
+                {
+                    var current = state.Root.anchoredPosition;
+                    if (current.x != state.BaseX)
+                        state.Root.anchoredPosition = new Vector2(state.BaseX, current.y);
                     return;
+                }
 
                 float angle = __0 * SaveCustomKeyConfig.NoteSwaySpeed * 2f * Mathf.PI + state.Phase;
                 float offset = amplitude * Mathf.Sin(angle);
@@ -274,22 +299,38 @@ namespace sxtg2.Hooks
             public int LastSoftness;
         }
 
-        private sealed class ClipResult
+        private readonly struct ClipResult
         {
-            public Vector4 Padding;
-            public int Softness;
+            public readonly Vector4 Padding;
+            public readonly int Softness;
+
+            public ClipResult(Vector4 padding, int softness)
+            {
+                Padding = padding;
+                Softness = softness;
+            }
         }
 
         // 가리지 않는 쪽에 주는 패딩. 음수 패딩은 클립 영역을 바깥으로 넓힌다.
         private const float Unbounded = 100000f;
         private static readonly Vector4 NoClip = new Vector4(-Unbounded, -Unbounded, -Unbounded, -Unbounded);
 
-        private static readonly AccessTools.FieldRef<RG_NoteObject, RectTransform> ShortNote =
-            AccessTools.FieldRefAccess<RG_NoteObject, RectTransform>("shortNote");
-
+        private static bool _reflectResolved;
+        private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _shortNoteRef;
         // RectMask2D가 패딩을 적용하는 캔버스(비공개 프로퍼티). 이 캔버스 좌표계로 계산해야 Unity와 어긋나지 않는다.
-        private static readonly Func<RectMask2D, Canvas> MaskCanvas =
-            AccessTools.MethodDelegate<Func<RectMask2D, Canvas>>(AccessTools.PropertyGetter(typeof(RectMask2D), "Canvas"));
+        private static Func<RectMask2D, Canvas> _maskCanvas;
+
+        private static bool EnsureReflection()
+        {
+            if (!_reflectResolved)
+            {
+                _reflectResolved = true;
+                _shortNoteRef = SafeReflect.FieldRef<RG_NoteObject, RectTransform>("shortNote");
+                _maskCanvas = SafeReflect.MethodDelegate<Func<RectMask2D, Canvas>>(
+                    AccessTools.PropertyGetter(typeof(RectMask2D), "Canvas"));
+            }
+            return _shortNoteRef != null && _maskCanvas != null;
+        }
 
         private static readonly Dictionary<int, CoverState> States = new Dictionary<int, CoverState>();
 
@@ -330,8 +371,14 @@ namespace sxtg2.Hooks
 
             try
             {
+                if (!EnsureReflection())
+                {
+                    LogFailureOnce("노트 내부 필드 또는 RectMask2D.Canvas를 찾지 못해 가림을 적용하지 않습니다.");
+                    return;
+                }
+
                 var root = __result.transform as RectTransform;
-                var shortNote = ShortNote(__result);
+                var shortNote = _shortNoteRef(__result);
                 if (root == null || shortNote == null)
                     return;
 
@@ -383,9 +430,18 @@ namespace sxtg2.Hooks
 
         private static void Apply(CoverState state)
         {
-            var clip = ComputeClip(state);
-            Vector4 padding = clip?.Padding ?? NoClip;
-            int softness = clip?.Softness ?? Mathf.RoundToInt(SaveCustomKeyConfig.LaneCoverSoftness);
+            Vector4 padding;
+            int softness;
+            if (TryComputeClip(state, out var clip))
+            {
+                padding = clip.Padding;
+                softness = clip.Softness;
+            }
+            else
+            {
+                padding = NoClip;
+                softness = Mathf.RoundToInt(SaveCustomKeyConfig.LaneCoverSoftness);
+            }
 
             // padding을 넣을 때마다 자식들의 클리핑이 다시 계산되므로 실제로 바뀐 경우에만 넣는다.
             if (float.IsNaN(state.LastPadding.x) || (padding - state.LastPadding).sqrMagnitude > 0.25f)
@@ -401,14 +457,18 @@ namespace sxtg2.Hooks
             }
         }
 
-        /// <summary>보이는 띠에 해당하는 RectMask2D 패딩과 흐림 폭. 계산할 수 없으면 null(= 가리지 않음).</summary>
-        private static ClipResult ComputeClip(CoverState state)
+        /// <summary>보이는 띠에 해당하는 RectMask2D 패딩과 흐림 폭. 계산할 수 없으면 false(= 가리지 않음).</summary>
+        private static bool TryComputeClip(CoverState state, out ClipResult clip)
         {
+            clip = default;
+            if (_maskCanvas == null)
+                return false;
+
             RectTransform shortNote = state.ShortNote;
             var space = shortNote.parent as RectTransform;
-            Canvas maskCanvas = MaskCanvas(state.Mask);
+            Canvas maskCanvas = _maskCanvas(state.Mask);
             if (space == null || maskCanvas == null)
-                return null;
+                return false;
 
             Transform canvasSpace = maskCanvas.transform;
             Canvas rootCanvas = maskCanvas.rootCanvas;
@@ -422,7 +482,7 @@ namespace sxtg2.Hooks
 
             var band = SaveCustomKeyConfig.LaneCover;
             if (!TryGetLaneDistances(state.Root, cam, judgeWorld, upWorld, band, out var lane))
-                return null;
+                return false;
 
             bool hasHidden = band.HasNear;
             bool hasSudden = band.HasFar;
@@ -445,7 +505,7 @@ namespace sxtg2.Hooks
             if (clipTop <= maskRect.yMin || clipBottom >= maskRect.yMax || clipTop <= clipBottom)
             {
                 LogFailureOnce($"보이는 띠({clipBottom:0.#} ~ {clipTop:0.#})가 노트 사각형({maskRect.yMin:0.#} ~ {maskRect.yMax:0.#})과 겹치지 않아 가리지 않습니다.");
-                return null;
+                return false;
             }
 
             // 경계마다 흐림 폭: 페이드 구간이 있으면 그 길이의 2배(셰이더는 softness/2 안쪽에서 알파 1), 없으면 LaneCoverSoftness.
@@ -479,25 +539,34 @@ namespace sxtg2.Hooks
                 hasHidden, hasSudden, hasHidden && hiddenFades, hasSudden && suddenFades);
             LogJudgeLine(cam, lane.JudgeScreenY, band, nearWorld, farWorld, nearFadeWorld, farFadeWorld, shortNote);
 
-            return new ClipResult
-            {
-                Padding = new Vector4(
+            clip = new ClipResult(
+                new Vector4(
                     -Unbounded,
                     hasLower ? lower - maskRect.yMin : -Unbounded,
                     -Unbounded,
                     hasUpper ? maskRect.yMax - upper : -Unbounded),
-                Softness = Mathf.RoundToInt(Mathf.Clamp(softness, 0f, MaxSoftness))
-            };
+                Mathf.RoundToInt(Mathf.Clamp(softness, 0f, MaxSoftness)));
+            return true;
         }
 
-        private sealed class LaneDistances
+        private readonly struct LaneDistances
         {
-            public int Frame;
-            public float Near;        // 판정선 쪽 경계(히든 / 페이드 아웃 끝)
-            public float Far;         // 화면 끝 쪽 경계(서든 / 페이드 인 시작)
-            public float NearOpaque;  // 페이드 아웃이 시작되는 곳(여기부터 위로는 완전히 보임)
-            public float FarOpaque;   // 페이드 인이 끝나는 곳(여기부터 아래로는 완전히 보임)
-            public float JudgeScreenY;
+            public readonly int Frame;
+            public readonly float Near;        // 판정선 쪽 경계(히든 / 페이드 아웃 끝)
+            public readonly float Far;         // 화면 끝 쪽 경계(서든 / 페이드 인 시작)
+            public readonly float NearOpaque;  // 페이드 아웃이 시작되는 곳(여기부터 위로는 완전히 보임)
+            public readonly float FarOpaque;   // 페이드 인이 끝나는 곳(여기부터 아래로는 완전히 보임)
+            public readonly float JudgeScreenY;
+
+            public LaneDistances(int frame, float near, float far, float nearOpaque, float farOpaque, float judgeScreenY)
+            {
+                Frame = frame;
+                Near = near;
+                Far = far;
+                NearOpaque = nearOpaque;
+                FarOpaque = farOpaque;
+                JudgeScreenY = judgeScreenY;
+            }
         }
 
         // 레인을 따라 이만큼(로컬 단위) 가도 화면 끝에 안 닿으면 소실점에 수렴하는 것으로 본다.
@@ -532,17 +601,13 @@ namespace sxtg2.Hooks
                 edge = farthest;
             float span = edge - judge.y;
 
-            float At(float percent) => FindDistance(cam, judgeWorld, upWorld, judge.y + span * (percent / 100f), sign);
-
-            lane = new LaneDistances
-            {
-                Frame = Time.frameCount,
-                Near = At(band.NearEdge),
-                Far = At(band.FarEdge),
-                NearOpaque = band.NearFades ? At(band.NearOpaque) : 0f,
-                FarOpaque = band.FarFades ? At(band.FarOpaque) : 0f,
-                JudgeScreenY = Screen.height - judge.y
-            };
+            lane = new LaneDistances(
+                Time.frameCount,
+                FindDistance(cam, judgeWorld, upWorld, judge.y + span * (band.NearEdge / 100f), sign),
+                FindDistance(cam, judgeWorld, upWorld, judge.y + span * (band.FarEdge / 100f), sign),
+                band.NearFades ? FindDistance(cam, judgeWorld, upWorld, judge.y + span * (band.NearOpaque / 100f), sign) : 0f,
+                band.FarFades ? FindDistance(cam, judgeWorld, upWorld, judge.y + span * (band.FarOpaque / 100f), sign) : 0f,
+                Screen.height - judge.y);
             LaneCache[key] = lane;
             return true;
         }
@@ -783,18 +848,28 @@ namespace sxtg2.Hooks
     [HarmonyPatch]
     public static class NoteSpeedChaosHook
     {
-        private static readonly AccessTools.FieldRef<RG_NoteObject, RectTransform> ShortNote =
-            AccessTools.FieldRefAccess<RG_NoteObject, RectTransform>("shortNote");
-        private static readonly AccessTools.FieldRef<RG_NoteObject, RectTransform> HoldMask =
-            AccessTools.FieldRefAccess<RG_NoteObject, RectTransform>("holdMask");
-        private static readonly AccessTools.FieldRef<RG_NoteObject, RectTransform> HoldTexture =
-            AccessTools.FieldRefAccess<RG_NoteObject, RectTransform>("holdTexture");
-        private static readonly AccessTools.FieldRef<RG_NoteObject, RectTransform> TailNote =
-            AccessTools.FieldRefAccess<RG_NoteObject, RectTransform>("tailNote");
-        private static readonly AccessTools.FieldRef<RG_NoteObject, float> HoldTextureYOffset =
-            AccessTools.FieldRefAccess<RG_NoteObject, float>("holdTextureYOffset");
+        private static bool _fieldsResolved;
+        private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _shortNoteRef;
+        private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _holdMaskRef;
+        private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _holdTextureRef;
+        private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _tailNoteRef;
+        private static AccessTools.FieldRef<RG_NoteObject, float> _holdTextureYOffsetRef;
 
         private static readonly Dictionary<int, float> Multipliers = new Dictionary<int, float>();
+
+        private static bool EnsureFields()
+        {
+            if (!_fieldsResolved)
+            {
+                _fieldsResolved = true;
+                _shortNoteRef = SafeReflect.FieldRef<RG_NoteObject, RectTransform>("shortNote");
+                _holdMaskRef = SafeReflect.FieldRef<RG_NoteObject, RectTransform>("holdMask");
+                _holdTextureRef = SafeReflect.FieldRef<RG_NoteObject, RectTransform>("holdTexture");
+                _tailNoteRef = SafeReflect.FieldRef<RG_NoteObject, RectTransform>("tailNote");
+                _holdTextureYOffsetRef = SafeReflect.FieldRef<RG_NoteObject, float>("holdTextureYOffset");
+            }
+            return _shortNoteRef != null;
+        }
 
         public static void Reset()
         {
@@ -814,21 +889,24 @@ namespace sxtg2.Hooks
 
             try
             {
+                if (!EnsureFields())
+                    return;
+
                 float multiplier = GetMultiplier(__instance);
                 if (Mathf.Approximately(multiplier, 1f))
                     return;
 
-                var head = ShortNote(__instance);
+                var head = _shortNoteRef(__instance);
                 if (head == null)
                     return;
 
                 float headY = head.anchoredPosition.y * multiplier;
                 head.anchoredPosition = new Vector2(head.anchoredPosition.x, headY);
 
-                if (__instance.Duration == 0f)
+                if (__instance.Duration == 0f || _holdMaskRef == null)
                     return;
 
-                var mask = HoldMask(__instance);
+                var mask = _holdMaskRef(__instance);
                 if (mask == null)
                     return;
 
@@ -837,16 +915,16 @@ namespace sxtg2.Hooks
                 mask.sizeDelta = new Vector2(mask.sizeDelta.x, length);
                 mask.anchoredPosition = new Vector2(mask.anchoredPosition.x, headY + length / 2f);
 
-                var texture = HoldTexture(__instance);
-                if (texture != null)
+                var texture = _holdTextureRef != null ? _holdTextureRef(__instance) : null;
+                if (texture != null && _holdTextureYOffsetRef != null)
                 {
                     // 마스크를 옮겼으면 무늬가 반대로 밀리지 않도록 원본과 같은 상쇄를 다시 건다.
                     texture.anchoredPosition = new Vector2(
                         texture.anchoredPosition.x,
-                        mask.anchoredPosition.y * -1f + HoldTextureYOffset(__instance));
+                        mask.anchoredPosition.y * -1f + _holdTextureYOffsetRef(__instance));
                 }
 
-                var tail = TailNote(__instance);
+                var tail = _tailNoteRef != null ? _tailNoteRef(__instance) : null;
                 if (tail != null)
                 {
                     tail.anchoredPosition = new Vector2(tail.anchoredPosition.x, headY + length);
@@ -923,9 +1001,12 @@ namespace sxtg2.Hooks
         public static float CurrentTimeSeconds = -1f;
         public static bool IsPlayScene = false;
 
+        private static bool _cachesResolved;
         private static Action<RG_PS_Judgement, float, int> _autoPlayJudge;
-        private static FieldInfo _noteJudgeCursorField;
-        private static FieldInfo _numLanesField;
+        private static AccessTools.FieldRef<RG_PS_Judgement, List<int>> _noteJudgeCursorRef;
+        private static AccessTools.FieldRef<RG_PS_Judgement, int> _numLanesRef;
+        private static int _cachedInstanceId;
+        private static int _cachedLaneCount;
 
         [HarmonyPatch(typeof(ManagerPlay), "CheckGameFinished", new[] { typeof(float) })]
         [HarmonyPrefix]
@@ -939,6 +1020,12 @@ namespace sxtg2.Hooks
         private static void RG_PS_Judgement_Update_Postfix(RG_PS_Judgement __instance)
         {
             if (!ModLog.EnableAutoPlay || !IsPlayScene)
+                return;
+
+            // RG_PS_Judgement.Update 앞부분의 조기 반환 조건(일시정지·초기화 전)과 일치시켜
+            // 일시정지 중이나 시작 전 오토 판정이 불리지 않게 한다.
+            var manager = ManagerPlay.Instance;
+            if (__instance == null || !__instance.judgeInputEnabled || manager == null || !manager.initialized)
                 return;
 
             float curTime = CurrentTimeSeconds;
@@ -965,33 +1052,44 @@ namespace sxtg2.Hooks
 
         private static void EnsureCaches()
         {
-            if (_autoPlayJudge == null)
-            {
-                var m = AccessTools.Method(typeof(RG_PS_Judgement), "AutoPlayJudge", new[] { typeof(float), typeof(int) });
-                if (m != null)
-                    _autoPlayJudge = AccessTools.MethodDelegate<Action<RG_PS_Judgement, float, int>>(m);
-            }
+            if (_cachesResolved)
+                return;
+            _cachesResolved = true;
 
-            if (_noteJudgeCursorField == null)
-                _noteJudgeCursorField = AccessTools.Field(typeof(RG_PS_Judgement), "noteJudgeCursor");
-            if (_numLanesField == null)
-                _numLanesField = AccessTools.Field(typeof(RG_PS_Judgement), "numLanes");
+            var m = AccessTools.Method(typeof(RG_PS_Judgement), "AutoPlayJudge", new[] { typeof(float), typeof(int) });
+            _autoPlayJudge = SafeReflect.MethodDelegate<Action<RG_PS_Judgement, float, int>>(m);
+            _noteJudgeCursorRef = SafeReflect.FieldRef<RG_PS_Judgement, List<int>>("noteJudgeCursor");
+            _numLanesRef = SafeReflect.FieldRef<RG_PS_Judgement, int>("numLanes");
         }
 
         private static int GetLaneCount(RG_PS_Judgement instance)
         {
+            int instanceId = instance.GetInstanceID();
+            if (instanceId == _cachedInstanceId && _cachedLaneCount > 0)
+                return _cachedLaneCount;
+
             try
             {
-                if (_noteJudgeCursorField != null)
+                if (_noteJudgeCursorRef != null)
                 {
-                    if (_noteJudgeCursorField.GetValue(instance) is IList list && list.Count > 0)
-                        return list.Count;
+                    var list = _noteJudgeCursorRef(instance);
+                    if (list != null && list.Count > 0)
+                    {
+                        _cachedInstanceId = instanceId;
+                        _cachedLaneCount = list.Count;
+                        return _cachedLaneCount;
+                    }
                 }
 
-                if (_numLanesField != null)
+                if (_numLanesRef != null)
                 {
-                    int n = (int)_numLanesField.GetValue(instance);
-                    if (n > 0 && n <= 10) return n;
+                    int n = _numLanesRef(instance);
+                    if (n > 0 && n <= 10)
+                    {
+                        _cachedInstanceId = instanceId;
+                        _cachedLaneCount = n;
+                        return _cachedLaneCount;
+                    }
                 }
             }
             catch { }
@@ -1081,6 +1179,9 @@ namespace sxtg2.Hooks
     [HarmonyPatch]
     public static class ResultSaveBlockHook
     {
+        private static AccessTools.FieldRef<RhythmGame.Result.ManagerResult, TrackData> _trackDataRef;
+        private static bool _trackDataResolved;
+
         private static IEnumerable<MethodBase> TargetMethods()
         {
             var type = AccessTools.TypeByName("RhythmGame.Result.ManagerResult");
@@ -1093,10 +1194,31 @@ namespace sxtg2.Hooks
             if (m2 != null) yield return m2;
         }
 
-        [HarmonyPrefix]
-        private static bool Prefix(MethodBase __originalMethod)
+        private static bool IsResultCustomTrack(object instance)
         {
-            bool customTrack = CustomPlayState.IsCustomTrackPlay;
+            if (!(instance is RhythmGame.Result.ManagerResult result))
+                return false;
+
+            try
+            {
+                if (!_trackDataResolved)
+                {
+                    _trackDataResolved = true;
+                    _trackDataRef = SafeReflect.FieldRef<RhythmGame.Result.ManagerResult, TrackData>("trackData");
+                }
+
+                return _trackDataRef != null && _trackDataRef(result) is CustomTrackData;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
+        [HarmonyPrefix]
+        private static bool Prefix(object __instance, MethodBase __originalMethod)
+        {
+            bool customTrack = CustomPlayState.IsCustomTrackPlay || IsResultCustomTrack(__instance);
             bool shouldBlock = customTrack || ModLog.BlockSaveBestRanking || ModLog.EnableAutoPlay || ModLog.EnableAllPerfect;
 
             if (shouldBlock)
