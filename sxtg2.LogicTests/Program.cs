@@ -25,6 +25,11 @@ internal static class Program
             ("LaneCoverBand_FadeInAndOutAlone", LaneCoverBand_FadeInAndOutAlone),
             ("LaneCoverBand_StricterEdgeWinsOnSameSide", LaneCoverBand_StricterEdgeWinsOnSameSide),
             ("LaneCoverBand_FadeEndsAreClampedToLane", LaneCoverBand_FadeEndsAreClampedToLane),
+            ("ParseBmsFromText_ResolvesExtendedBpmDefinedAfterChannel08", ParseBmsFromText_ResolvesExtendedBpmDefinedAfterChannel08),
+            ("ParseBmsFromText_ClampsExtremeLowBpm", ParseBmsFromText_ClampsExtremeLowBpm),
+            ("ParseBmsFromText_TrimsNoteDataWhitespaceAndBreaksSameBeatTiesStably", ParseBmsFromText_TrimsNoteDataWhitespaceAndBreaksSameBeatTiesStably),
+            ("IsPlaySceneName_ExcludesPlayLoading", IsPlaySceneName_ExcludesPlayLoading),
+            ("TryParseShapeSetting_ValidatesJudgmentBarShapeRange", TryParseShapeSetting_ValidatesJudgmentBarShapeRange),
         };
 
         var failed = new List<string>();
@@ -332,6 +337,88 @@ internal static class Program
         var band = LaneCoverBand.From(0f, 0f, true, 30f, 80f, true, 10f, 50f);
         AssertBand(band, nearEdge: 0f, nearOpaque: 10f, farOpaque: 0f, farEdge: 30f);
         Assert.True(Math.Abs(band.VisibleSpan - 30f) < 0.001f, $"보이는 구간 길이가 30이어야 합니다: {band}");
+    }
+
+    private static void ParseBmsFromText_ResolvesExtendedBpmDefinedAfterChannel08()
+    {
+        string bms = """
+#BPM 120
+#00108:01
+#00211:01
+#BPM01 240
+""";
+        var result = BmsParser.ParseBmsFromText(bms, "inline");
+        Assert.NotNull(result, "결과가 null입니다.");
+        // 0~1마디(4박) @120 = 2.0초, 1~2마디(4박) @240 = 1.0초 → 3.0초
+        float time = result!.Notes.Single().Time;
+        Assert.True(Math.Abs(time - 3.0f) < 0.0001f, $"#mmm08 뒤에 정의된 #BPM01이 적용되지 않았습니다: 예상 3.0초, 실제 {time}");
+    }
+
+    private static void ParseBmsFromText_ClampsExtremeLowBpm()
+    {
+        string bms = """
+#BPM 0.0001
+#00111:01
+#00112:02
+#00212:03
+""";
+        var result = BmsParser.ParseBmsFromText(bms, "inline");
+        Assert.NotNull(result, "결과가 null입니다.");
+        Assert.True(result!.BaseBpm >= 1f, $"최저 BPM 하한(1.0)이 적용되지 않았습니다: {result.BaseBpm}");
+
+        string extBms = """
+#BPM 120
+#BPM01 0.00001
+#00108:01
+#00211:01
+""";
+        var extResult = BmsParser.ParseBmsFromText(extBms, "inline");
+        Assert.NotNull(extResult, "확장 BPM 결과가 null입니다.");
+        // 0~1마디(4박) @120 = 2.0초, 1~2마디(4박) @1(하한 클램프) = 240.0초 → 242.0초
+        float extTime = extResult!.Notes.Single().Time;
+        Assert.True(Math.Abs(extTime - 242.0f) < 0.01f, $"확장 BPM 최저 하한 클램프 예상 242.0초, 실제 {extTime}");
+    }
+
+    private static void ParseBmsFromText_TrimsNoteDataWhitespaceAndBreaksSameBeatTiesStably()
+    {
+        string bms = """
+#BPM 120
+#BPM01 240
+#00103: 78
+#00108: 01
+#00211: 0100
+""";
+        var result = BmsParser.ParseBmsFromText(bms, "inline");
+        Assert.NotNull(result, "결과가 null입니다.");
+        // 1마디 시작 같은 박자에 #00103:78(120) 뒤 #00108:01(240)이 오므로 240이 유지되어 2.0 + 1.0 = 3.0초
+        float time = result!.Notes.Single().Time;
+        Assert.True(Math.Abs(time - 3.0f) < 0.0001f, $"공백 트림 또는 동일 박자 변속 타이브레이크 실패: 예상 3.0초, 실제 {time}");
+    }
+
+    private static void IsPlaySceneName_ExcludesPlayLoading()
+    {
+        Assert.True(!ConfigValueParser.IsPlaySceneName("PlayLoading"), "PlayLoading은 플레이 씬에서 제외되어야 합니다.");
+        Assert.True(!ConfigValueParser.IsPlaySceneName("playloading"), "playloading(소문자)도 제외되어야 합니다.");
+        Assert.True(!ConfigValueParser.IsPlaySceneName("MusicSelect"), "MusicSelect는 플레이 씬이 아닙니다.");
+        Assert.True(!ConfigValueParser.IsPlaySceneName(null), "null은 플레이 씬이 아닙니다.");
+        Assert.True(ConfigValueParser.IsPlaySceneName("Play"), "Play는 플레이 씬이어야 합니다.");
+        Assert.True(ConfigValueParser.IsPlaySceneName("RhythmGame"), "RhythmGame은 플레이 씬이어야 합니다.");
+    }
+
+    private static void TryParseShapeSetting_ValidatesJudgmentBarShapeRange()
+    {
+        // JudgmentBarShape(allowFollow: false): 0..2만 허용, -1/추종은 거부
+        Assert.True(ConfigValueParser.TryParseShapeSetting("0", allowFollow: false, out int s0) && s0 == 0, "0은 허용되어야 합니다.");
+        Assert.True(ConfigValueParser.TryParseShapeSetting("1", allowFollow: false, out int s1) && s1 == 1, "1은 허용되어야 합니다.");
+        Assert.True(ConfigValueParser.TryParseShapeSetting("2", allowFollow: false, out int s2) && s2 == 2, "2는 허용되어야 합니다.");
+        Assert.True(!ConfigValueParser.TryParseShapeSetting("-1", allowFollow: false, out _), "JudgmentBarShape에서 -1은 거부되어야 합니다.");
+        Assert.True(!ConfigValueParser.TryParseShapeSetting("추종", allowFollow: false, out _), "JudgmentBarShape에서 추종은 거부되어야 합니다.");
+        Assert.True(!ConfigValueParser.TryParseShapeSetting("3", allowFollow: false, out _), "3은 거부되어야 합니다.");
+
+        // JudgmentBarRangeShape(allowFollow: true): -1..2 허용
+        Assert.True(ConfigValueParser.TryParseShapeSetting("-1", allowFollow: true, out int rf) && rf == -1, "RangeShape에서 -1은 허용되어야 합니다.");
+        Assert.True(ConfigValueParser.TryParseShapeSetting("추종", allowFollow: true, out int rk) && rk == -1, "RangeShape에서 추종은 허용되어야 합니다.");
+        Assert.True(!ConfigValueParser.TryParseShapeSetting("-2", allowFollow: true, out _), "RangeShape에서 -2는 거부되어야 합니다.");
     }
 
     private static void AssertBand(LaneCoverBand band, float nearEdge, float nearOpaque, float farOpaque, float farEdge)

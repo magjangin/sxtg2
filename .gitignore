@@ -2,6 +2,9 @@
 [Bb]in/
 [Oo]bj/
 artifacts/
+/release/
+packages/
+*.zip
 
 # Decompiled game assembly (generated via ilspycmd, not our source)
 /sxtg2/

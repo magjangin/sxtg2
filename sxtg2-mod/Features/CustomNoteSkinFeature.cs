@@ -30,14 +30,22 @@ namespace sxtg2.Features
         private const string BaseSkinId = "Default";
         private const string TextKeyPrefix = "NoteSkin_" + ItemId + "_";
 
-        private static readonly AccessTools.FieldRef<Setter_NoteSkin, ListViewer> SetterListViewer =
-            AccessTools.FieldRefAccess<Setter_NoteSkin, ListViewer>("listViewer");
-        private static readonly AccessTools.FieldRef<Setter_NoteSkin, List<InventoryItemInfo>> SetterItems =
-            AccessTools.FieldRefAccess<Setter_NoteSkin, List<InventoryItemInfo>>("items");
-        private static readonly AccessTools.FieldRef<ConfirmWindow, InventoryItemObject> ConfirmNoteItem =
-            AccessTools.FieldRefAccess<ConfirmWindow, InventoryItemObject>("noteItem");
-        private static readonly AccessTools.FieldRef<ConfirmWindow, TextLocalizer> ConfirmNoteName =
-            AccessTools.FieldRefAccess<ConfirmWindow, TextLocalizer>("noteDisplayName");
+        private static bool _fieldsResolved;
+        private static AccessTools.FieldRef<Setter_NoteSkin, ListViewer> _setterListViewerRef;
+        private static AccessTools.FieldRef<Setter_NoteSkin, List<InventoryItemInfo>> _setterItemsRef;
+        private static AccessTools.FieldRef<ConfirmWindow, InventoryItemObject> _confirmNoteItemRef;
+        private static AccessTools.FieldRef<ConfirmWindow, TextLocalizer> _confirmNoteNameRef;
+
+        private static void EnsureFields()
+        {
+            if (_fieldsResolved)
+                return;
+            _fieldsResolved = true;
+            _setterListViewerRef = SafeReflect.FieldRef<Setter_NoteSkin, ListViewer>("listViewer");
+            _setterItemsRef = SafeReflect.FieldRef<Setter_NoteSkin, List<InventoryItemInfo>>("items");
+            _confirmNoteItemRef = SafeReflect.FieldRef<ConfirmWindow, InventoryItemObject>("noteItem");
+            _confirmNoteNameRef = SafeReflect.FieldRef<ConfirmWindow, TextLocalizer>("noteDisplayName");
+        }
 
         // 커스텀 노트로 미리보기를 돌리고 있는 인벤토리. 커스텀이 아니면 null.
         private static InventoryPopup _previewPopup;
@@ -90,12 +98,13 @@ namespace sxtg2.Features
 
             try
             {
-                var items = SetterItems(__instance);
+                EnsureFields();
+                var items = _setterItemsRef != null ? _setterItemsRef(__instance) : null;
                 int index = items?.FindIndex(i => i.itemID == ItemId) ?? -1;
-                if (index < 0)
+                if (index < 0 || _setterListViewerRef == null)
                     return;
 
-                SetterListViewer(__instance).SelectIndex(index, 0);
+                _setterListViewerRef(__instance).SelectIndex(index, 0);
                 __instance.ChangeCursorDelta(0);
             }
             catch (Exception ex)
@@ -238,12 +247,13 @@ namespace sxtg2.Features
 
             try
             {
+                EnsureFields();
                 var item = EnsureItem();
                 if (item == null)
                     return;
 
-                ConfirmNoteItem(__instance)?.Fetch(item);
-                ConfirmNoteName(__instance)?.Refresh(TextKeyPrefix + "DisplayName");
+                _confirmNoteItemRef?.Invoke(__instance)?.Fetch(item);
+                _confirmNoteNameRef?.Invoke(__instance)?.Refresh(TextKeyPrefix + "DisplayName");
             }
             catch (Exception ex)
             {

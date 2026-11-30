@@ -36,6 +36,29 @@ namespace sxtg2.Features
         private static readonly Dictionary<(int, int), Texture2D> CapsuleTexCache = new Dictionary<(int, int), Texture2D>();
         private static readonly Dictionary<(int, int), Texture2D> TriangleTexCache = new Dictionary<(int, int), Texture2D>();
 
+        public static void Reset()
+        {
+            HitHistory.Clear();
+            _lastHitOffsetMs = 0f;
+            _lastHitTime = -999f;
+            _lastHitColor = Color.white;
+            _lastHitJudge = -1;
+            RangeMs[0] = 36f;
+            RangeMs[1] = 85f;
+            RangeMs[2] = 136f;
+            RangeMs[3] = 187f;
+        }
+
+        private static void ClearTextureCache(Dictionary<(int, int), Texture2D> cache)
+        {
+            foreach (var tex in cache.Values)
+            {
+                if (tex != null)
+                    UnityEngine.Object.Destroy(tex);
+            }
+            cache.Clear();
+        }
+
         /// <summary>난이도별로 다른 실제 판정 범위를 게임에서 읽어온다.</summary>
         public static void RefreshJudgeRange()
         {
@@ -287,7 +310,7 @@ namespace sxtg2.Features
 
             // 판정 범위가 자잘하게 바뀔 때마다 캐시가 무한정 쌓이는 걸 막는 안전장치
             if (CapsuleTexCache.Count > 64)
-                CapsuleTexCache.Clear();
+                ClearTextureCache(CapsuleTexCache);
 
             var tex = new Texture2D(w, h, TextureFormat.ARGB32, false)
             {
@@ -335,7 +358,7 @@ namespace sxtg2.Features
                 return cached;
 
             if (TriangleTexCache.Count > 64)
-                TriangleTexCache.Clear();
+                ClearTextureCache(TriangleTexCache);
 
             var tex = new Texture2D(w, h, TextureFormat.ARGB32, false)
             {
@@ -400,7 +423,7 @@ namespace sxtg2.Features
                 var type = AccessTools.TypeByName(typeName);
                 if (type == null) continue;
 
-                var methods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static);
+                var methods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
                 foreach (var m in methods)
                 {
                     if (m.Name != "OnGetJudge") continue;
