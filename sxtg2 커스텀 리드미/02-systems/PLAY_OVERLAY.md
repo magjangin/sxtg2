@@ -8,8 +8,8 @@
 - 표시 여부: `SaveCustomKey/config.txt`의 `EnableJudgmentBar`, `EnableKeyViewer`
   (설정 파일 전체 설명은 `01-user-guide/INSTALL_AND_LAYOUT.md` 6절 참고)
 
-두 오버레이 모두 `AutoPlayHook.IsPlayScene`이 참일 때만 갱신/렌더링됩니다. 이 플래그는
-`Main.UpdatePlaySceneState()`가 씬 이름(`play` / `rhythm` / `game` 포함 여부)으로 판별합니다.
+두 오버레이 모두 `AutoPlayHook.IsPlayScene`이 참이고 일시정지 상태(`ManagerPlay.Instance.isOnPause`)가 아닐 때만 갱신/렌더링됩니다. 이 플래그는
+`Main.UpdatePlaySceneState()`가 `ConfigValueParser.IsPlaySceneName()`으로 판별하며 `PlayLoading` 씬은 제외합니다.
 
 ---
 
@@ -37,8 +37,8 @@ RG_PS_Judgement.TryJudgeShortNote(judgeTime, note)
 
 색과 눈금은 하드코딩된 상수가 아니라 게임이 주입한 실제 판정 범위를 따릅니다.
 `ManagerPlay.Set()`이 난이도별 `JudgeBalancer.BalanceList[(int)lv]`를 `RG_PS_Judgement.SetJudgeRange()`로
-넣어주고, 모드는 `JudgmentBar.RefreshJudgeRange()`가 매 프레임
-`ManagerPlay.Instance.judgeModule.JudgeRange`를 읽어 ms 단위로 캐시합니다.
+넣어주고, 모드는 씬 진입 및 곡 시작(`ManagerPlay.FetchBMSToModules` Postfix) 시점에 `JudgmentBar.RefreshJudgeRange()`가
+`ManagerPlay.Instance.judgeModule.JudgeRange`를 읽어 ms 단위로 캐시합니다. 씬 전환 시에는 `JudgmentBar.Reset()`이 기록과 범위를 초기화합니다.
 
 | 난이도 | BLUESTAR | WHITESTAR | YELLOWSTAR | REDSTAR |
 | --- | --- | --- | --- | --- |
@@ -90,16 +90,13 @@ RG_PS_Judgement.TryJudgeShortNote(judgeTime, note)
 따라서 판정 시각의 분해능은 프레임 단위(60fps면 약 16.7ms)로 양자화되어 있습니다.
 표시되는 ms는 "게임이 매긴 판정과 동일한 값"이라는 의미에서 정확한 것이지, 물리적 절대 오차는 아닙니다.
 
-### 알려진 주의점
+### 중복 등록 방지 (`BindingFlags.DeclaredOnly`)
 
-`OnGetJudge`는 `WidgeInvoke`를 통해 **모든 `PlayWidget`에 브로드캐스트**됩니다. 또한
-`JudgeTextViewer`는 2-인자 버전을 오버라이드하지 않아, 후킹 대상 탐색 시 상속된
-`PlayWidget.OnGetJudge(EJudges, float)` 베이스 메서드가 잡힐 수 있습니다. 이 경우 히트 1회가
-여러 번 등록될 수 있습니다.
-
-판정바는 같은 값이 같은 위치에 겹쳐 그려지므로 표시상 문제가 없지만, 앞으로 이 데이터를
-**통계(예: 결과 화면 평균 오차/표준편차)** 로 집계한다면 노트 수가 배수로 부풀 수 있습니다.
-그때는 후킹 지점을 `RG_PS_Judgement.TryJudgeShortNote`(노트당 1회 실행) 쪽으로 옮겨야 합니다.
+`OnGetJudge`는 `WidgeInvoke`를 통해 **모든 `PlayWidget`에 브로드캐스트**됩니다. 과거에는
+`JudgeTextViewer`가 2-인자 버전을 오버라이드하지 않아 상속된
+`PlayWidget.OnGetJudge(EJudges, float)` 베이스 메서드가 함께 잡혀 히트 1회가 여러 번 등록될 수 있었습니다.
+v1.5.0에서 `FastSlowMeter_OnGetJudge_Patch.TargetMethods`에 `BindingFlags.DeclaredOnly`를 추가해
+`FastSlowMeter.OnGetJudge(EJudges, float)`만 단일 후킹되도록 수정되었습니다.
 
 ---
 

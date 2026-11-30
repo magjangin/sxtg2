@@ -84,11 +84,7 @@ namespace sxtg2.Loaders
         private const int DefaultNoteValueWidth = 2;
         private const int ExtendedNoteValueWidth = 3;
         private const float DefaultBpm = 150f;
-
-        public static List<ParsedNote> ParseBmsFile(string filePath)
-        {
-            return ParseBmsFileWithStatistics(filePath)?.Notes ?? new List<ParsedNote>();
-        }
+        private const float MinBpm = 1f;
 
         public static ParseResult ParseBmsFileWithStatistics(string filePath)
         {
@@ -200,9 +196,11 @@ namespace sxtg2.Loaders
                         NumberStyles.Float,
                         CultureInfo.InvariantCulture,
                         out float bpm) &&
+                    !float.IsNaN(bpm) &&
+                    !float.IsInfinity(bpm) &&
                     bpm > 0f)
                 {
-                    return bpm;
+                    return Math.Max(MinBpm, bpm);
                 }
             }
 
@@ -238,6 +236,10 @@ namespace sxtg2.Loaders
             BmsTimeline timeline,
             List<ParsedNote> notes)
         {
+            if (string.IsNullOrEmpty(channel) || string.IsNullOrEmpty(data))
+                return;
+
+            data = data.Trim();
             if (channel.Length < 2 || data.Length < valueWidth)
                 return;
 
@@ -382,29 +384,47 @@ namespace sxtg2.Loaders
         internal sealed class BmsTimeline
         {
             private readonly Dictionary<int, double> _measureLengths;
-            private readonly List<KeyValuePair<double, double>> _bpmChanges; // (박자 위치, BPM), 위치순
+            private readonly double[] _changeBeats;
+            private readonly double[] _changeBpms;
+            private readonly double[] _changeSeconds;
             private readonly double _baseBpm;
-            private readonly int _maxMeasure;
             private readonly double[] _measureStartBeats;
 
-            private BmsTimeline(double baseBpm, Dictionary<int, double> measureLengths, List<KeyValuePair<double, double>> bpmChanges, int maxMeasure)
+            private BmsTimeline(
+                double baseBpm,
+                Dictionary<int, double> measureLengths,
+                int maxMeasure,
+                double[] changeBeats,
+                double[] changeBpms,
+                double[] changeSeconds)
             {
                 _baseBpm = baseBpm;
                 _measureLengths = measureLengths;
-                _maxMeasure = maxMeasure;
-                _measureStartBeats = new double[maxMeasure + 2];
-                for (int m = 1; m < _measureStartBeats.Length; m++)
-                    _measureStartBeats[m] = _measureStartBeats[m - 1] + 4.0 * LengthOf(m - 1);
-                _bpmChanges = bpmChanges;
+                _measureStartBeats = BuildMeasureStartBeats(measureLengths, maxMeasure);
+                _changeBeats = changeBeats;
+                _changeBpms = changeBpms;
+                _changeSeconds = changeSeconds;
+            }
+
+            private static double[] BuildMeasureStartBeats(Dictionary<int, double> measureLengths, int maxMeasure)
+            {
+                var startBeats = new double[maxMeasure + 2];
+                for (int m = 1; m < startBeats.Length; m++)
+                {
+                    double len = measureLengths.TryGetValue(m - 1, out double custom) ? custom : 1.0;
+                    startBeats[m] = startBeats[m - 1] + 4.0 * len;
+                }
+                return startBeats;
             }
 
             public static BmsTimeline Build(string[] lines, float baseBpm)
             {
                 var bpmDefinitions = new Dictionary<string, double>(StringComparer.OrdinalIgnoreCase);
                 var lengths = new Dictionary<int, double>();
-                var rawChanges = new List<KeyValuePair<KeyValuePair<int, double>, double>>(); // ((마디, 위치), BPM)
+                var rawChanges = new List<(int Measure, double Fraction, int Order, double Bpm)>();
                 int maxMeasure = 0;
 
+                // 1패스: #BPMxx 확장 BPM 정의를 먼저 모두 수집한다(#mmm08보다 뒤에 정의돼도 참조 가능).
                 foreach (string rawLine in lines)
                 {
                     string line = rawLine?.Trim();
@@ -417,12 +437,22 @@ namespace sxtg2.Loaders
                         string[] split = line.Substring(4).Split(new[] { ' ', '\t' }, 2, StringSplitOptions.RemoveEmptyEntries);
                         if (split.Length == 2 &&
                             double.TryParse(split[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double defined) &&
+                            !double.IsNaN(defined) &&
+                            !double.IsInfinity(defined) &&
                             defined > 0)
                         {
-                            bpmDefinitions[split[0]] = defined;
+                            bpmDefinitions[split[0]] = Math.Max(MinBpm, defined);
                         }
-                        continue;
                     }
+                }
+
+                // 2패스: 마디 길이(#mmm02)와 변속 이벤트(#mmm03/#mmm08)를 수집한다.
+                int order = 0;
+                foreach (string rawLine in lines)
+                {
+                    string line = rawLine?.Trim();
+                    if (string.IsNullOrEmpty(line) || line[0] != '#')
+                        continue;
 
                     int colon = line.IndexOf(':');
                     if (colon != 6)
@@ -437,8 +467,13 @@ namespace sxtg2.Loaders
 
                     if (channel == "02")
                     {
-                        if (double.TryParse(data, NumberStyles.Float, CultureInfo.InvariantCulture, out double length) && length > 0)
+                        if (double.TryParse(data, NumberStyles.Float, CultureInfo.InvariantCulture, out double length) &&
+                            !double.IsNaN(length) &&
+                            !double.IsInfinity(length) &&
+                            length > 0)
+                        {
                             lengths[measure] = length;
+                        }
                     }
                     else if (channel == "03" || channel == "08")
                     {
@@ -454,73 +489,110 @@ namespace sxtg2.Loaders
                             {
                                 if (!int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexBpm) || hexBpm <= 0)
                                     continue;
-                                bpm = hexBpm;
+                                bpm = Math.Max(MinBpm, (double)hexBpm);
                             }
                             else if (!bpmDefinitions.TryGetValue(value, out bpm))
                             {
                                 continue;
                             }
 
-                            rawChanges.Add(new KeyValuePair<KeyValuePair<int, double>, double>(
-                                new KeyValuePair<int, double>(measure, (double)i / count), bpm));
+                            rawChanges.Add((measure, (double)i / count, order++, bpm));
                         }
                     }
                 }
 
-                var timeline = new BmsTimeline(baseBpm > 0 ? baseBpm : DefaultBpm, lengths, new List<KeyValuePair<double, double>>(), maxMeasure);
+                double resolvedBaseBpm = baseBpm > 0f && !float.IsNaN(baseBpm) && !float.IsInfinity(baseBpm)
+                    ? Math.Max(MinBpm, (double)baseBpm)
+                    : DefaultBpm;
+
+                var startBeats = BuildMeasureStartBeats(lengths, maxMeasure);
+                var sorted = new List<(double Beat, int Order, double Bpm)>(rawChanges.Count);
                 foreach (var change in rawChanges)
                 {
-                    double beat = timeline.BeatAt(change.Key.Key, change.Key.Value);
-                    timeline._bpmChanges.Add(new KeyValuePair<double, double>(beat, change.Value));
+                    double beat = ComputeBeat(startBeats, lengths, change.Measure, change.Fraction);
+                    sorted.Add((beat, change.Order, change.Bpm));
                 }
-                timeline._bpmChanges.Sort((left, right) => left.Key.CompareTo(right.Key));
-                return timeline;
+
+                // 같은 박자에 여러 변속이 있으면 파일 순서(Order)를 보존해 결정론적으로 뒤쪽 정의가 이기게 한다.
+                sorted.Sort((left, right) =>
+                {
+                    int cmp = left.Beat.CompareTo(right.Beat);
+                    return cmp != 0 ? cmp : left.Order.CompareTo(right.Order);
+                });
+
+                var collapsed = new List<(double Beat, double Bpm)>(sorted.Count);
+                foreach (var entry in sorted)
+                {
+                    if (collapsed.Count > 0 && collapsed[collapsed.Count - 1].Beat == entry.Beat)
+                        collapsed[collapsed.Count - 1] = (entry.Beat, entry.Bpm);
+                    else
+                        collapsed.Add((entry.Beat, entry.Bpm));
+                }
+
+                int countChanges = collapsed.Count;
+                var changeBeats = new double[countChanges];
+                var changeBpms = new double[countChanges];
+                var changeSeconds = new double[countChanges];
+
+                double curBeat = 0.0;
+                double curBpm = resolvedBaseBpm;
+                double curSeconds = 0.0;
+                for (int i = 0; i < countChanges; i++)
+                {
+                    double nextBeat = collapsed[i].Beat;
+                    curSeconds += (nextBeat - curBeat) * 60.0 / curBpm;
+                    curBeat = nextBeat;
+                    curBpm = collapsed[i].Bpm;
+
+                    changeBeats[i] = curBeat;
+                    changeBpms[i] = curBpm;
+                    changeSeconds[i] = curSeconds;
+                }
+
+                return new BmsTimeline(resolvedBaseBpm, lengths, maxMeasure, changeBeats, changeBpms, changeSeconds);
             }
 
-            private double LengthOf(int measure)
-            {
-                return _measureLengths.TryGetValue(measure, out double length) ? length : 1.0;
-            }
-
-            private double BeatAt(int measure, double fraction)
+            private static double ComputeBeat(double[] startBeats, Dictionary<int, double> measureLengths, int measure, double fraction)
             {
                 if (measure < 0)
                     measure = 0;
 
                 double start;
-                if (measure < _measureStartBeats.Length)
+                if (measure < startBeats.Length)
                 {
-                    start = _measureStartBeats[measure];
+                    start = startBeats[measure];
                 }
                 else
                 {
                     // 마디 표보다 뒤(노트만 있는 마디)는 기본 길이로 이어 붙인다.
-                    int last = _measureStartBeats.Length - 1;
-                    start = _measureStartBeats[last] + 4.0 * (measure - last);
+                    int last = startBeats.Length - 1;
+                    start = startBeats[last] + 4.0 * (measure - last);
                 }
 
-                return start + 4.0 * LengthOf(measure) * fraction;
+                double len = measureLengths.TryGetValue(measure, out double custom) ? custom : 1.0;
+                return start + 4.0 * len * fraction;
+            }
+
+            private double BeatAt(int measure, double fraction)
+            {
+                return ComputeBeat(_measureStartBeats, _measureLengths, measure, fraction);
             }
 
             public float TimeAt(int measure, double fraction)
             {
                 double targetBeat = BeatAt(measure, fraction);
-                double seconds = 0;
-                double beat = 0;
-                double bpm = _baseBpm;
+                if (_changeBeats.Length == 0)
+                    return (float)(targetBeat * 60.0 / _baseBpm);
 
-                foreach (var change in _bpmChanges)
-                {
-                    if (change.Key > targetBeat)
-                        break;
+                int idx = Array.BinarySearch(_changeBeats, targetBeat);
+                if (idx >= 0)
+                    return (float)_changeSeconds[idx];
 
-                    seconds += (change.Key - beat) * 60.0 / bpm;
-                    beat = change.Key;
-                    bpm = change.Value;
-                }
+                int seg = (~idx) - 1;
+                if (seg < 0)
+                    return (float)(targetBeat * 60.0 / _baseBpm);
 
-                seconds += (targetBeat - beat) * 60.0 / bpm;
-                return (float)seconds;
+                return (float)(_changeSeconds[seg] + (targetBeat - _changeBeats[seg]) * 60.0 / _changeBpms[seg]);
             }
         }
     }

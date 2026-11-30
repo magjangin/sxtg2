@@ -1,13 +1,15 @@
 using System;
 using System.IO;
+using HarmonyLib;
 using MelonLoader;
+using RhythmGame;
 using UnityEngine;
 using sxtg2.Features;
 using sxtg2.Helpers;
 using sxtg2.Hooks;
 using sxtg2.Hooks.Audio;
 
-[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.4.0", "화영왕")]
+[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.5.0", "화영왕")]
 [assembly: MelonGame("Lyrebird Studio", "Sixtar Gate STARTRAIL")]
 [assembly: MelonColor(128, 0, 255, 255)]
 // 패치는 SafePatcher가 클래스마다 따로 건다(한 클래스 실패가 나머지를 막지 않도록). 이 줄을 지우면 모든 훅이 두 번 걸린다.
@@ -63,11 +65,35 @@ namespace sxtg2
             UpdatePlaySceneState(next.name);
         }
 
+        private static AccessTools.FieldRef<ManagerPlay, bool> _isOnPauseRef;
+        private static bool _isOnPauseResolved;
+
+        private static bool IsPlayPaused()
+        {
+            try
+            {
+                var manager = ManagerPlay.Instance;
+                if (manager == null)
+                    return false;
+
+                if (!_isOnPauseResolved)
+                {
+                    _isOnPauseResolved = true;
+                    _isOnPauseRef = SafeReflect.FieldRef<ManagerPlay, bool>("isOnPause");
+                }
+
+                return _isOnPauseRef != null && _isOnPauseRef(manager);
+            }
+            catch
+            {
+                return false;
+            }
+        }
+
         private static void UpdatePlaySceneState(string sceneName, bool allowConfigReload = true)
         {
             if (string.IsNullOrEmpty(sceneName)) return;
-            string s = sceneName.ToLowerInvariant();
-            AutoPlayHook.IsPlayScene = s.Contains("play") || s.Contains("rhythm") || s.Contains("game");
+            AutoPlayHook.IsPlayScene = ConfigValueParser.IsPlaySceneName(sceneName);
 
             // 플레이 씬으로 넘어가는 이 순간이 "다음 플레이"의 시작점이다. 여기서 설정 파일을 다시 읽으면
             // 게임을 재시작하지 않아도 수정이 반영되면서, 한 판이 도는 동안에는 값이 절대 바뀌지 않는다.
@@ -83,6 +109,11 @@ namespace sxtg2
             {
                 AutoPlayHook.CurrentTimeSeconds = -1f;
             }
+            JudgmentBar.Reset();
+            if (AutoPlayHook.IsPlayScene)
+            {
+                JudgmentBar.RefreshJudgeRange();
+            }
             KeyViewer.Reset();
             NoteSwayHook.Reset();
             NoteSpeedChaosHook.Reset();
@@ -94,10 +125,9 @@ namespace sxtg2
             BGABGMSyncHook.CheckAndSync();
             CustomMarathon.Update();
 
-            if (AutoPlayHook.IsPlayScene)
+            if (AutoPlayHook.IsPlayScene && !IsPlayPaused())
             {
                 KeyViewer.Poll();
-                JudgmentBar.RefreshJudgeRange();
             }
         }
 
@@ -105,7 +135,7 @@ namespace sxtg2
         {
             CustomMarathon.Draw();
 
-            if (AutoPlayHook.IsPlayScene)
+            if (AutoPlayHook.IsPlayScene && !IsPlayPaused())
             {
                 JudgmentBar.DrawJudgmentBar();
                 KeyViewer.Draw();

@@ -31,10 +31,27 @@ namespace sxtg2.Features
             public EPlayStyle Style;
         }
 
-        private static readonly AccessTools.FieldRef<ManagerResult, bool> Backable =
-            AccessTools.FieldRefAccess<ManagerResult, bool>("backable");
-        private static readonly Action<ManagerResult> BackToMusicSelect =
-            AccessTools.MethodDelegate<Action<ManagerResult>>(AccessTools.Method(typeof(ManagerResult), "BackToMusicSelect"));
+        private static bool _reflectResolved;
+        private static AccessTools.FieldRef<ManagerResult, bool> _backableRef;
+        private static Action<ManagerResult> _backToMusicSelect;
+
+        private static void EnsureReflection()
+        {
+            if (_reflectResolved)
+                return;
+            _reflectResolved = true;
+            _backableRef = SafeReflect.FieldRef<ManagerResult, bool>("backable");
+            _backToMusicSelect = SafeReflect.MethodDelegate<Action<ManagerResult>>(
+                AccessTools.Method(typeof(ManagerResult), "BackToMusicSelect"));
+        }
+
+        private static bool IsBackable(ManagerResult result)
+        {
+            if (result == null)
+                return false;
+            EnsureReflection();
+            return _backableRef != null && _backableRef(result);
+        }
 
         private static readonly System.Random Shuffler = new System.Random();
 
@@ -111,7 +128,7 @@ namespace sxtg2.Features
         /// <summary>결과창 Enter. 다음 곡으로 넘어갔으면 true(= 원래의 목록 이동을 막음).</summary>
         internal static bool TryAdvance(ManagerResult result)
         {
-            if (!IsActive || !Backable(result))
+            if (!IsActive || !IsBackable(result))
                 return false;
 
             if (_advancedFromResult == result.GetInstanceID())
@@ -139,36 +156,61 @@ namespace sxtg2.Features
         {
             ModLog.Msg($"[CustomMarathon] {_run.Current + 1}/{_run.Tracks.Count} \"{track.DisplayName}\" 시작");
 
-            UserAccountModule.Instance.userData.lastSelectedSongIndex = track.ID;
-            UserAccountModule.Instance.SaveUserData();
-
             RG_SceneManager.Instance.MoveScene("PlayLoading", (scene, mode) =>
             {
-                var loading = RG_SceneManager.Instance.GetManagerFromScene(scene).GetGameObject().GetComponent<PlayLoadingManager>();
-                loading.specifiedLoadingClip = track.GetLoadingAnimation();
-                loading.OnFinishAction = (playScene, playMode) =>
+                try
                 {
-                    var play = RG_SceneManager.Instance.GetManagerFromScene(playScene).GetGameObject().GetComponent<ManagerPlay>();
-                    play.playSceneMode = PlaySceneMode.Defualt;
-                    play.debugMode = false;
-                    play.Set(track, level, style);
-                };
-                loading.track = track;
-                loading.playLevel = level;
-                loading.playStyle = style;
+                    var loadingObj = RG_SceneManager.Instance?.GetManagerFromScene(scene)?.GetGameObject();
+                    var loading = loadingObj != null ? loadingObj.GetComponent<PlayLoadingManager>() : null;
+                    if (loading == null)
+                    {
+                        MelonLogger.Warning("[CustomMarathon] PlayLoadingManager를 찾지 못했습니다.");
+                        return;
+                    }
 
-                if (result != null)
-                    UnityEngine.Object.Destroy(result);
+                    loading.specifiedLoadingClip = track.GetLoadingAnimation();
+                    loading.OnFinishAction = (playScene, playMode) =>
+                    {
+                        try
+                        {
+                            var playObj = RG_SceneManager.Instance?.GetManagerFromScene(playScene)?.GetGameObject();
+                            var play = playObj != null ? playObj.GetComponent<ManagerPlay>() : null;
+                            if (play == null)
+                            {
+                                MelonLogger.Warning("[CustomMarathon] ManagerPlay를 찾지 못했습니다.");
+                                return;
+                            }
+
+                            play.playSceneMode = PlaySceneMode.Defualt;
+                            play.debugMode = false;
+                            play.Set(track, level, style);
+                        }
+                        catch (Exception ex)
+                        {
+                            MelonLogger.Error($"[CustomMarathon] 플레이 씬 진입 실패: {ex}");
+                        }
+                    };
+                    loading.track = track;
+                    loading.playLevel = level;
+                    loading.playStyle = style;
+
+                    if (result != null)
+                        UnityEngine.Object.Destroy(result);
+                }
+                catch (Exception ex)
+                {
+                    MelonLogger.Error($"[CustomMarathon] 로딩 씬 진입 실패: {ex}");
+                }
             });
         }
 
         internal static void ExitToMusicSelect(ManagerResult result)
         {
-            if (!IsActive || result == null || !Backable(result))
+            if (!IsActive || !IsBackable(result))
                 return;
 
             Abort("결과창에서 Esc");
-            BackToMusicSelect(result);
+            _backToMusicSelect?.Invoke(result);
         }
 
         public static void Update()
@@ -181,8 +223,8 @@ namespace sxtg2.Features
             if (_run.Current + 1 >= _run.Tracks.Count)
                 return;
 
-            if (Time.unscaledTime - _resultShownAt >= delay && Backable(_result))
-                BackToMusicSelect(_result);
+            if (Time.unscaledTime - _resultShownAt >= delay && IsBackable(_result))
+                _backToMusicSelect?.Invoke(_result);
         }
 
         public static void Draw()
@@ -245,11 +287,15 @@ namespace sxtg2.Features
         // "다음 곡" 뒤에 이어질 곡을 두 개까지 붙여 순서가 보이게 한다. 예: " → press start → rise …"
         private static string UpcomingAfter(int index)
         {
-            var names = _run.Tracks.Skip(index + 1).Take(2).Select(track => track.DisplayName).ToArray();
-            if (names.Length == 0)
+            int first = index + 1;
+            if (first >= _run.Tracks.Count)
                 return "  (마지막 곡)";
 
-            string tail = " → " + string.Join(" → ", names);
+            int second = index + 2;
+            if (second >= _run.Tracks.Count)
+                return " → " + _run.Tracks[first].DisplayName;
+
+            string tail = " → " + _run.Tracks[first].DisplayName + " → " + _run.Tracks[second].DisplayName;
             return index + 3 < _run.Tracks.Count ? tail + " …" : tail;
         }
 

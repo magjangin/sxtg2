@@ -1,0 +1,41 @@
+# Changelog
+
+이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
+2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
+
+## [1.5.0] - 2026-11-30
+
+### 추가 / 개선
+- **패치 격리 (`SafePatcher`)**: `[assembly: HarmonyDontPatchAll]`과 클래스별 격리 패치를 적용해 한 훅 클래스가 실패해도 나머지 모드가 계속 동작하도록 개선.
+- **BMS 변속·변박 지원 (`BmsParser.BmsTimeline`)**:
+  - 마디 길이(`#mmm02`), 16진 BPM(`#mmm03`), 확장 BPM(`#mmm08` + `#BPMxx`) 지원.
+  - 2-패스 빌드로 `#mmm08` 뒤에 정의된 `#BPMxx`도 정상 해석.
+  - 데이터 공백 `Trim()`, 동일 박자 변속의 결정론적 파일 순서 유지, 최소 BPM 하한(`>= 1f`) 클램핑으로 `FinishHoldNote` OOM 방지, 누적 시간표 + `Array.BinarySearch` `O(log B)` 조회.
+- **미완성 홀드 노트 다운그레이드 (`CustomChartInjector`)**: 짝이 맞지 않는 롱노트(`Length <= 0f`)를 미완성 `HoldNote` 대신 일반 `ShortNote`로 변환해 `RG_PS_Judgement.CheckHoldTick`의 `NullReferenceException` 반복을 방지(미완성 `Open` 노트는 건너뜀).
+- **오버레이 및 씬 판별 개선 (`Main`, `JudgmentBarFeature`)**:
+  - `IsPlayScene` 판별에서 `PlayLoading` 씬을 제외.
+  - `ManagerPlay.Instance.isOnPause`가 true일 때 판정바와 키뷰어를 숨김.
+  - 씬 전환 시 `JudgmentBar.Reset()` 호출, `RefreshJudgeRange()`를 매 프레임 `OnUpdate`에서 곡 시작(`FetchBMSToModules`) 및 씬 로드 시점으로 이동.
+  - `FastSlowMeter_OnGetJudge_Patch.TargetMethods`에 `BindingFlags.DeclaredOnly`를 추가해 히트 1회당 중복 등록 제거.
+  - `CapsuleTexCache` / `TriangleTexCache` 비우기 전 기존 `Texture2D` `Destroy` 처리.
+- **성능·안정성·보안 개선 (`GameplayHooks`, `CustomMarathonFeature`, `AudioHooks`, `ModHelpers`)**:
+  - `NoteSwayHook` 감쇠로 `amplitude <= 0f`가 될 때 루트 x 좌표를 `BaseX`로 복원.
+  - `ResultSaveBlockHook`이 `CustomPlayState` 외에 `ManagerResult.trackData`도 함께 검사해 재시도/씬 전환 상태 드리프트 방지.
+  - `LaneCoverHook`의 `ClipResult`/`LaneDistances`를 `readonly struct`로 전환해 프레임당 힙 할당 제거, `SaveCustomKeyConfig.LaneCover`를 설정 로드 시 캐시.
+  - `AutoPlayHook`이 `judgeInputEnabled`·`initialized` 조기 반환 상태와 맞춰 오토 오판정 방지 및 `numLanes`/`noteJudgeCursor` 필드 접근 최적화.
+  - 주요 `AccessTools.FieldRefAccess`/`MethodDelegate` 바인딩을 지연·예외 안전(`SafeReflect`) 방식으로 전환해 필드명 변경 시 `TypeInitializationException` 전파 차단.
+  - `CustomMarathon.StartTrack`에서 `userData.lastSelectedSongIndex`에 `CUSTOM_<hash>`를 쓰지 않도록 제거, `UpcomingAfter` LINQ 할당 제거, 씬 전환 람다 null/`try-catch` 가드 추가.
+  - 로컬 미디어 URL 생성을 `new Uri(Path.GetFullPath(...)).AbsoluteUri`로 통일, `CustomNoteSpriteLoader`의 `LoadImage` 실패 시 텍스처 `Destroy`, 2026-08-03 시이(Shii) 진단 훅 4종 제거.
+  - `ModLog._logLevelEntry`를 `MelonPreferences_Entry<int>`로 변경해 로그당 박싱 제거, 미사용 `CorrelationStack`/`BeginCorrelation` 등 데드 코드 제거.
+  - `JudgmentBarShape` 유효 범위(`0..2`, `-1` 거부) 검증 분리, `SetCustomNotesFromInventory` 원자적 파일 쓰기(`AtomicFile`), `RewriteConfigValues` 파일 존재 가드 추가.
+- **빌드 & 저장소 정리**:
+  - `sxtg2-mod/sxtg2.csproj`에 `$(GamePath)` 기본값 지원 추가, `build.bat` / `build-release.bat`를 `/p:Platform=x64`로 수정해 Release 최적화가 실제 적용되도록 수정.
+  - 불필요 추적 파일(`list_managed_games.txt`, `clean.bat`, `release/`, `tools/merge_partial_classes.py`) 제거, `sxtg2.LogicTests` 회귀 테스트 21종으로 확장.
+
+## [1.4.0] - 2026-10-12
+
+### 추가 / 개선
+- **인벤토리 커스텀 노트 스킨 (`CustomNoteSkinFeature`)**: `CustomNotes` 폴더에 PNG가 있을 때 인벤토리 노트 스킨 목록 끝에 "커스텀 노트" 항목 추가(`userData.noteSkin`에는 바탕 스킨 `Default` 유지, 선택 상태는 `config.txt`의 `CustomNotes`로 저장, `Thumbnail.png`·다국어 이름·미리보기 노트·확인창 표시 지원).
+- **페이드 인 / 페이드 아웃 (`LaneCoverBand`, `LaneCoverHook`)**: 서든/히든과 별도로 `FadeIn`/`FadeInStart`/`FadeInLength`, `FadeOut`/`FadeOutStart`/`FadeOutLength` 옵션 추가(`RectMask2D.softness` 연동, 시작 시 자동 비활성화).
+- **설정 파일 구역화 (`SaveCustomKeyConfig`)**: `SaveCustomKey/config.txt`를 10개 카테고리 구역 형식으로 재구성하고 단일 `Sections` 테이블 기반으로 통합, 구형 설정 자동 변환 및 `config.txt.bak` 백업 생성.
+- **테스트**: `sxtg2.LogicTests` 12개 통과.

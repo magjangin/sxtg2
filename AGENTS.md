@@ -1,33 +1,26 @@
 # sxtg2 — 인수인계 문서 (AGENTS.md)
 
-> 작성일 2026-11-15. 폴더의 코드·프로젝트 파일·기존 문서와 실제 게임 설치 폴더(Steam `.acf`, `UnityPlayer.dll`, `MelonLoader.dll`)를 읽어 정리했다.
-> 이 문서 작성 시점에 인게임 재검증은 하지 않았다. **"실측"** 표시는 디스크에서 직접 읽은 값, **"미확인"**은 다음 세션에서 확인할 항목이다.
+> 갱신일 2026-11-30 (v1.5.0).
+> **주의 — 레거시 Mono 전용 저장소:** 이 저장소(`magjangin/sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity `2020.3.9f1`)** 전용입니다.
+> 2026-11-06 게임의 IL2CPP 전환 이후 대응하는 현행 후속 저장소는 **[https://github.com/magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**입니다.
 
 ## 0. 프로젝트 개요
 
-- **무엇인가:** Sixtar Gate STARTRAIL 커스텀 차트 모드(v1.4.0). 로컬 `hwa` 폴더의 BMS 차트·미디어를 불러와 노트 주입, 음악 선택 흐름에 커스텀 TrackData 추가, BGA/BGM/미리듣기/썸네일 교체. 모드 소스는 `sxtg2-mod/`, `sxtg2/`는 게임 Assembly-CSharp 디컴파일본, 테스트 `sxtg2.LogicTests`. 문서 `sxtg2 커스텀 리드미/`.
-- **종류:** 게임 모드
-- **최근 수정일(파일 기준):** 2026-11-05
-- **git 원격:** `H:\local-repos\sxtg2.git`
-- **최근 커밋:**
-  - `a6a848a Add GitHub Sponsors funding configuration`
-  - `963736f v1.4.0: Custom notes in the inventory, fade in/out, and a sectioned config`
-  - `d662a72 feat: custom notes as an inventory skin, fade in/out, sectioned config`
-  - `51e5b25 v1.3.1: Shuffle the custom marathon order without repeats`
-  - `f48ec76 v1.3.0: Sudden/Hidden lane cover and a once-through custom track marathon`
+- **무엇인가:** Sixtar Gate STARTRAIL 레거시 Mono 빌드용 커스텀 차트 모드(**v1.5.0**). 로컬 `hwa` 폴더의 BMS 차트·미디어를 불러와 노트 주입, 음악 선택 흐름에 커스텀 TrackData 추가, BGA/BGM/미리듣기/썸네일 교체, 인벤토리 커스텀 노트 스킨, 판정바·키뷰어·서든/히든/페이드·마라톤 제공. 모드 소스는 `sxtg2-mod/`(C# 18개), `sxtg2/`는 게임 `Assembly-CSharp` 디컴파일본(`.gitignore` 제외), 테스트 `sxtg2.LogicTests/`, 문서 `sxtg2 커스텀 리드미/`.
+- **종류:** 게임 모드 (레거시 Mono)
+- **현행 후속 저장소 (IL2CPP):** `https://github.com/magjangin/sxtg2-update`
+- **최근 수정일:** 2026-11-30 (`v1.5.0`)
+- **git 원격:**
+  - `origin`: `https://github.com/magjangin/sxtg2.git`
+  - `local`: `H:\local-repos\sxtg2.git`
 - **먼저 읽을 기존 문서:**
-  - [.cursor\skills\build-deploy-mod-bat\SKILL.md](.cursor/skills/build-deploy-mod-bat/SKILL.md)
   - [README.md](README.md)
+  - [CHANGELOG.md](CHANGELOG.md)
+  - [sxtg2 커스텀 리드미\CURRENT_STATUS.md](sxtg2%20커스텀%20리드미/CURRENT_STATUS.md)
   - [sxtg2 커스텀 리드미\00-overview\ARCHITECTURE.md](sxtg2%20커스텀%20리드미/00-overview/ARCHITECTURE.md)
-  - [sxtg2 커스텀 리드미\00-overview\DATA_FLOW.md](sxtg2%20커스텀%20리드미/00-overview/DATA_FLOW.md)
-  - [sxtg2 커스텀 리드미\00-overview\DOCUMENTATION.md](sxtg2%20커스텀%20리드미/00-overview/DOCUMENTATION.md)
-  - [sxtg2 커스텀 리드미\00-overview\GLOSSARY.md](sxtg2%20커스텀%20리드미/00-overview/GLOSSARY.md)
   - [sxtg2 커스텀 리드미\00-overview\PROJECT_OVERVIEW.md](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.md)
   - [sxtg2 커스텀 리드미\01-user-guide\INSTALL_AND_LAYOUT.md](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.md)
-  - [sxtg2 커스텀 리드미\01-user-guide\TROUBLESHOOTING.md](sxtg2%20커스텀%20리드미/01-user-guide/TROUBLESHOOTING.md)
-  - [sxtg2 커스텀 리드미\02-systems\AUDIO_SYSTEM.md](sxtg2%20커스텀%20리드미/02-systems/AUDIO_SYSTEM.md)
-  - [sxtg2 커스텀 리드미\02-systems\BMS_FORMAT.md](sxtg2%20커스텀%20리드미/02-systems/BMS_FORMAT.md)
-  - [sxtg2 커스텀 리드미\02-systems\BMS_PARSING.md](sxtg2%20커스텀%20리드미/02-systems/BMS_PARSING.md)
+  - [sxtg2 커스텀 리드미\02-systems\PLAY_OVERLAY.md](sxtg2%20커스텀%20리드미/02-systems/PLAY_OVERLAY.md)
 
 ## 1. 게임 버전 및 고정 여부
 
@@ -76,52 +69,25 @@
 
 - **Melon 특성:**
   - `"Lyrebird Studio", "Sixtar Gate STARTRAIL"`
-  - `typeof(sxtg2.Main), "sxtg2", "1.4.0", "화영왕"`
-- **Harmony 대상(소스에서 수집):**
-  - `"Awake"`
-  - `"BackToMusicSelect"`
-  - `"CalculatePosition"`
-  - `"CheckBGMStart"`
-  - `"FetchBMSToModules"`
-  - `"Generate"`
-  - `"GetKeyMap"`
-  - `"MoveToPlayLoadingScene"`
-  - `"OpenConfirmWindow"`
-  - `"PlayPreview"`
-  - `"SetUp"`
-  - `"ShowDialogue"`
-  - `"Start"`
-  - `"instantiateOperatorCharacter"`
-  - `Manual: type, "CalculateJudgeScore", new[] { typeof(float) })`
-  - `Manual: type, "ComparePlayResultHighScore")`
-  - `Manual: type, "PostRequestPlayResult")`
-  - `Manual: type, "Update")`
-  - `Manual: typeof(JudgeScoreMaxHook), nameof(GetMaxScore))`
-  - `Manual: typeof(ManagerResult), "BackToMusicSelect"))`
-  - `Manual: typeof(RG_PS_Judgement), "AutoPlayJudge", new[] { typeof(float), typeof(int) })`
-  - `nameof(TrackData.GetLoadingAnimation)`
-  - `nameof(TrackData.GetThumbSprite)`
-  - `typeof(CSVParser), nameof(CSVParser.GetLocalizedString)`
-  - `typeof(ConfirmWindow), nameof(ConfirmWindow.RefreshItemInfo)`
-  - `typeof(InventoryItemInfo), nameof(InventoryItemInfo.GetThumbnailSprite)`
-  - `typeof(ManagerMusicSelect)`
-  - `typeof(ManagerPlay)`
-  - `typeof(ManagerResult)`
-  - `typeof(NoteGenerator)`
-  - 외 13개
-- **주요 소스 파일(큰 순):**
-  - `sxtg2-mod\Hooks\GameplayHooks.cs`
-  - `sxtg2-mod\Helpers\ModHelpers.cs`
-  - `sxtg2\RhythmGame\ManagerPlay.cs`
-  - `sxtg2-mod\Features\MusicSelectFeature.cs`
-  - `sxtg2\RhythmGame.Play\RG_PS_Judgement.cs`
-  - `sxtg2\RhythmGame.MusicSelect\ManagerMusicSelect.cs`
-  - `sxtg2-mod\Features\JudgmentBarFeature.cs`
-  - `sxtg2.LogicTests\Program.cs`
-  - `sxtg2-mod\Hooks\AudioHooks.cs`
-  - `sxtg2-mod\Features\CustomMarathonFeature.cs`
-  - `sxtg2\Live2D.Cubism.Framework.Json\CubismModel3Json.cs`
-  - `tools\merge_partial_classes.py`
+  - `typeof(sxtg2.Main), "sxtg2", "1.5.0", "화영왕"`
+  - `[assembly: HarmonyDontPatchAll]` (`SafePatcher.PatchAll`이 패치 클래스를 개별 적용)
+- **Harmony 대상(v1.5.0 기준):**
+  - `ManagerPlay`: `FetchBMSToModules` (Prefix: 커스텀 차트·BGM/BGA 주입 / Postfix: 판정 범위 갱신), `CheckBGMStart` (Prefix), `CheckGameFinished` (Prefix: `CurrentTimeSeconds` 추적)
+  - `NoteGenerator`: `Generate` (Postfix: 커스텀 노트 스킨 / 레인 가림), `Start` (Postfix: `notePreGenerateTime` 연장)
+  - `RG_NoteObject`: `CalculatePosition` (Postfix: `NoteSwayHook`, `LaneCoverHook`, `NoteSpeedChaosHook`), `SetTiming` (Postfix: 인벤토리 미리보기 스킨)
+  - `RG_PS_Judgement`: `Update` (Postfix: 오토플레이 / Transpiler: `JudgeScoreMaxHook`), `CalculateJudgeScore(float)` (Transpiler: `JudgeScoreMaxHook`), `JudgeAction`/`JudgeDivergence`/`TryJudgeShortNote`/`AddJudge`/`OnGetJudge` (AllPerfect)
+  - `FastSlowMeter`: `OnGetJudge(EJudges, float)` (`BindingFlags.DeclaredOnly`, `FastSlowMeter_OnGetJudge_Patch`)
+  - `ManagerMusicSelect`: `Awake` (Postfix: 커스텀 트랙 주입 + `CustomPlayState` 초기화 + 마라톤 중단), `PlayPreview` (Prefix), `MoveToPlayLoadingScene` (Prefix: 마라톤 준비)
+  - `ManagerResult`: `Start` (Postfix: 마라톤 결과 등록), `BackToMusicSelect` (Prefix: 다음 마라톤 곡), `PostRequestPlayResult` / `ComparePlayResultHighScore` (Prefix: 커스텀 곡 및 치트 랭킹 저장 차단)
+  - `TrackData`: `GetJacketSprite`, `GetThumbSprite`, `GetAudioClip`, `GetLoadingAnimation`, `GetSixtarPatternDirectory`
+  - `Setter_NoteSkin` / `InventoryPopup` / `InventoryItemInfo` / `CSVParser.GetLocalizedString` / `ConfirmWindow.RefreshItemInfo` (`CustomNoteSkinFeature`)
+- **모드 소스 파일 (`sxtg2-mod/`, C# 18개):**
+  - `Main\Main.cs`, `Main\SafePatcher.cs`
+  - `Hooks\GameplayHooks.cs`, `Hooks\AudioHooks.cs`
+  - `Features\MusicSelectFeature.cs`, `Features\JudgmentBarFeature.cs`, `Features\CustomMarathonFeature.cs`, `Features\CustomNoteSkinFeature.cs`, `Features\KeyViewerFeature.cs`
+  - `Helpers\ModHelpers.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\LaneCoverBand.cs`
+  - `Loaders\BmsParser.cs`, `Loaders\TrackInfoParser.cs`, `Loaders\CustomNoteLoaders.cs`
+  - `Processors\CustomChartInjector.cs`, `Models\CustomTrackData.cs`, `Properties\AssemblyInfo.cs`
 
 ## 5. 시도했다가 실패한 것들 (Dead Ends)
 
@@ -149,21 +115,22 @@
 ## 6. 빌드 명령 및 배포 경로
 
 - 솔루션: `sxtg2.sln`
-- `sxtg2-mod\sxtg2.csproj` (구형 csproj → Visual Studio MSBuild 필요):
+- `sxtg2-mod\sxtg2.csproj` (구형 csproj → Visual Studio MSBuild 필요, `/p:Platform=x64` 필수, `/p:GamePath=...` 재정의 가능):
   ```powershell
-  msbuild "sxtg2-mod\sxtg2.csproj" /p:Configuration=Release
+  & "C:\Program Files\Microsoft Visual Studio\18\Community\MSBuild\Current\Bin\MSBuild.exe" "sxtg2-mod\sxtg2.csproj" /p:Configuration=Release /p:Platform=x64 /p:UseSharedCompilation=false /nr:false /t:Build /v:minimal /nologo
   ```
 - `sxtg2.LogicTests\sxtg2.LogicTests.csproj`:
   ```powershell
-  dotnet build "sxtg2.LogicTests\sxtg2.LogicTests.csproj" -c Release
+  dotnet run --project "sxtg2.LogicTests\sxtg2.LogicTests.csproj" --configuration Release
   ```
 - `tools\CsOutlineGenerator\CsOutlineGenerator.csproj`:
   ```powershell
   dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
   ```
-- 빌드/배포 스크립트: `build-release.bat`, `build.bat`, `clean.bat`, `run-logic-tests.bat`
-- 배포는 스크립트가 처리한다: `build-release.bat`, `build.bat` (내용에 Mods 경로 복사 포함)
+- 빌드/배포 스크립트: `build-release.bat`, `build.bat`, `run-logic-tests.bat`
+- 배포는 스크립트가 처리한다: `build-release.bat`, `build.bat` (내용에 `Mods\` 경로 복사 포함)
 - 배포 위치: `H:\Sixtar Gate STARTRAIL custom mode\Mods\`
+- GitHub Releases: `https://github.com/magjangin/sxtg2/releases` (바이너리는 git에 커밋하지 않고 릴리스에 첨부)
 
 ## 7. 다음 작업자에게
 
