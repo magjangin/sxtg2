@@ -104,19 +104,33 @@ namespace sxtg2.Processors
                     };
 
                 case BmsParser.NoteType.Long:
-                case BmsParser.NoteType.Open:
+                    if (parsedNote.Length <= 0f)
+                    {
+                        return new ShortNote(parsedNote.Time, parsedNote.Lane)
+                        {
+                            nColor = ResolveColor(parsedNote)
+                        };
+                    }
+
                     var holdNote = new HoldNote(parsedNote.Time, parsedNote.Lane)
                     {
                         nColor = ResolveColor(parsedNote),
                         nAction = NoteAction.NONE
                     };
-
-                    if (parsedNote.Length > 0f)
-                    {
-                        holdNote.FinishHoldNote(parsedNote.Length, bpm);
-                    }
-
+                    holdNote.FinishHoldNote(parsedNote.Length, bpm);
                     return holdNote;
+
+                case BmsParser.NoteType.Open:
+                    if (parsedNote.Length <= 0f)
+                        return null;
+
+                    var openNote = new HoldNote(parsedNote.Time, parsedNote.Lane)
+                    {
+                        nColor = ResolveColor(parsedNote),
+                        nAction = NoteAction.NONE
+                    };
+                    openNote.FinishHoldNote(parsedNote.Length, bpm);
+                    return openNote;
 
                 default:
                     return null;

@@ -3,13 +3,49 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
+using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
+using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
 
 namespace sxtg2.Helpers
 {
+    internal static class SafeReflect
+    {
+        public static AccessTools.FieldRef<TInstance, TField> FieldRef<TInstance, TField>(string fieldName)
+        {
+            try
+            {
+                var field = AccessTools.Field(typeof(TInstance), fieldName);
+                if (field == null)
+                    return null;
+                if (typeof(TField).IsValueType ? field.FieldType != typeof(TField) : !typeof(TField).IsAssignableFrom(field.FieldType))
+                    return null;
+                return AccessTools.FieldRefAccess<TInstance, TField>(field);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+
+        public static TDelegate MethodDelegate<TDelegate>(MethodInfo method) where TDelegate : Delegate
+        {
+            if (method == null)
+                return null;
+            try
+            {
+                return AccessTools.MethodDelegate<TDelegate>(method);
+            }
+            catch
+            {
+                return null;
+            }
+        }
+    }
+
     public enum ModLogLevel
     {
         ErrorsOnly = 0,
@@ -21,8 +57,7 @@ namespace sxtg2.Helpers
     {
         private const string CategoryId = "sxtg2";
         private static MelonPreferences_Category _category;
-        private static MelonPreferences_Entry _logLevelEntry;
-        private static readonly Stack<string> CorrelationStack = new Stack<string>();
+        private static MelonPreferences_Entry<int> _logLevelEntry;
 
         // 형식이 정해진 항목으로 들고 있어야 매 프레임 읽을 때 BoxedValue 박싱·Convert가 생기지 않는다.
         private static MelonPreferences_Entry<bool> _autoPlayEntry;
@@ -74,123 +109,32 @@ namespace sxtg2.Helpers
             {
                 if (_logLevelEntry == null)
                     return ModLogLevel.Normal;
-                try
-                {
-                    var v = Convert.ToInt32(_logLevelEntry.BoxedValue);
-                    if (v < 0) return ModLogLevel.ErrorsOnly;
-                    if (v > 2) return ModLogLevel.Verbose;
-                    return (ModLogLevel)v;
-                }
-                catch
-                {
-                    return ModLogLevel.Normal;
-                }
+                int v = _logLevelEntry.Value;
+                if (v < 0) return ModLogLevel.ErrorsOnly;
+                if (v > 2) return ModLogLevel.Verbose;
+                return (ModLogLevel)v;
             }
-        }
-
-        public static bool IsVerbose => Level == ModLogLevel.Verbose;
-
-        public static IDisposable BeginCorrelation(string operation, string hint = null)
-        {
-            var suffix = string.IsNullOrEmpty(hint) ? Guid.NewGuid().ToString("N").Substring(0, 8) : SanitizeHint(hint);
-            var id = $"{operation}:{suffix}";
-            lock (CorrelationStack)
-                CorrelationStack.Push(id);
-            return new CorrelationScope();
-        }
-
-        private static string SanitizeHint(string hint)
-        {
-            if (string.IsNullOrEmpty(hint))
-                return "unknown";
-            if (hint.Length > 32)
-                hint = hint.Substring(0, 32);
-            return hint.Replace('\r', '_').Replace('\n', '_');
-        }
-
-        private static string Prefix(string message)
-        {
-            string cid;
-            lock (CorrelationStack)
-                cid = CorrelationStack.Count > 0 ? CorrelationStack.Peek() : null;
-            return string.IsNullOrEmpty(cid) ? message : $"[cid:{cid}] {message}";
         }
 
         public static void Msg(string message)
         {
             if (Level == ModLogLevel.ErrorsOnly)
                 return;
-            MelonLogger.Msg(Prefix(message));
+            MelonLogger.Msg(message);
         }
 
         public static void Warning(string message)
         {
             if (Level == ModLogLevel.ErrorsOnly)
                 return;
-            MelonLogger.Warning(Prefix(message));
-        }
-
-        public static void Error(string message)
-        {
-            MelonLogger.Error(Prefix(message));
-        }
-
-        public static void Exception(string context, Exception ex)
-        {
-            if (ex == null)
-            {
-                MelonLogger.Error(Prefix($"[{context}] (null exception)"));
-                return;
-            }
-
-            MelonLogger.Error(Prefix($"[{context}]\n{FormatException(ex)}"));
+            MelonLogger.Warning(message);
         }
 
         public static void Verbose(string message)
         {
             if (Level != ModLogLevel.Verbose)
                 return;
-            MelonLogger.Msg(Prefix(message));
-        }
-
-        public static string FormatException(Exception ex, int maxInnerDepth = 8)
-        {
-            if (ex == null)
-                return "(null)";
-
-            var sb = new StringBuilder();
-            var depth = 0;
-            for (Exception e = ex; e != null && depth < maxInnerDepth; e = e.InnerException, depth++)
-            {
-                if (depth > 0)
-                    sb.AppendLine("--- InnerException ---");
-                sb.Append('[').Append(e.GetType().FullName).Append("] ").AppendLine(e.Message ?? "");
-            }
-
-            if (!string.IsNullOrEmpty(ex.StackTrace))
-            {
-                sb.AppendLine("--- StackTrace ---");
-                sb.AppendLine(ex.StackTrace);
-            }
-
-            return sb.ToString();
-        }
-
-        private sealed class CorrelationScope : IDisposable
-        {
-            private bool _disposed;
-
-            public void Dispose()
-            {
-                if (_disposed)
-                    return;
-                _disposed = true;
-                lock (CorrelationStack)
-                {
-                    if (CorrelationStack.Count > 0)
-                        CorrelationStack.Pop();
-                }
-            }
+            MelonLogger.Msg(message);
         }
     }
 
@@ -246,11 +190,16 @@ namespace sxtg2.Helpers
         public static float FadeOutStart { get; set; }
         public static float FadeOutLength { get; set; }
 
-        /// <summary>서든/히든과 페이드 인/아웃을 합친 레인 가림 위치.</summary>
-        public static LaneCoverBand LaneCover => LaneCoverBand.From(
-            SuddenPercent, HiddenPercent,
-            EnableFadeIn, FadeInStart, FadeInLength,
-            EnableFadeOut, FadeOutStart, FadeOutLength);
+        /// <summary>서든/히든과 페이드 인/아웃을 합친 레인 가림 위치(설정 로드 시 캐시).</summary>
+        public static LaneCoverBand LaneCover { get; private set; }
+
+        private static void RefreshLaneCoverCache()
+        {
+            LaneCover = LaneCoverBand.From(
+                SuddenPercent, HiddenPercent,
+                EnableFadeIn, FadeInStart, FadeInLength,
+                EnableFadeOut, FadeOutStart, FadeOutLength);
+        }
 
         public static bool EnableCustomMarathon { get; set; }
         public static float CustomMarathonAutoNext { get; set; }
@@ -301,11 +250,11 @@ namespace sxtg2.Helpers
             Format = () => NumText(get(), "0.###")
         };
 
-        private static Setting Shape(string key, Func<int> get, Action<int> set, params string[] comments) => new Setting
+        private static Setting Shape(string key, Func<int> get, Action<int> set, bool allowFollow, params string[] comments) => new Setting
         {
             Key = key,
             Comments = comments,
-            Parse = val => set(ParseShapeSetting(key, val, get())),
+            Parse = val => set(ParseShapeSetting(key, val, get(), allowFollow)),
             Format = () => get().ToString(CultureInfo.InvariantCulture)
         };
 
@@ -339,8 +288,9 @@ namespace sxtg2.Helpers
                 {
                     Bool("EnableJudgmentBar", () => EnableJudgmentBar, v => EnableJudgmentBar = v, "실시간 판정바 표시 (1 = 켜짐, 0 = 꺼짐)").Alias("JudgmentBar"),
                     Bool("JudgmentBarVertical", () => JudgmentBarVertical, v => JudgmentBarVertical = v, "판정바 방향 (1 = 세로, 0 = 가로)"),
-                    Shape("JudgmentBarShape", () => JudgmentBarShape, v => JudgmentBarShape = v, "판정바 모양 (0 = 사각 바, 1 = 알약 캡슐, 2 = 삼각/다이아몬드)"),
-                    Shape("JudgmentBarRangeShape", () => JudgmentBarRangeShape, v => JudgmentBarRangeShape = v,
+                    Shape("JudgmentBarShape", () => JudgmentBarShape, v => JudgmentBarShape = v, allowFollow: false,
+                        "판정바 모양 (0 = 사각 바, 1 = 알약 캡슐, 2 = 삼각/다이아몬드)"),
+                    Shape("JudgmentBarRangeShape", () => JudgmentBarRangeShape, v => JudgmentBarRangeShape = v, allowFollow: true,
                         "판정바 안쪽 범위 박스 모양 (-1 = 판정바 모양 따라감, 0 = 사각, 1 = 알약, 2 = 삼각)"),
                     new Setting
                     {
@@ -545,6 +495,8 @@ namespace sxtg2.Helpers
 
             EnableCustomMarathon = false;
             CustomMarathonAutoNext = 0f;
+
+            RefreshLaneCoverCache();
         }
 
         public static void EnsureInitialized()
@@ -583,6 +535,7 @@ namespace sxtg2.Helpers
             HiddenPercent = 0f;
             EnableFadeIn = false;
             EnableFadeOut = false;
+            RefreshLaneCoverCache();
 
             try
             {
@@ -610,7 +563,22 @@ namespace sxtg2.Helpers
             {
                 string value = enabled ? "1" : "0";
                 if (!RewriteConfigValues(CustomNotesKeys, value))
-                    File.AppendAllText(ConfigFilePath, Environment.NewLine + "CustomNotes=" + value + Environment.NewLine, Encoding.UTF8);
+                {
+                    string filePath = ConfigFilePath;
+                    Directory.CreateDirectory(Path.GetDirectoryName(filePath));
+                    if (File.Exists(filePath))
+                    {
+                        byte[] raw = File.ReadAllBytes(filePath);
+                        bool hasBom = raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF;
+                        string text = new UTF8Encoding(false).GetString(raw, hasBom ? 3 : 0, raw.Length - (hasBom ? 3 : 0));
+                        string updated = text + Environment.NewLine + "CustomNotes=" + value + Environment.NewLine;
+                        AtomicFile.WriteAllText(filePath, updated, new UTF8Encoding(hasBom));
+                    }
+                    else
+                    {
+                        AtomicFile.WriteAllText(filePath, BuildConfigText(), Encoding.UTF8);
+                    }
+                }
                 MelonLogger.Msg($"[SaveCustomKey] 인벤토리에서 노트 스킨 변경 → CustomNotes={value} (config.txt 저장)");
             }
             catch (Exception ex)
@@ -627,6 +595,9 @@ namespace sxtg2.Helpers
         private static bool RewriteConfigValues(string[] keys, string value)
         {
             string filePath = ConfigFilePath;
+            if (!File.Exists(filePath))
+                return false;
+
             byte[] raw = File.ReadAllBytes(filePath);
             bool hasBom = raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF;
             string text = new UTF8Encoding(false).GetString(raw, hasBom ? 3 : 0, raw.Length - (hasBom ? 3 : 0));
@@ -814,6 +785,7 @@ namespace sxtg2.Helpers
                 HiddenPercent = reduced;
             }
 
+            RefreshLaneCoverCache();
             if (!EnableFadeIn && !EnableFadeOut)
                 return;
 
@@ -825,6 +797,7 @@ namespace sxtg2.Helpers
                     $"(FadeIn 시작 {FadeInStart:0.#}%, FadeOut 끝 {Math.Max(0f, FadeOutStart - FadeOutLength):0.#}%) → 페이드 인/아웃을 끕니다.");
                 EnableFadeIn = false;
                 EnableFadeOut = false;
+                RefreshLaneCoverCache();
             }
             else if (band.FarOpaque < band.NearOpaque)
             {
@@ -970,29 +943,18 @@ namespace sxtg2.Helpers
             return defaultValue;
         }
 
-        public static int ParseShapeSetting(string key, string val, int defaultValue)
+        public static int ParseShapeSetting(string key, string val, int defaultValue, bool allowFollow = false)
         {
             if (string.IsNullOrEmpty(val))
                 return defaultValue;
 
-            var s = val.Trim().ToLowerInvariant();
+            if (ConfigValueParser.TryParseShapeSetting(val, allowFollow, out int shape))
+                return shape;
 
-            if (s == "0" || s == "rect" || s == "rectangle" || s == "square" || s == "사각" || s == "사각형" || s == "false" || s == "off")
-                return 0;
-
-            if (s == "1" || s == "capsule" || s == "pill" || s == "알약" || s == "캡슐" || s == "true" || s == "on")
-                return 1;
-
-            if (s == "2" || s == "triangle" || s == "diamond" || s == "삼각" || s == "삼각형" || s == "다이아몬드")
-                return 2;
-
-            if (s == "-1" || s == "same" || s == "default" || s == "기본" || s == "추종")
-                return -1;
-
-            if (int.TryParse(s, out int parsedInt) && parsedInt >= -1 && parsedInt <= 2)
-                return parsedInt;
-
-            MelonLogger.Warning($"[SaveCustomKey] {key} 모양 설정 값을 알 수 없습니다: \"{val}\" (0=사각, 1=알약, 2=삼각) → 기본값 유지");
+            string allowed = allowFollow
+                ? "-1=추종, 0=사각, 1=알약, 2=삼각"
+                : "0=사각, 1=알약, 2=삼각";
+            MelonLogger.Warning($"[SaveCustomKey] {key} 모양 설정 값을 알 수 없습니다: \"{val}\" ({allowed}) → 기본값 유지");
             return defaultValue;
         }
 

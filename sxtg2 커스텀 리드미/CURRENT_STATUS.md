@@ -1,16 +1,35 @@
 # 현재 상태
 
-기준일: 2026-10-12
+기준일: 2026-11-30 (v1.5.0)
+
+> **저장소 구분 안내:** 이 저장소(`magjangin/sxtg2`)는 **레거시 Mono 빌드(Unity `2020.3.9f1`)** 전용입니다.  
+> 2026-11-06 게임의 IL2CPP 전환 이후 대응하는 현행 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**입니다.
 
 ## 현재 결론
 
-프로젝트는 폐기 상태가 아니라 정리 가능한 상태입니다. 최근 정리로 미사용 파일과 진단용 후킹을 제거했고, 빌드/로직 테스트/실게임 동작 확인까지 완료했습니다.
+레거시 Mono용 v1.5.0 감사·안정화·릴리스 정리를 완료했습니다. PR #8(패치 격리·커스텀 곡 기록 보호·BMS 변속 지원·병목 정리) 병합 후 코드/성능 수정, 레거시 진단 훅 제거, 회귀 테스트 21종 통과 및 Release x64 빌드를 확인했습니다.
 
-## 검증된 상태
+## 검증된 상태 (v1.5.0)
 
-- `dotnet build sxtg2-mod/sxtg2.csproj --configuration Debug` 성공 (경고 0개)
-- `sxtg2.LogicTests` 4개 통과
-- 실제 게임에서 커스텀 차트 흐름 정상 동작 확인
+- `dotnet run --project "sxtg2.LogicTests\sxtg2.LogicTests.csproj" --configuration Release` 21개 통과 (실패 0)
+- `MSBuild` `Release|x64` 빌드 성공 (`sxtg2-mod\bin\Release\sxtg2.dll`, 오류 0)
+- 불필요 추적 산출물(`list_managed_games.txt`, `clean.bat`, `release/`, `tools/merge_partial_classes.py`) 정리 완료
+
+## 2026-11-30 추가: v1.5.0 패치 격리, BMS 변속/변박, 안정화 및 릴리스 정리
+
+- **PR #8 반영 및 보완**:
+  - `SafePatcher`로 패치 클래스별 격리 적용(`[assembly: HarmonyDontPatchAll]`).
+  - `CustomPlayState` + `ManagerResult.trackData` 검사로 커스텀 곡 랭킹/기록 저장 이중 차단.
+  - `BmsParser.BmsTimeline`: `#mmm02` 변박, `#mmm03`/`#mmm08` BPM 변속 지원, 2-패스 빌드로 `#mmm08` 뒤 `#BPMxx` 정의 지원, `data.Trim()`, 동일 박자 안정 타이브레이크, 최소 BPM `>= 1f` 클램핑, 누적 시간표 + 이진 탐색 `O(log B)`. 미사용 `ParseBmsFile(string)` 제거.
+- **게임플레이/오버레이/리소스 수정**:
+  - `CustomChartInjector`: 미완성 롱노트(`Length <= 0f`)를 `ShortNote`로 다운그레이드(미완성 `Open` 노트는 건너뜀)해 `CheckHoldTick` `NullReferenceException` 방지.
+  - `Main`: `IsPlayScene`에서 `PlayLoading` 제외, `ManagerPlay.Instance.isOnPause` 중 판정바/키뷰어 숨김, 씬 전환 시 `JudgmentBar.Reset()` 호출.
+  - `JudgmentBarFeature`: `TargetMethods`에 `BindingFlags.DeclaredOnly` 추가(중복 등록 제거), 텍스처 캐시 정리 시 `Destroy`, `RefreshJudgeRange()`를 곡 시작(`FetchBMSToModules`) 및 씬 로드로 이동.
+  - `GameplayHooks`: `NoteSwayHook` 감쇠 종료 시 `BaseX` 복원, `LaneCoverHook`의 `ClipResult`/`LaneDistances`를 `readonly struct`로 전환 + `LaneCover` 캐시, `AutoPlayHook`의 `judgeInputEnabled`/`initialized` 일치 및 필드 캐시, `SafeReflect` 지연 바인딩으로 `.cctor` `TypeInitializationException` 방지.
+  - `CustomMarathonFeature`: `lastSelectedSongIndex`에 `CUSTOM_<hash>` 기록 제거, `UpcomingAfter` LINQ 할당 제거, 씬 전환 람다 예외/null 가드.
+  - `AudioHooks` / `MusicSelectFeature` / `CustomNoteLoaders`: `new Uri(Path.GetFullPath(...)).AbsoluteUri` 사용, `LoadImage` 실패 시 `Texture2D` `Destroy`, 2026-08-03 시이(Shii) 진단 훅 4종(`OpenConfirmWindowPostfix`, `InstantiateOperatorCharacterPostfix`, `OperatorCharacterHook`, `ManagerResultHook`) 제거.
+  - `ModHelpers`: `_logLevelEntry`를 `MelonPreferences_Entry<int>`로 변경, `JudgmentBarShape` 범위(`0..2`) 분리 검증, `SetCustomNotesFromInventory` 원자적 저장(`AtomicFile`), `RewriteConfigValues` 존재 가드, 미사용 `ModLog` 데드 코드 제거.
+  - 빌드: `sxtg2.csproj` `$(GamePath)` 지원, `build.bat` / `build-release.bat` `/p:Platform=x64` 수정.
 
 ## 2026-10-12 추가: 인벤토리 커스텀 노트 스킨, 페이드 인/아웃, 설정 파일 구역화 (v1.4.0)
 
@@ -154,11 +173,10 @@
   `Resources.Load<GameObject>("Rhythm Game Part/Operators/" + opCharID)` 경로를 쓰는데, 이는 시이의
   실제 경로(`L2DCharacter/...`)와 다른 별개 로더로 보이며, 이번 조사에서 호출 로그가 한 번도 안 찍힘 —
   시이는 이 경로를 타지 않음.)
-- **진단용으로 추가한 것(남아있음, 추후 정리 대상)**: `Features/MusicSelectFeature.cs`의
+- **진단용으로 추가했던 훅 (v1.5.0에서 제거 완료)**: `Features/MusicSelectFeature.cs`의
   `ManagerMusicSelectHook.OpenConfirmWindowPostfix`(+`LogCharacterLayer`/`LogHierarchy`),
-  `InstantiateOperatorCharacterPostfix`, `OperatorCharacterHook`(`SetUp`/`ShowDialogue`)는 전부 이번
-  조사용으로 추가한 로깅 훅. 실제 게임 동작은 바꾸지 않지만, 기존 관례(`최근 정리 내역` 참고)대로
-  다음에 이 영역을 건드릴 때 제거 대상.
+  `InstantiateOperatorCharacterPostfix`, `OperatorCharacterHook`(`SetUp`/`ShowDialogue`),
+  `ManagerResultHook`은 v1.5.0에서 제거되었습니다.
 - **검증**: `dotnet build` 성공(경고 0개), 게임 `Mods/`에 배포 완료, 실게임 로그로 위 내용 전부 확인.
 
 ## 계획 중: 커스텀 시이(Shii) Live2D 모델 교체

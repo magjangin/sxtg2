@@ -110,6 +110,10 @@ namespace sxtg2.Loaders
                         LoadedCustomSprites[noteName] = sprite;
                         MelonLogger.Msg($"{LogPrefix} 커스텀 노트 스프라이트 로드: {noteName}");
                     }
+                    else
+                    {
+                        UnityEngine.Object.Destroy(texture);
+                    }
                 }
                 catch (Exception ex)
                 {

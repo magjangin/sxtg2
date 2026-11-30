@@ -259,7 +259,7 @@ namespace sxtg2.Hooks.Audio
         {
             try
             {
-                var videoUrl = "file://" + bgaFilePath.Replace("\\", "/");
+                var videoUrl = new Uri(Path.GetFullPath(bgaFilePath)).AbsoluteUri;
 
                 if (videoPlayer.isPlaying)
                 {
@@ -337,7 +337,7 @@ namespace sxtg2.Hooks.Audio
 
         private static IEnumerator LoadAudio(AudioSource target, string filePath, int version)
         {
-            string url = "file://" + filePath.Replace("\\", "/");
+            string url = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
             var request = CreateRequest(url, filePath);
             if (request == null)
             {

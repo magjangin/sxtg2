@@ -24,6 +24,57 @@ namespace sxtg2.Helpers
 
             return defaultValue;
         }
+
+        public static bool TryParseShapeSetting(string val, bool allowFollow, out int shape)
+        {
+            shape = 0;
+            if (string.IsNullOrEmpty(val))
+                return false;
+
+            var s = val.Trim().ToLowerInvariant();
+
+            if (s == "0" || s == "rect" || s == "rectangle" || s == "square" || s == "사각" || s == "사각형" || s == "false" || s == "off")
+            {
+                shape = 0;
+                return true;
+            }
+
+            if (s == "1" || s == "capsule" || s == "pill" || s == "알약" || s == "캡슐" || s == "true" || s == "on")
+            {
+                shape = 1;
+                return true;
+            }
+
+            if (s == "2" || s == "triangle" || s == "diamond" || s == "삼각" || s == "삼각형" || s == "다이아몬드")
+            {
+                shape = 2;
+                return true;
+            }
+
+            if (allowFollow && (s == "-1" || s == "same" || s == "default" || s == "기본" || s == "추종"))
+            {
+                shape = -1;
+                return true;
+            }
+
+            int min = allowFollow ? -1 : 0;
+            if (int.TryParse(s, out int parsedInt) && parsedInt >= min && parsedInt <= 2)
+            {
+                shape = parsedInt;
+                return true;
+            }
+
+            return false;
+        }
+
+        public static bool IsPlaySceneName(string sceneName)
+        {
+            if (string.IsNullOrEmpty(sceneName))
+                return false;
+
+            string s = sceneName.ToLowerInvariant();
+            return !s.Contains("loading") && (s.Contains("play") || s.Contains("rhythm") || s.Contains("game"));
+        }
     }
 
     /// <summary>
