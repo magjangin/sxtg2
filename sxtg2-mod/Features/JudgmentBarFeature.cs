@@ -24,6 +24,7 @@ namespace sxtg2.Features
         private static float _lastHitTime = -999f;
         private static Color _lastHitColor = Color.white;
         private static int _lastHitJudge = -1;
+        private static string _lastHitText = string.Empty;
 
         // EJudges 순서: BLUESTAR / WHITESTAR / YELLOWSTAR / REDSTAR
         private static readonly string[] JudgeNames = { "BLUESTAR", "WHITESTAR", "YELLOWSTAR", "REDSTAR" };
@@ -43,6 +44,7 @@ namespace sxtg2.Features
             _lastHitTime = -999f;
             _lastHitColor = Color.white;
             _lastHitJudge = -1;
+            _lastHitText = string.Empty;
             RangeMs[0] = 36f;
             RangeMs[1] = 85f;
             RangeMs[2] = 136f;
@@ -112,6 +114,10 @@ namespace sxtg2.Features
                 _lastHitTime = Time.time;
                 _lastHitColor = tickColor;
                 _lastHitJudge = judgeIndex;
+                string sign = offsetMs >= 0f ? "+" : "";
+                string judgeName = (judgeIndex >= 0 && judgeIndex < JudgeNames.Length) ? JudgeNames[judgeIndex] : "?";
+                string tag = offsetMs >= 0f ? "FAST" : "SLOW";
+                _lastHitText = $"{sign}{offsetMs:F1} ms · {judgeName} ({tag})";
 
                 HitHistory.Add(new HitTick
                 {
@@ -134,7 +140,16 @@ namespace sxtg2.Features
             try
             {
                 float duration = 1.5f;
-                HitHistory.RemoveAll(tick => Time.time - tick.timeAdded > duration);
+                float now = Time.time;
+                int expiredCount = 0;
+                while (expiredCount < HitHistory.Count && now - HitHistory[expiredCount].timeAdded > duration)
+                {
+                    expiredCount++;
+                }
+                if (expiredCount > 0)
+                {
+                    HitHistory.RemoveRange(0, expiredCount);
+                }
 
                 if (_whiteTex == null)
                 {
@@ -207,13 +222,10 @@ namespace sxtg2.Features
                 }
 
                 // 6. 실시간 ms 오차 텍스트 출력
-                float textElapsed = Time.time - _lastHitTime;
-                if (textElapsed < duration)
+                float textElapsed = now - _lastHitTime;
+                if (textElapsed < duration && !string.IsNullOrEmpty(_lastHitText))
                 {
-                    string sign = _lastHitOffsetMs >= 0f ? "+" : "";
-                    string judgeName = (_lastHitJudge >= 0 && _lastHitJudge < JudgeNames.Length) ? JudgeNames[_lastHitJudge] : "?";
-                    string tag = _lastHitOffsetMs >= 0f ? "FAST" : "SLOW";
-                    string msText = $"{sign}{_lastHitOffsetMs:F1} ms · {judgeName} ({tag})";
+                    string msText = _lastHitText;
 
                     float alpha = Mathf.Clamp01(1f - (textElapsed / duration));
 
