@@ -133,6 +133,9 @@ namespace sxtg2
 
         public override void OnGUI()
         {
+            if (Event.current == null || Event.current.type != EventType.Repaint)
+                return;
+
             CustomMarathon.Draw();
 
             if (AutoPlayHook.IsPlayScene && !IsPlayPaused())
