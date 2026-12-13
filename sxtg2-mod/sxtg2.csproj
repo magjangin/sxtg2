@@ -75,8 +75,15 @@
     <Compile Include="Helpers\ConfigValueParser.cs" />
     <Compile Include="Helpers\LaneCoverBand.cs" />
     <Compile Include="Helpers\ModHelpers.cs" />
+    <Compile Include="Helpers\SaveCustomKeyConfig.cs" />
+    <Compile Include="Helpers\SaveCustomKeyConfig.IO.cs" />
+    <Compile Include="Helpers\SaveCustomKeyConfig.Parsing.cs" />
     <Compile Include="Hooks\AudioHooks.cs" />
     <Compile Include="Hooks\GameplayHooks.cs" />
+    <Compile Include="Hooks\JudgeAndScoreHooks.cs" />
+    <Compile Include="Hooks\LaneCoverHook.cs" />
+    <Compile Include="Hooks\LaneCoverHook.Debug.cs" />
+    <Compile Include="Hooks\NoteVisualHooks.cs" />
     <Compile Include="Loaders\BmsParser.cs" />
     <Compile Include="Loaders\CustomNoteLoaders.cs" />
     <Compile Include="Loaders\TrackInfoParser.cs" />
