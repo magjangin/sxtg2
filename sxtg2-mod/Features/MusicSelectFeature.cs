@@ -87,7 +87,9 @@ namespace sxtg2.Features
                 string match = Directory.EnumerateFiles(
                     folder,
                     pattern,
-                    SearchOption.TopDirectoryOnly).FirstOrDefault();
+                    SearchOption.TopDirectoryOnly)
+                    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
+                    .FirstOrDefault();
                 if (match != null)
                     return match;
             }
@@ -172,6 +174,23 @@ namespace sxtg2.Features
     public static class ManagerMusicSelectHook
     {
         private static int _previewRequestVersion;
+        private static AudioClip _loadedPreviewClip;
+
+        private static void ReleaseLoadedPreviewClip(AudioSource previewSource = null)
+        {
+            if (_loadedPreviewClip == null)
+                return;
+
+            if (previewSource != null && previewSource.clip == _loadedPreviewClip)
+            {
+                if (previewSource.isPlaying)
+                    previewSource.Stop();
+                previewSource.clip = null;
+            }
+
+            UnityEngine.Object.Destroy(_loadedPreviewClip);
+            _loadedPreviewClip = null;
+        }
 
         [HarmonyPatch("Awake")]
         [HarmonyPostfix]
@@ -179,6 +198,8 @@ namespace sxtg2.Features
         {
             // 곡 선택 화면으로 돌아왔으면 직전 커스텀 플레이는 끝났다. 다음 공식 곡 결과는 정상 저장돼야 한다.
             CustomPlayState.IsCustomTrackPlay = false;
+            _previewRequestVersion++;
+            ReleaseLoadedPreviewClip();
 
             try
             {
@@ -202,7 +223,10 @@ namespace sxtg2.Features
         {
             int requestVersion = ++_previewRequestVersion;
             if (!(t is CustomTrackData customTrack))
+            {
+                ReleaseLoadedPreviewClip(___previewSource);
                 return true;
+            }
 
             try
             {
@@ -257,6 +281,12 @@ namespace sxtg2.Features
             {
                 string url = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
                 created = UnityWebRequestMultimedia.GetAudioClip(url, BGMPlayerHook.GetAudioType(Path.GetExtension(filePath)));
+                if (created.downloadHandler is DownloadHandlerAudioClip handler)
+                {
+                    handler.streamAudio =
+                        Path.GetExtension(filePath).Equals(".wav", StringComparison.OrdinalIgnoreCase) ||
+                        new FileInfo(filePath).Length > 5 * 1024 * 1024;
+                }
             }
             catch (Exception ex)
             {
@@ -282,12 +312,21 @@ namespace sxtg2.Features
                 }
 
                 var clip = DownloadHandlerAudioClip.GetContent(request);
-                if (clip == null || previewSource == null)
+                if (clip == null)
                 {
                     RestoreMenuBgm(bgmSource);
                     yield break;
                 }
 
+                if (previewSource == null)
+                {
+                    UnityEngine.Object.Destroy(clip);
+                    RestoreMenuBgm(bgmSource);
+                    yield break;
+                }
+
+                ReleaseLoadedPreviewClip(previewSource);
+                _loadedPreviewClip = clip;
                 previewSource.clip = clip;
                 previewSource.volume = Util.GetGameplayVolume();
                 previewSource.Play();

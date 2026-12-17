@@ -104,7 +104,11 @@ namespace sxtg2.Features
                 if (index < 0 || _setterListViewerRef == null)
                     return;
 
-                _setterListViewerRef(__instance).SelectIndex(index, 0);
+                var listViewer = _setterListViewerRef(__instance);
+                if (listViewer == null)
+                    return;
+
+                listViewer.SelectIndex(index, 0);
                 __instance.ChangeCursorDelta(0);
             }
             catch (Exception ex)
@@ -266,6 +270,9 @@ namespace sxtg2.Features
         [HarmonyPrefix]
         private static void SaveUserDataPrefix(UserAccountModule __instance)
         {
+            if (__instance == null)
+                return;
+
             var userData = __instance.userData;
             if (userData == null || userData.noteSkin != ItemId)
                 return;
