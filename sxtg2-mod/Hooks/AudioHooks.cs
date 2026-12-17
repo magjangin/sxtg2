@@ -39,7 +39,10 @@ namespace sxtg2.Hooks.Audio
             }
 
             var files = Directory.GetFiles(folder, "*.mp4", SearchOption.TopDirectoryOnly);
-            return files.Length > 0 ? files[0] : null;
+            if (files.Length == 0)
+                return null;
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            return files[0];
         }
     }
 
@@ -103,6 +106,7 @@ namespace sxtg2.Hooks.Audio
                 var files = Directory.GetFiles(folder, pattern, SearchOption.TopDirectoryOnly);
                 if (files.Length > 0)
                 {
+                    Array.Sort(files, StringComparer.OrdinalIgnoreCase);
                     return files[0];
                 }
             }
@@ -301,6 +305,7 @@ namespace sxtg2.Hooks.Audio
         private static bool _isLoading;
         private static int _requestVersion;
         private static AudioSource _currentAudioSource;
+        private static AudioClip _loadedCustomClip;
         private static CoroutineRunner _coroutineRunner;
 
         public static bool IsLoading()
@@ -317,7 +322,24 @@ namespace sxtg2.Hooks.Audio
         {
             _requestVersion++;
             _isLoading = false;
+            ReleaseLoadedCustomClip();
             _currentAudioSource = null;
+        }
+
+        private static void ReleaseLoadedCustomClip()
+        {
+            if (_loadedCustomClip == null)
+                return;
+
+            if (_currentAudioSource != null && _currentAudioSource.clip == _loadedCustomClip)
+            {
+                if (_currentAudioSource.isPlaying)
+                    _currentAudioSource.Stop();
+                _currentAudioSource.clip = null;
+            }
+
+            UnityEngine.Object.Destroy(_loadedCustomClip);
+            _loadedCustomClip = null;
         }
 
         public static void ReplacePlaySceneBGM(AudioSource target, string albumFolder)
@@ -359,12 +381,20 @@ namespace sxtg2.Hooks.Audio
                 }
 
                 AudioClip clip = DownloadHandlerAudioClip.GetContent(request);
-                if (clip == null || target == null)
+                if (clip == null)
                     yield break;
+
+                if (target == null)
+                {
+                    UnityEngine.Object.Destroy(clip);
+                    yield break;
+                }
 
                 if (target.isPlaying)
                     target.Stop();
 
+                ReleaseLoadedCustomClip();
+                _loadedCustomClip = clip;
                 target.clip = clip;
                 target.loop = false;
                 MelonLogger.Msg($"[BGMPlayerHook] BGM 교체 완료: {Path.GetFileName(filePath)}");

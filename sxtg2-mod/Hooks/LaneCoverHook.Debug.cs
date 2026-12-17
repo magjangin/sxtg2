@@ -56,27 +56,37 @@ namespace sxtg2.Hooks
             if (!SaveCustomKeyConfig.LaneCoverDebug || !_hasDebug || _debugCanvas == null)
                 return;
 
-            if (_whiteTex == null)
+            try
             {
-                _whiteTex = new Texture2D(1, 1);
-                _whiteTex.SetPixel(0, 0, Color.white);
-                _whiteTex.Apply();
-            }
+                if (_whiteTex == null)
+                {
+                    _whiteTex = new Texture2D(1, 1);
+                    _whiteTex.SetPixel(0, 0, Color.white);
+                    _whiteTex.Apply();
+                }
 
-            Canvas root = _debugCanvas.rootCanvas;
-            Camera cam = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
-            DrawLine(cam, _debugJudge, new Color(1f, 0.15f, 0.15f, 0.95f), "판정선(계산)");
-            DrawLine(cam, _debugAnchorJudge, new Color(1f, 0.9f, 0.1f, 0.95f), "판정선(앵커, 옛 계산)");
-            var edgeColor = new Color(0.2f, 0.9f, 1f, 0.95f);
-            var fadeColor = new Color(0.55f, 1f, 0.35f, 0.95f);
-            if (_debugHasNear)
-                DrawLine(cam, _debugNear, edgeColor, "아래 가림 경계(히든 / 페이드 아웃 끝)");
-            if (_debugHasFar)
-                DrawLine(cam, _debugFar, edgeColor, "위 가림 경계(서든 / 페이드 인 시작)");
-            if (_debugHasNearFade)
-                DrawLine(cam, _debugNearFade, fadeColor, "페이드 아웃 시작");
-            if (_debugHasFarFade)
-                DrawLine(cam, _debugFarFade, fadeColor, "페이드 인 끝");
+                Canvas root = _debugCanvas.rootCanvas;
+                if (root == null)
+                    return;
+
+                Camera cam = root.renderMode == RenderMode.ScreenSpaceOverlay ? null : root.worldCamera;
+                DrawLine(cam, _debugJudge, new Color(1f, 0.15f, 0.15f, 0.95f), "판정선(계산)");
+                DrawLine(cam, _debugAnchorJudge, new Color(1f, 0.9f, 0.1f, 0.95f), "판정선(앵커, 옛 계산)");
+                var edgeColor = new Color(0.2f, 0.9f, 1f, 0.95f);
+                var fadeColor = new Color(0.55f, 1f, 0.35f, 0.95f);
+                if (_debugHasNear)
+                    DrawLine(cam, _debugNear, edgeColor, "아래 가림 경계(히든 / 페이드 아웃 끝)");
+                if (_debugHasFar)
+                    DrawLine(cam, _debugFar, edgeColor, "위 가림 경계(서든 / 페이드 인 시작)");
+                if (_debugHasNearFade)
+                    DrawLine(cam, _debugNearFade, fadeColor, "페이드 아웃 시작");
+                if (_debugHasFarFade)
+                    DrawLine(cam, _debugFarFade, fadeColor, "페이드 인 끝");
+            }
+            catch
+            {
+                // OnGUI 프레임 예외 방지
+            }
         }
 
         private static void DrawLine(Camera cam, Vector3 world, Color color, string label)

@@ -41,7 +41,7 @@ namespace sxtg2
             if (failed.Count == 0)
                 MelonLogger.Msg($"[SafePatcher] 패치 클래스 {succeeded}개 적용 완료 (실패 0)");
             else
-                MelonLogger.Warning($"[SafePatcher] 패치 클래스 {succeeded}개 적용, 실패 {failed.Count}개: {string.Join(", ", failed.ToArray())}. 게임 업데이트로 대상이 바뀌었는지 확인하세요.");
+                MelonLogger.Warning($"[SafePatcher] 패치 클래스 {succeeded}개 적용, 실패 {failed.Count}개: {string.Join(", ", failed)}. 게임 업데이트로 대상이 바뀌었는지 확인하세요.");
         }
 
         private static string Describe(Exception ex)

@@ -107,6 +107,7 @@ namespace sxtg2.Hooks
             _loggedFailure = false;
             _dumpedHierarchy = false;
             _hasDebug = false;
+            _debugCanvas = null;
         }
 
         private static bool Enabled => SaveCustomKeyConfig.LaneCover.Enabled;
@@ -179,6 +180,9 @@ namespace sxtg2.Hooks
 
         private static void Apply(CoverState state)
         {
+            if (state == null || state.Root == null || state.ShortNote == null || state.Mask == null)
+                return;
+
             Vector4 padding;
             int softness;
             if (TryComputeClip(state, out var clip))

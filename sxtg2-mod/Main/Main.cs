@@ -121,31 +121,42 @@ namespace sxtg2
         private static void UpdatePlaySceneState(string sceneName, bool allowConfigReload = true)
         {
             if (string.IsNullOrEmpty(sceneName)) return;
-            AutoPlayHook.IsPlayScene = ConfigValueParser.IsPlaySceneName(sceneName);
 
-            // 플레이 씬으로 넘어가는 이 순간이 "다음 플레이"의 시작점이다. 여기서 설정 파일을 다시 읽으면
-            // 게임을 재시작하지 않아도 수정이 반영되면서, 한 판이 도는 동안에는 값이 절대 바뀌지 않는다.
-            // 전환마다 무조건 읽는 이유: 리트라이는 ManagerPlay.RestartGame()이 Play 씬을 다시 로드하는데
-            // 씬 이름이 그대로라, 이전 상태와 비교하는(rising edge) 방식으로는 리트라이를 놓친다.
-            // activeSceneChanged는 플레이 도중에는 발생하지 않으므로 이걸로 충분하다.
-            if (allowConfigReload && AutoPlayHook.IsPlayScene)
+            try
             {
-                SaveCustomKeyConfig.Reload($"플레이 씬 진입: {sceneName}");
-            }
+                AutoPlayHook.IsPlayScene = ConfigValueParser.IsPlaySceneName(sceneName);
 
-            if (!AutoPlayHook.IsPlayScene)
-            {
-                AutoPlayHook.CurrentTimeSeconds = -1f;
+                // 플레이 씬으로 넘어가는 이 순간이 "다음 플레이"의 시작점이다. 여기서 설정 파일을 다시 읽으면
+                // 게임을 재시작하지 않아도 수정이 반영되면서, 한 판이 도는 동안에는 값이 절대 바뀌지 않는다.
+                // 전환마다 무조건 읽는 이유: 리트라이는 ManagerPlay.RestartGame()이 Play 씬을 다시 로드하는데
+                // 씬 이름이 그대로라, 이전 상태와 비교하는(rising edge) 방식으로는 리트라이를 놓친다.
+                // activeSceneChanged는 플레이 도중에는 발생하지 않으므로 이걸로 충분하다.
+                if (allowConfigReload && AutoPlayHook.IsPlayScene)
+                {
+                    SaveCustomKeyConfig.Reload($"플레이 씬 진입: {sceneName}");
+                }
+
+                if (!AutoPlayHook.IsPlayScene)
+                {
+                    AutoPlayHook.CurrentTimeSeconds = -1f;
+                    BGAPlayerHook.ResetReplacementFlag();
+                    BGMPlayerHook.ResetReplacementFlag();
+                }
+                JudgmentBar.Reset();
+                if (AutoPlayHook.IsPlayScene)
+                {
+                    JudgmentBar.RefreshJudgeRange();
+                }
+                KeyViewer.Reset();
+                NoteSwayHook.Reset();
+                NoteSpeedChaosHook.Reset();
+                LaneCoverHook.Reset();
             }
-            JudgmentBar.Reset();
-            if (AutoPlayHook.IsPlayScene)
+            catch (Exception ex)
             {
-                JudgmentBar.RefreshJudgeRange();
+                // activeSceneChanged 콜백 예외가 다른 구독자를 끊지 않도록 여기서 삼킨다.
+                MelonLogger.Warning($"[Main] 씬 상태 갱신 실패 ({sceneName}): {ex.Message}");
             }
-            KeyViewer.Reset();
-            NoteSwayHook.Reset();
-            NoteSpeedChaosHook.Reset();
-            LaneCoverHook.Reset();
         }
 
         public override void OnUpdate()
