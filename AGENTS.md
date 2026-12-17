@@ -25,12 +25,21 @@ dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
 
 - **배치 스크립트:** `build-release.bat`, `build.bat` (내부에서 `H:\Sixtar Gate STARTRAIL custom mode\Mods\` 배포 처리), `run-logic-tests.bat`
 
+## 인수인계 6대 항목 (요약 → 상세 문서)
+
+1. **게임 버전·고정:** 스팀 라이브러리 밖 수동 사본이라 Steam Build ID·`.acf` 패치 차단 대상 아님(원본 버전 미확인). 모드는 시작 시 Unity 버전이 `2020.3.9f1`이 아니면 경고한다 → [environment-and-architecture.md §2](docs/environment-and-architecture.md)
+2. **런타임·디컴파일:** Mono, MelonLoader `0.7.3.0 (net6)`, `ilspycmd` 디컴파일본 `sxtg2/`·아웃라인 `sxtg2-outline/`(둘 다 `.gitignore`) → [§3](docs/environment-and-architecture.md)
+3. **설계 의도(Rationale):** [rationale-and-dead-ends.md §1](docs/rationale-and-dead-ends.md)
+4. **핵심 훅·주입 파이프라인:** [hooks-and-pipeline.md](docs/hooks-and-pipeline.md)
+5. **실패 기록(Dead Ends):** [rationale-and-dead-ends.md §2](docs/rationale-and-dead-ends.md)
+6. **빌드·배포:** 아래 명령, 배포 경로 `H:\Sixtar Gate STARTRAIL custom mode\Mods\sxtg2.dll`, 릴리스 에셋은 `.dll` 개별 첨부 → [§4~5](docs/environment-and-architecture.md)
+
 ## 문서 라우팅 테이블
 
 | 작업 영역 | 문서 | 포함 내용 |
 | --- | --- | --- |
 | 환경·버전·빌드·배포 | [docs/environment-and-architecture.md](docs/environment-and-architecture.md) | 게임/런타임/MelonLoader 버전, git 원격, csproj TFM, 디컴파일 경로, 릴리스·인수인계 규칙 |
-| 훅 시그니처·파이프라인 | [docs/hooks-and-pipeline.md](docs/hooks-and-pipeline.md) | Melon 특성, Harmony 패치 대상 전체 시그니처·역할, `sxtg2-mod/` C# 18개 목록 |
+| 훅 시그니처·파이프라인 | [docs/hooks-and-pipeline.md](docs/hooks-and-pipeline.md) | Melon 특성, Harmony 패치 대상 전체 시그니처·역할, 시작 순서·주입 파이프라인, `sxtg2-mod/` C# 25개 목록 |
 | 설계 의도·실패 기록 | [docs/rationale-and-dead-ends.md](docs/rationale-and-dead-ends.md) | 우회 사유(Rationale), 실게임 버그·크래시·금지 사항(Dead Ends, `파일:줄` 원문 인용) |
 | 기존 개요·변경 이력 | [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) | 프로젝트 소개 및 버전별 변경 내역 |
 | 기존 상세 리드미 | [CURRENT_STATUS.md](sxtg2%20커스텀%20리드미/CURRENT_STATUS.md) · [ARCHITECTURE.md](sxtg2%20커스텀%20리드미/00-overview/ARCHITECTURE.md) | 아키텍처, [PROJECT_OVERVIEW](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.md), [INSTALL_AND_LAYOUT](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.md), [PLAY_OVERLAY](sxtg2%20커스텀%20리드미/02-systems/PLAY_OVERLAY.md) |

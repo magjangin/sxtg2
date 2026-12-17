@@ -167,19 +167,21 @@ namespace sxtg2.Hooks
                 "OnGetJudge"
             };
 
+            // 상속받은 PlayWidget.OnGetJudge가 하위 타입마다 다시 잡히므로 같은 메서드는 한 번만 돌려준다.
+            var seen = new HashSet<MethodBase>();
             foreach (var typeName in targetTypes)
             {
                 var type = AccessTools.TypeByName(typeName);
                 if (type == null) continue;
 
+                var methods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                 foreach (var methodName in targetMethods)
                 {
-                    var methods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
                     foreach (var m in methods)
                     {
                         if (m.Name != methodName) continue;
                         var paramsInfo = m.GetParameters();
-                        if (paramsInfo.Length >= 1 && paramsInfo[0].ParameterType == _eJudgesType)
+                        if (paramsInfo.Length >= 1 && paramsInfo[0].ParameterType == _eJudgesType && seen.Add(m))
                         {
                             yield return m;
                         }

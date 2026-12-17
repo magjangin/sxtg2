@@ -136,7 +136,7 @@ namespace sxtg2.Loaders
                             continue;
 
                         // 키 이름 매칭 및 값 설정
-                        string keyLower = key.ToLower();
+                        string keyLower = key.ToLowerInvariant();
                         
                         if (keyLower.Contains("곡 제목") || keyLower.Contains("title") || keyLower == "제목")
                         {

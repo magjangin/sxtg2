@@ -320,8 +320,12 @@ namespace sxtg2.Hooks
             try
             {
                 var field = AccessTools.Field(typeof(NoteGenerator), "notePreGenerateTime");
-                if (field == null)
+                if (field == null || field.FieldType != typeof(float))
+                {
+                    // 게임 업데이트로 이름·형식이 바뀌면 (float) 캐스트가 터지므로 미리 거른다.
+                    MelonLogger.Warning("[NoteSpeedChaos] NoteGenerator.notePreGenerateTime(float)을 찾지 못해 선행 생성 시간을 늘리지 않습니다.");
                     return;
+                }
 
                 float current = (float)field.GetValue(__instance);
                 float extended = current / slowest;

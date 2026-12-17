@@ -3,6 +3,20 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [Unreleased]
+
+### 수정 / 개선 (풀코스 1회차)
+- **BGM 로드 고착 방지 (`AudioHooks.BGMPlayerHook`)**: 요청 URL 생성을 `CreateRequest`의 try 안으로 옮기고 전송·후처리를 try/finally로 감싸, 경로 오류로 코루틴이 터져도 `_isLoading`이 풀리게 했습니다(남으면 `CheckBGMStart`가 BGM 시작을 영원히 보류).
+- **프리뷰 실패 시 메뉴 BGM 복구 (`ManagerMusicSelectHook`)**: 프리뷰 요청 생성이 실패하면 이미 멈춘 메뉴 BGM을 되살립니다.
+- **앨범별 예외 격리 (`TrackDataAnalyzer`)**: 앨범 폴더 하나의 접근 오류가 나머지 커스텀 곡 추가를 중단시키지 않도록 BMS 탐색을 폴더별 try 안으로 옮겼습니다.
+- **패치 대상 중복 제거 (`FastSlowMeter_OnGetJudge_Patch`, `AllPerfectJudgeHook`)**: 짧은 타입 이름·상속 메서드로 같은 메서드가 두 번 잡혀 히트 하나가 판정바에 두 번 쌓이던 문제를 `HashSet`으로 막았습니다.
+- **버전 가드 (`Main.LogRuntimeVersion`)**: 시작 시 게임·Unity 버전을 로그에 남기고 Unity가 `2020.3.9f1`이 아니면 경고합니다. `notePreGenerateTime`은 형식(float) 검사 후에만 조정합니다.
+- **문화권 독립 (`TrackInfoParser`)**: 곡 정보 키 비교를 `ToLowerInvariant`로 바꿨습니다.
+- **문서**: `docs/hooks-and-pipeline.md`(v1.6.1·25개 파일·시작 순서·파이프라인), `docs/rationale-and-dead-ends.md`(사라진 `.cursor` 인용·분할 전 줄 번호 정리), `AGENTS.md` 인수인계 6대 항목 요약을 현행화했습니다.
+
+### 검증
+- Release x64 빌드 경고 0, 로직 테스트 23개 통과. **게임 실행 확인은 하지 않았습니다.**
+
 ## [1.6.1] - 2026-12-17
 
 ### 수정 / 개선

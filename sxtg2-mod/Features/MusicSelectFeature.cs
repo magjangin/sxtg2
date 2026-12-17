@@ -44,14 +44,13 @@ namespace sxtg2.Features
 
             foreach (string albumFolder in EnumerateAlbumFolders(hwaFolder))
             {
-                string bmsPath = FindFirstBms(albumFolder);
-                if (string.IsNullOrEmpty(bmsPath))
-                {
-                    continue;
-                }
-
+                // 폴더 하나가 접근 거부·경로 오류로 실패해도 나머지 앨범은 계속 추가한다.
                 try
                 {
+                    string bmsPath = FindFirstBms(albumFolder);
+                    if (string.IsNullOrEmpty(bmsPath))
+                        continue;
+
                     var trackInfo = TrackInfoParser.ParseTrackInfo(
                         albumFolder,
                         Path.GetFileNameWithoutExtension(bmsPath));
@@ -253,9 +252,21 @@ namespace sxtg2.Features
             string filePath,
             int requestVersion)
         {
-            string url = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
-            AudioType audioType = BGMPlayerHook.GetAudioType(Path.GetExtension(filePath));
-            using (var request = UnityWebRequestMultimedia.GetAudioClip(url, audioType))
+            UnityWebRequest created;
+            try
+            {
+                string url = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
+                created = UnityWebRequestMultimedia.GetAudioClip(url, BGMPlayerHook.GetAudioType(Path.GetExtension(filePath)));
+            }
+            catch (Exception ex)
+            {
+                // 요청을 못 만들면 PlayPreviewPrefix가 이미 멈춘 메뉴 BGM이 무음으로 남으므로 되살린다.
+                MelonLogger.Warning($"[ManagerMusicSelectHook] 프리뷰 요청 생성 실패: {ex.Message}");
+                RestoreMenuBgm(bgmSource);
+                yield break;
+            }
+
+            using (var request = created)
             {
                 yield return request.SendWebRequest();
 

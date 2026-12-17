@@ -21,6 +21,8 @@ namespace sxtg2
     {
         public override void OnInitializeMelon()
         {
+            LogRuntimeVersion();
+
             try
             {
                 ModLog.RegisterPreferences();
@@ -58,6 +60,32 @@ namespace sxtg2
             }
 
             MelonLogger.Msg("[Main] sxtg2 모드 초기화 완료");
+        }
+
+        // 이 모드가 맞춰진 레거시 Mono 빌드의 Unity 버전. 2026-11-06 이후 정식판은 IL2CPP라 이 DLL이 맞지 않는다.
+        private const string ExpectedUnityVersion = "2020.3.9f1";
+
+        /// <summary>
+        /// 게임·Unity 버전을 시작 로그에 남기고, 기대한 레거시 빌드가 아니면 경고한다(막지는 않는다).
+        /// 훅 실패 원인을 로그 한 장으로 가려내기 위한 버전 가드.
+        /// </summary>
+        private static void LogRuntimeVersion()
+        {
+            try
+            {
+                string unityVersion = Application.unityVersion;
+                MelonLogger.Msg($"[Main] 게임 버전 {Application.version}, Unity {unityVersion}");
+                if (!string.Equals(unityVersion, ExpectedUnityVersion, StringComparison.Ordinal))
+                {
+                    MelonLogger.Warning(
+                        $"[Main] 이 모드는 Unity {ExpectedUnityVersion} 레거시 Mono 빌드용입니다(현재 {unityVersion}). " +
+                        "일부 훅이 실패할 수 있습니다. IL2CPP 정식판은 후속 저장소 magjangin/sxtg2-update를 쓰세요.");
+                }
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[Main] 버전 확인 실패: {ex.Message}");
+            }
         }
 
         private static void OnActiveSceneChanged(UnityEngine.SceneManagement.Scene prev, UnityEngine.SceneManagement.Scene next)
