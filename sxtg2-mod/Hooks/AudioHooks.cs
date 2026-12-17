@@ -337,18 +337,18 @@ namespace sxtg2.Hooks.Audio
 
         private static IEnumerator LoadAudio(AudioSource target, string filePath, int version)
         {
-            string url = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
-            var request = CreateRequest(url, filePath);
+            // 요청을 못 만들면(경로 오류 등) 여기서 끝낸다. _isLoading이 남으면 CheckBGMStart가 영원히 BGM 시작을 막는다.
+            var request = CreateRequest(filePath);
             if (request == null)
             {
                 FinishLoading(version);
                 yield break;
             }
 
-            yield return request.SendWebRequest();
-
             try
             {
+                yield return request.SendWebRequest();
+
                 if (version != _requestVersion)
                     yield break;
 
@@ -376,10 +376,11 @@ namespace sxtg2.Hooks.Audio
             }
         }
 
-        private static UnityWebRequest CreateRequest(string url, string filePath)
+        private static UnityWebRequest CreateRequest(string filePath)
         {
             try
             {
+                string url = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
                 AudioType audioType = GetAudioType(Path.GetExtension(filePath));
                 var request = UnityWebRequestMultimedia.GetAudioClip(url, audioType);
                 if (request.downloadHandler is DownloadHandlerAudioClip handler)

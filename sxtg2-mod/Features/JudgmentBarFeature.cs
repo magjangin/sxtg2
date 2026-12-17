@@ -430,6 +430,9 @@ namespace sxtg2.Features
                 "JudgeTextViewer"
             };
 
+            // TypeByName은 짧은 이름도 같은 타입으로 풀어 준다("FastSlowMeter" = RhythmGame.Play.FastSlowMeter).
+            // 같은 메서드를 두 번 돌려주면 Postfix가 두 번 걸려 히트 하나가 판정바에 두 번 쌓이므로 중복을 거른다.
+            var seen = new HashSet<MethodBase>();
             foreach (var typeName in typeNames)
             {
                 var type = AccessTools.TypeByName(typeName);
@@ -440,7 +443,7 @@ namespace sxtg2.Features
                 {
                     if (m.Name != "OnGetJudge") continue;
                     var parameters = m.GetParameters();
-                    if (parameters.Length >= 2 && (parameters[1].ParameterType == typeof(float) || parameters[1].ParameterType == typeof(double)))
+                    if (parameters.Length >= 2 && (parameters[1].ParameterType == typeof(float) || parameters[1].ParameterType == typeof(double)) && seen.Add(m))
                     {
                         yield return m;
                     }

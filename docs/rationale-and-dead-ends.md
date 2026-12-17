@@ -1,53 +1,50 @@
 # sxtg2 설계 의도(Rationale) 및 실패 기록(Dead Ends)
 
-코드 주석과 기존 문서에서 작성자가 남긴 의도·주의·실패·크래시·금지 문장을 원문 위치(`파일:줄`)와 함께 보존한다.
+> 갱신일 2026-12-17. 코드 주석에 남긴 의도·주의·실패·크래시 기록을 현재 위치(`파일:줄`)와 함께 모은다.
+> 줄 번호는 이 갱신 시점 기준이다. 코드를 크게 고친 뒤에는 `grep`으로 다시 찾을 것.
+> (이전 판의 `.cursor\skills\...` 인용과 분할 전 `GameplayHooks.cs`·`ModHelpers.cs` 줄 번호는 더 이상 존재하지 않아 정리했다.)
 
 ## 1. 설계 의도와 우회 사유 (Rationale)
 
-### 빌드·아키텍처 문서
-- `.cursor\skills\build-deploy-mod-bat\SKILL.md:16` — 반드시 다음 정보를 프로젝트에서 확인한 뒤 배치 변수에 반영한다.
-- `.cursor\skills\build-deploy-mod-bat\SKILL.md:61` — Minimal Template (핵심만)
-- `sxtg2 커스텀 리드미\00-overview\ARCHITECTURE.md:44` — `BmsParser`: BMS 파일을 `ParsedNote`로 변환
-- `sxtg2 커스텀 리드미\00-overview\ARCHITECTURE.md:51` — `CustomChartInjector`: `ParsedNote`를 `ShortNote`/`HoldNote` 계열 게임 노트로 변환하고 `laneData`에 추가
-- `sxtg2 커스텀 리드미\00-overview\ARCHITECTURE.md:87` — `NoteDataExtractor`, `NoteGroupProcessor`, `NoteMatcher`
-- `sxtg2 커스텀 리드미\00-overview\DOCUMENTATION.md:75` — `SXGTReaderHook` 기반 진단 후킹은 제거되었습니다. 현재 핵심 주입 경로는 `SXGTDataHook`와 `ManagerPlayHook`입니다.
-- `sxtg2 커스텀 리드미\00-overview\DOCUMENTATION.md:91` — 별도의 `MaxScore` 보정 훅은 제거되었습니다. 원본 판정식은 `bms.totalNotes`와
-- `sxtg2 커스텀 리드미\00-overview\DOCUMENTATION.md:92` — `bms.totalNoteWithTicks`를 사용합니다.
+### 패치 등록·설정 재로드
+- `sxtg2-mod\Main\Main.cs:15` — `[assembly: HarmonyDontPatchAll]` + `SafePatcher`: 클래스마다 따로 패치해 한 클래스 실패가 나머지를 막지 않게 한다. 이 줄을 지우면 모든 훅이 두 번 걸린다.
+- `sxtg2-mod\Main\SafePatcher.cs:49` — Harmony는 실제 원인을 `InnerException` 안쪽에 감싸 던지므로 풀어서 로그에 남긴다.
+- `sxtg2-mod\Main\Main.cs:65` — 시작 시 `Application.unityVersion`이 `2020.3.9f1`이 아니면 경고만 남긴다(버전 가드, 막지는 않음). IL2CPP 정식판은 후속 저장소 대상.
+- `sxtg2-mod\Main\Main.cs:127` — 설정은 플레이 씬 진입마다 다시 읽는다. 리트라이는 같은 이름의 Play 씬을 다시 로드하므로 rising edge 비교로는 놓친다.
+- `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:267` — 만점 상수 `1000000f`는 필드가 아니라 IL 리터럴이라 Transpiler로만 바꿀 수 있다. 재로드 반영을 위해 기본값이어도 항상 패치한다(`:282`).
 
 ### 커스텀 노트 스킨 (`CustomNoteSkinFeature.cs`)
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:16` — CustomNotes 폴더의 PNG를 게임 인벤토리의 노트 스킨 목록에 "커스텀 노트" 항목으로 끼워 넣는다.
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:19` — 게임은 노트 프리팹(Util.GetNoteSkinDir)과 타격 이펙트(Lane.PlayShortEffect의 애니메이터 상태 이름)를
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:20` — 스킨 ID로 찾는다. "커스텀"이라는 진짜 스킨은 없으므로 userData.noteSkin에는 이 항목의 ID를 절대 남기지 않고
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:21` — 바탕 스킨(Default)의 ID를 넣어 둔다. 커스텀을 골랐는지는 config.txt의 CustomNotes가 기억한다.
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:44` — Setter_NoteSkin이 열리면서 원래 스킨 위치로 커서를 맞추는 중이면 CustomNotes를 건드리지 않는다.
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:46` — Setter_NoteSkin.ChangeCursorDelta 안에서 미리보기를 새로 만드는 중인지.
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:80` — 원본은 userData.noteSkin 위치로 커서를 맞춘다. 커스텀이 장착돼 있으면 userData에는 바탕 스킨이 들어 있으므로
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:122` — 원본은 고른 항목의 ID를 userData.noteSkin에 그대로 넣는다. 커스텀 ID가 남으면 플레이에서 노트 프리팹을 못 찾으므로
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:123` — 바탕 스킨 ID로 바꾸고, 커스텀을 골랐는지는 CustomNotes(config.txt)에 기록한다.
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:152` — 인벤토리를 열 때(인자 없는 RefreshNoteGenerate → userData.noteSkin)는 커스텀이 장착돼 있으면 커스텀으로 보여 준다.
+- `:20` — "커스텀"이라는 진짜 스킨은 없으므로 `userData.noteSkin`에는 커스텀 ID를 절대 남기지 않고 바탕 스킨(`Default`) ID를 넣는다. 커스텀 선택 여부는 `config.txt`의 `CustomNotes`가 기억한다.
+- `:133` — 원본에서 예외가 나도 커스텀 ID가 남지 않도록 Finalizer에서 처리한다.
+- `:264` — 마지막 안전장치: `SaveUserData` 직전에 커스텀 ID를 바탕 스킨으로 되돌린다.
+
+### 차트·오디오
+- `sxtg2-mod\Processors\CustomChartInjector.cs:107` — 짝이 맞지 않는 롱노트(`Length <= 0f`)는 일반 노트로 바꾼다. 미완성 `HoldNote`는 `RG_PS_Judgement.CheckHoldTick`에서 `NullReferenceException`을 반복한다.
+- `sxtg2-mod\Loaders\BmsParser.cs:88` — 최소 BPM `1`로 클램프. 0에 가까운 BPM은 `FinishHoldNote`에서 틱 수가 폭증해 OOM을 낸다.
+- `sxtg2-mod\Hooks\AudioHooks.cs:340` — BGM 요청 생성 실패 시 즉시 `_isLoading`을 푼다. 남으면 `CheckBGMStart`가 영원히 BGM 시작을 막는다.
 
 ## 2. 시도했다가 실패한 것들 (Dead Ends)
 
 같은 방법을 다시 시도하기 전에 반드시 해당 위치를 읽을 것.
 
-### 빌드·설치·경로 제약
-- `.cursor\skills\build-deploy-mod-bat\SKILL.md:11` — Builds the mod project with MSBuild (Debug 기본, 필요 시 Release 옵션 제공)
-- `.cursor\skills\build-deploy-mod-bat\SKILL.md:32` — `SOURCE_DLL` = `%SOURCE_ROOT%\%PROJECT_DIR%\bin\Debug\%DLL_NAME%` (또는 Release)
-- `.cursor\skills\build-deploy-mod-bat\SKILL.md:38` — 없으면 오류 메시지 출력 후 `exit /b 1`
-- `.cursor\skills\build-deploy-mod-bat\SKILL.md:43` — `Restore` 후 `Build`, Configuration=Debug(또는 Release), Platform="Any CPU" 또는 x64 등 csproj와 일치
-- `.cursor\skills\build-deploy-mod-bat\SKILL.md:44` — `if errorlevel 1`로 실패 시 pause 후 종료
-- `.cursor\skills\build-deploy-mod-bat\SKILL.md:53` — 실패 시 `pause`로 창 유지 후 `exit /b 1`
-- `sxtg2 커스텀 리드미\01-user-guide\INSTALL_AND_LAYOUT.md:7` — 빌드 결과: `sxtg2-mod\bin\Debug\sxtg2.dll`
-- `sxtg2 커스텀 리드미\01-user-guide\TROUBLESHOOTING.md:10` — `{게임 설치 폴더}\hwa\`가 없으면 BMS/미디어 탐색이 실패합니다.
+### 레인 가림(서든/히든/페이드)
+- `sxtg2-mod\Hooks\LaneCoverHook.cs:31~33` — 판정선을 프리팹 앵커 기준점으로 계산하면 실제보다 아래(캔버스 y -435, 실제 약 -180)로 잡혀 노트가 통째로 안 보였다(2026-10-11 실게임). "노트 그림 위치 − 남은 낙하 거리"로 재고, 경계는 매 프레임 다시 계산하며 실패하면 가리지 않는다.
+- `sxtg2-mod\Hooks\LaneCoverHook.cs:392~393` — 노트 루트 사각형이 작은 점이라 그대로 `RectMask2D`를 달면 Unity가 자식을 전부 컬링한다("블라인드"). 루트 사각형을 늘리고 피벗을 함께 옮긴다.
+- 알파로 노트를 통째로 숨기는 방식은 홀드 몸통이 경계에 걸쳤을 때 반만 가릴 수 없어 버렸다(`LaneCoverHook.cs:27~28`).
 
-### 런타임 안전장치·실게임 버그 회피
-- `sxtg2-mod\Features\CustomNoteSkinFeature.cs:124` — 원본에서 예외가 나도 커스텀 ID가 남지 않도록 Finalizer에서 처리한다.
-- `sxtg2-mod\Features\JudgmentBarFeature.cs:288` — 판정 범위가 자잘하게 바뀔 때마다 캐시가 무한정 쌓이는 걸 막는 안전장치
-- `sxtg2-mod\Helpers\ModHelpers.cs:652` — 씬 전환 콜백에서 불리므로 여기서 예외가 새어나가면 다른 구독자까지 끊긴다.
-- `sxtg2-mod\Helpers\ModHelpers.cs:742` — 읽기 실패 시점에 먼저 리셋해버리면 설정이 날아간다.
-- `sxtg2-mod\Hooks\GameplayHooks.cs:218` — 플레이 중 프레임 예외 방지
-- `sxtg2-mod\Hooks\GameplayHooks.cs:252` — 노트가 통째로 안 보였다(2026-10-11 실게임). 경계는 매 프레임 다시 계산하고, 계산에 실패하면 가리지 않는다.
-- `sxtg2-mod\Hooks\GameplayHooks.cs:294` — 디버그 오버레이용: 마지막으로 계산한 판정선/경계의 월드 좌표와 그 캔버스.
-- `sxtg2-mod\Hooks\GameplayHooks.cs:653` — LaneCoverDebug=1이면 계산한 판정선(빨강)·옛 앵커 기준 판정선(노랑)·가림 경계(하늘색)·서서히 구간 끝(연두)을
-- `sxtg2-mod\Hooks\GameplayHooks.cs:722` — 첫 노트의 shortNote부터 루트 캔버스까지 배치 정보를 한 번 남긴다(좌표 문제 진단용).
-- `sxtg2-mod\Hooks\GameplayHooks.cs:850` — 플레이 중 프레임 예외 방지
+### 설정 파일
+- `sxtg2-mod\Helpers\SaveCustomKeyConfig.IO.cs:139` — 씬 전환 콜백에서 불리므로 예외가 새어나가면 다른 구독자까지 끊긴다.
+- `sxtg2-mod\Helpers\SaveCustomKeyConfig.IO.cs:220~229` — 읽기 실패 시점에 먼저 기본값으로 리셋하면 설정이 통째로 날아간다(에디터 저장 중 잠금). 읽기 성공 뒤에만 리셋한다.
+- `sxtg2-mod\Helpers\SaveCustomKeyConfig.IO.cs:267` — 곡마다 하는 재로드 중 파일 전체를 다시 쓰면 반쯤 저장된 파일을 덮어쓸 수 있어 시작 시에만 정리한다.
+
+### BMS 파싱
+- `sxtg2-mod\Loaders\BmsParser.cs:245` — 데이터 줄을 `#mmmcc:` 꼴로 제한하지 않으면 `#TITLE Vol.11: 0101` 같은 헤더 끝 두 글자가 채널로 읽혀 유령 노트가 생긴다(v1.6.0 수정).
+- 3글자 STOP/BPM 키를 2글자로 잘라 정지·변속이 사라지던 문제 — `BmsTimeline.DefinitionTokenWidth`가 정의와 맞는 토큰 수로 폭을 고른다(v1.6.0 수정).
+
+### 패치 대상 수집
+- `sxtg2-mod\Features\JudgmentBarFeature.cs:434` — `AccessTools.TypeByName("FastSlowMeter")`는 짧은 이름도 `RhythmGame.Play.FastSlowMeter`로 풀어 같은 메서드가 두 번 잡힌다. 중복을 거르지 않으면 히트 하나가 판정바에 두 번 쌓인다.
+- `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:170` — 상속받은 `PlayWidget.OnGetJudge`가 하위 타입마다 다시 잡히므로 같은 메서드는 한 번만 돌려준다.
+
+### 빌드·설치·경로 제약
+- 구형 csproj라 `dotnet build`가 아닌 VS MSBuild + `/p:Platform=x64`가 필요하다. Git Bash에서 MSBuild를 부르면 `/p:` 인자가 경로로 바뀌어 `MSB1008`이 나므로 PowerShell에서 부른다.
+- `{게임 설치 폴더}\hwa\`가 없으면 BMS/미디어 탐색이 실패한다(`Main.OnInitializeMelon`이 시작 시 만든다).
