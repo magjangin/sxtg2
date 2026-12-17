@@ -403,7 +403,7 @@ namespace sxtg2.Hooks.Audio
                 _isLoading = false;
         }
 
-        private static AudioType GetAudioType(string extension)
+        internal static AudioType GetAudioType(string extension)
         {
             switch (extension?.ToLowerInvariant())
             {

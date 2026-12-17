@@ -254,7 +254,7 @@ namespace sxtg2.Features
             int requestVersion)
         {
             string url = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
-            AudioType audioType = GetAudioType(Path.GetExtension(filePath));
+            AudioType audioType = BGMPlayerHook.GetAudioType(Path.GetExtension(filePath));
             using (var request = UnityWebRequestMultimedia.GetAudioClip(url, audioType))
             {
                 yield return request.SendWebRequest();
@@ -271,7 +271,7 @@ namespace sxtg2.Features
                 }
 
                 var clip = DownloadHandlerAudioClip.GetContent(request);
-                if (clip == null)
+                if (clip == null || previewSource == null)
                 {
                     RestoreMenuBgm(bgmSource);
                     yield break;
@@ -288,19 +288,9 @@ namespace sxtg2.Features
 
             if (requestVersion == _previewRequestVersion)
             {
-                previewSource.Stop();
+                if (previewSource != null)
+                    previewSource.Stop();
                 RestoreMenuBgm(bgmSource);
-            }
-        }
-
-        private static AudioType GetAudioType(string extension)
-        {
-            switch (extension?.ToLowerInvariant())
-            {
-                case ".ogg": return AudioType.OGGVORBIS;
-                case ".mp3": return AudioType.MPEG;
-                case ".wav": return AudioType.WAV;
-                default: return AudioType.UNKNOWN;
             }
         }
 

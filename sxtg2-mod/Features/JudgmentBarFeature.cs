@@ -203,7 +203,7 @@ namespace sxtg2.Features
                 foreach (var tick in HitHistory)
                 {
                     float ms = Mathf.Clamp(tick.offsetMs, -maxMsRange, maxMsRange);
-                    float elapsed = Time.time - tick.timeAdded;
+                    float elapsed = now - tick.timeAdded;
                     float alpha = Mathf.Clamp01(1f - (elapsed / duration));
                     Color finalColor = new Color(tick.color.r, tick.color.g, tick.color.b, alpha * 0.9f);
 
@@ -352,7 +352,7 @@ namespace sxtg2.Features
                     float px = x + 0.5f;
                     float signedDist = DistanceToSegment(px, py, ax, ay, bx, by) - radius;
                     float alpha = Mathf.Clamp01(0.5f - signedDist);
-                    pixels[y * w + x] = new Color(1f, 1f, 1f, alpha);
+                    pixels[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
                 }
             }
 
@@ -397,7 +397,7 @@ namespace sxtg2.Features
                     // 다이아몬드/삼각 빗면 직선방정식 기반 부호있는 거리 계산 (halfH * dx + halfW * dy - halfW * halfH = 0)
                     float signedDist = (halfH * dx + halfW * dy - halfW * halfH) / hyp;
                     float alpha = Mathf.Clamp01(0.5f - signedDist);
-                    pixels[y * w + x] = new Color(1f, 1f, 1f, alpha);
+                    pixels[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
                 }
             }
 

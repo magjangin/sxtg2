@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using MelonLoader;
 
 namespace sxtg2.Loaders
@@ -105,7 +106,7 @@ namespace sxtg2.Loaders
                 }
             }
 
-            var result = ParseBmsFromLines(File.ReadAllLines(fullPath));
+            var result = ParseBmsFromLines(File.ReadAllLines(fullPath, Encoding.UTF8));
             if (result != null)
             {
                 lock (CacheLock)
@@ -261,7 +262,7 @@ namespace sxtg2.Loaders
             for (int index = 0; index < objectCount; index++)
             {
                 string value = data.Substring(index * valueWidth, valueWidth);
-                if (value.All(character => character == '0'))
+                if (IsAllZeros(value))
                     continue;
 
                 string typeKey = valueWidth == ExtendedNoteValueWidth && value[0] == '0'
@@ -281,6 +282,16 @@ namespace sxtg2.Loaders
                     OriginalNoteValue = value
                 });
             }
+        }
+
+        private static bool IsAllZeros(string value)
+        {
+            for (int i = 0; i < value.Length; i++)
+            {
+                if (value[i] != '0')
+                    return false;
+            }
+            return true;
         }
 
         private static bool TryResolveLane(
