@@ -83,6 +83,10 @@ namespace sxtg2.Loaders
         private static readonly Dictionary<string, (long Ticks, long Length, ParseResult Result)> FileCache =
             new Dictionary<string, (long, long, ParseResult)>(StringComparer.OrdinalIgnoreCase);
 
+        private static readonly char[] WhitespaceSeparators = { ' ', '\t' };
+        private static readonly string[] LineSeparators = { "\r\n", "\n" };
+
+        private const int MaxCacheEntries = 64;
         private const int DefaultNoteValueWidth = 2;
         private const int ExtendedNoteValueWidth = 3;
         private const float DefaultBpm = 150f;
@@ -93,34 +97,44 @@ namespace sxtg2.Loaders
             if (string.IsNullOrEmpty(filePath))
                 return null;
 
-            string fullPath = Path.GetFullPath(filePath);
-            // 존재 여부·수정 시각·크기를 파일 정보 한 번 조회로 얻는다.
-            var info = new FileInfo(fullPath);
-            if (!info.Exists)
-                return null;
-
-            long ticks = info.LastWriteTimeUtc.Ticks;
-            long length = info.Length;
-            lock (CacheLock)
+            try
             {
-                if (FileCache.TryGetValue(fullPath, out var cached) &&
-                    cached.Ticks == ticks &&
-                    cached.Length == length)
-                {
-                    return cached.Result;
-                }
-            }
+                string fullPath = Path.GetFullPath(filePath);
+                // 존재 여부·수정 시각·크기를 파일 정보 한 번 조회로 얻는다.
+                var info = new FileInfo(fullPath);
+                if (!info.Exists)
+                    return null;
 
-            var result = ParseBmsFromLines(File.ReadAllLines(fullPath, Encoding.UTF8));
-            if (result != null)
-            {
+                long ticks = info.LastWriteTimeUtc.Ticks;
+                long length = info.Length;
                 lock (CacheLock)
                 {
-                    FileCache[fullPath] = (ticks, length, result);
+                    if (FileCache.TryGetValue(fullPath, out var cached) &&
+                        cached.Ticks == ticks &&
+                        cached.Length == length)
+                    {
+                        return cached.Result;
+                    }
                 }
-            }
 
-            return result;
+                var result = ParseBmsFromLines(File.ReadAllLines(fullPath, Encoding.UTF8));
+                if (result != null)
+                {
+                    lock (CacheLock)
+                    {
+                        if (FileCache.Count >= MaxCacheEntries && !FileCache.ContainsKey(fullPath))
+                            FileCache.Clear();
+                        FileCache[fullPath] = (ticks, length, result);
+                    }
+                }
+
+                return result;
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Error($"[BmsParser] 파일 읽기 오류 ({filePath}): {ex.Message}");
+                return null;
+            }
         }
 
         public static ParseResult ParseBmsFromText(string text, string sourceName = "inline")
@@ -129,7 +143,7 @@ namespace sxtg2.Loaders
                 return null;
 
             return ParseBmsFromLines(
-                text.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None));
+                text.Split(LineSeparators, StringSplitOptions.None));
         }
 
         public static ParseResult ParseBmsFromLines(string[] lines)
@@ -194,7 +208,7 @@ namespace sxtg2.Loaders
                     continue;
                 }
 
-                string[] split = line.Substring(1).Split(new[] { ' ', '\t' }, 2);
+                string[] split = line.Substring(1).Split(WhitespaceSeparators, 2);
                 if (split.Length == 2 &&
                     split[0].Equals("BPM", StringComparison.OrdinalIgnoreCase) &&
                     float.TryParse(
@@ -224,7 +238,7 @@ namespace sxtg2.Loaders
                     continue;
                 }
 
-                int keyEnd = line.IndexOfAny(new[] { ' ', '\t' });
+                int keyEnd = line.IndexOfAny(WhitespaceSeparators);
                 string key = keyEnd >= 0
                     ? line.Substring(1, keyEnd - 1)
                     : line.Substring(1);
@@ -463,7 +477,7 @@ namespace sxtg2.Loaders
                     // #BPMxx 값 (확장 BPM 정의). "#BPM 150"(기본 BPM)은 공백이 있어 여기 걸리지 않는다.
                     if (line.Length > 6 && line.StartsWith("#BPM", StringComparison.OrdinalIgnoreCase) && line[4] != ' ' && line[4] != '\t')
                     {
-                        string[] split = line.Substring(4).Split(new[] { ' ', '\t' }, 2, StringSplitOptions.RemoveEmptyEntries);
+                        string[] split = line.Substring(4).Split(WhitespaceSeparators, 2, StringSplitOptions.RemoveEmptyEntries);
                         if (split.Length == 2 &&
                             (split[0].Length == 2 || split[0].Length == 3) &&
                             double.TryParse(split[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double defined) &&
@@ -477,7 +491,7 @@ namespace sxtg2.Loaders
                     }
                     else if (line.Length > 7 && line.StartsWith("#STOP", StringComparison.OrdinalIgnoreCase) && line[5] != ' ' && line[5] != '\t')
                     {
-                        string[] split = line.Substring(5).Split(new[] { ' ', '\t' }, 2, StringSplitOptions.RemoveEmptyEntries);
+                        string[] split = line.Substring(5).Split(WhitespaceSeparators, 2, StringSplitOptions.RemoveEmptyEntries);
                         if (split.Length == 2 &&
                             (split[0].Length == 2 || split[0].Length == 3) &&
                             double.TryParse(split[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double stopVal) &&

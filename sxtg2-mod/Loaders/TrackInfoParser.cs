@@ -17,6 +17,7 @@ namespace sxtg2.Loaders
 
         private static readonly string[] TRACK_INFO_FILE_NAMES = 
             { "trackinfo.txt", "info.txt" };
+        private static readonly char[] DifficultySeparators = { ',', ' ', '\t' };
 
         /// <summary>
         /// 앨범 폴더에서 txt 파일을 찾아 곡 정보를 파싱합니다.
@@ -70,6 +71,7 @@ namespace sxtg2.Loaders
                 {
                     return null;
                 }
+                Array.Sort(txtFiles, StringComparer.OrdinalIgnoreCase);
 
                 // 1. {searchKey}.txt 파일 찾기
                 if (!string.IsNullOrEmpty(searchKey))
@@ -173,7 +175,7 @@ namespace sxtg2.Loaders
                 difficulties.Clear();
 
                 // 쉼표 또는 공백으로 분리
-                var parts = value.Split(new[] { ',', ' ', '\t' }, StringSplitOptions.RemoveEmptyEntries);
+                var parts = value.Split(DifficultySeparators, StringSplitOptions.RemoveEmptyEntries);
                 
                 foreach (var part in parts)
                 {

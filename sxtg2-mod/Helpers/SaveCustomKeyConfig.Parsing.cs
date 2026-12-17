@@ -37,9 +37,9 @@ namespace sxtg2.Helpers
                     if (!setting.Legacy)
                         values.Add($"{setting.Key}={setting.Format()}");
                 }
-                parts.Add($"[{section.Title}] {string.Join(", ", values.ToArray())}");
+                parts.Add($"[{section.Title}] {string.Join(", ", values)}");
             }
-            return string.Join(" ", parts.ToArray());
+            return string.Join(" ", parts);
         }
 
         /// <summary>재로드 전후를 비교해 실제로 바뀐 항목만 로그로 남기기 위한 스냅샷.</summary>
