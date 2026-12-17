@@ -18,6 +18,8 @@ internal static class Program
             ("ParseBmsFromText_AppliesHexBpmChange", ParseBmsFromText_AppliesHexBpmChange),
             ("ParseBmsFromText_AppliesExtendedBpmChange", ParseBmsFromText_AppliesExtendedBpmChange),
             ("ParseBmsFromText_AppliesMeasureLength", ParseBmsFromText_AppliesMeasureLength),
+            ("ParseBmsFromText_AppliesStopWithThreeCharacterKeyInEvenLengthData", ParseBmsFromText_AppliesStopWithThreeCharacterKeyInEvenLengthData),
+            ("ParseBmsFromText_IgnoresHeaderLinesThatLookLikeData", ParseBmsFromText_IgnoresHeaderLinesThatLookLikeData),
             ("ParseBmsFromText_HoldLengthSpansBpmChange", ParseBmsFromText_HoldLengthSpansBpmChange),
             ("ParseFlexibleBool_SupportsComprehensiveTrueFalseKeywords", ParseFlexibleBool_SupportsComprehensiveTrueFalseKeywords),
             ("LaneCoverBand_OffByDefault", LaneCoverBand_OffByDefault),
@@ -393,6 +395,34 @@ internal static class Program
         // 1마디 시작 같은 박자에 #00103:78(120) 뒤 #00108:01(240)이 오므로 240이 유지되어 2.0 + 1.0 = 3.0초
         float time = result!.Notes.Single().Time;
         Assert.True(Math.Abs(time - 3.0f) < 0.0001f, $"공백 트림 또는 동일 박자 변속 타이브레이크 실패: 예상 3.0초, 실제 {time}");
+    }
+
+    private static void ParseBmsFromText_AppliesStopWithThreeCharacterKeyInEvenLengthData()
+    {
+        // #STOP001 = 192(온음표 하나), 120 BPM에서 2초. 데이터 "001000"은 길이 6이라 2·3글자 모두 나눠떨어진다.
+        string bms = """
+#BPM 120
+#STOP001 192
+#00009:001000
+#00111:0100
+""";
+        var result = BmsParser.ParseBmsFromText(bms, "inline");
+        Assert.NotNull(result, "결과가 null입니다.");
+        float time = result!.Notes.Single().Time;
+        Assert.True(Math.Abs(time - 4.0f) < 0.0001f, $"3글자 STOP 키 해석 실패: 예상 4.0초, 실제 {time}");
+    }
+
+    private static void ParseBmsFromText_IgnoresHeaderLinesThatLookLikeData()
+    {
+        string bms = """
+#BPM 120
+#TITLE Vol.11: 0101
+#SUBTITLE Part 16: 0102
+#00111:0100
+""";
+        var result = BmsParser.ParseBmsFromText(bms, "inline");
+        Assert.NotNull(result, "결과가 null입니다.");
+        Assert.True(result!.Notes.Count == 1, $"헤더 줄이 노트로 읽혔습니다: {result.Notes.Count}개");
     }
 
     private static void IsPlaySceneName_ExcludesPlayLoading()
