@@ -3,7 +3,7 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
-## [Unreleased]
+## [1.6.2] - 2026-12-17
 
 ### 수정 / 개선 (풀코스 1회차)
 - **BGM 로드 고착 방지 (`AudioHooks.BGMPlayerHook`)**: 요청 URL 생성을 `CreateRequest`의 try 안으로 옮기고 전송·후처리를 try/finally로 감싸, 경로 오류로 코루틴이 터져도 `_isLoading`이 풀리게 했습니다(남으면 `CheckBGMStart`가 BGM 시작을 영원히 보류).
@@ -12,17 +12,14 @@
 - **패치 대상 중복 제거 (`FastSlowMeter_OnGetJudge_Patch`, `AllPerfectJudgeHook`)**: 짧은 타입 이름·상속 메서드로 같은 메서드가 두 번 잡혀 히트 하나가 판정바에 두 번 쌓이던 문제를 `HashSet`으로 막았습니다.
 - **버전 가드 (`Main.LogRuntimeVersion`)**: 시작 시 게임·Unity 버전을 로그에 남기고 Unity가 `2020.3.9f1`이 아니면 경고합니다. `notePreGenerateTime`은 형식(float) 검사 후에만 조정합니다.
 - **문화권 독립 (`TrackInfoParser`)**: 곡 정보 키 비교를 `ToLowerInvariant`로 바꿨습니다.
-- **문서**: `docs/hooks-and-pipeline.md`(v1.6.1·25개 파일·시작 순서·파이프라인), `docs/rationale-and-dead-ends.md`(사라진 `.cursor` 인용·분할 전 줄 번호 정리), `AGENTS.md` 인수인계 6대 항목 요약을 현행화했습니다.
-
-### 검증
-- Release x64 빌드 경고 0, 로직 테스트 23개 통과. **게임 실행 확인은 하지 않았습니다.**
+- **문서**: `docs/hooks-and-pipeline.md`, `docs/rationale-and-dead-ends.md`, `AGENTS.md` 인수인계 6대 항목 요약을 현행화했습니다.
 
 ### 수정 / 개선 (풀코스 2회차)
 - **배치 파일 이식성 (`build.bat`, `build-release.bat`, `.gitattributes`)**: 빌드한 DLL 경로를 하드코딩된 `H:\source\repos\sxtg2` 대신 스크립트 위치로 잡습니다. `.gitattributes`로 배치 파일을 항상 CRLF로 체크아웃합니다.
 - **판정 등급 이름 해석 (`AllPerfectJudgeHook`, `FastSlowMeter_OnGetJudge_Patch`)**: `EJudges`를 순서(0번)가 아니라 이름(`BLUESTAR` 등)으로 찾고, 모르는 이름만 순서 값으로 폴백합니다.
 - **마라톤 자동 진행 가드 (`CustomMarathon.Update`)**: 매 프레임 경로에서 결과창 이동이 실패하면 한 번만 기록하고 마라톤을 끝냅니다.
 - **BMS 캐시 (`BmsParser.ParseBmsFileWithStatistics`)**: 파일 정보 조회를 한 번으로 줄이고 캐시 키에 크기를 더해 같은 시각 해상도 안의 수정도 다시 읽습니다.
-- **문서**: `CURRENT_STATUS.md` 머리말(v1.6.1·감사 진행분), 빌드 스크립트 경로 설명 현행화.
+- **문서**: `CURRENT_STATUS.md` 머리말, 빌드 스크립트 경로 설명 현행화.
 
 ### 수정 / 개선 (풀코스 3회차)
 - **BMS 파일 I/O 예외 격리 및 캐시 상한 (`BmsParser`)**: `ParseBmsFileWithStatistics` 전체를 `try/catch`로 감싸 잘못된 경로나 잠긴 파일에서도 예외 대신 `null`을 반환하도록 보강하고, 캐시 상한(64개)과 `static readonly` 구분자 배열로 메모리·할당을 절감했습니다.
@@ -37,6 +34,14 @@
 - **씬 전환 예외 격리 및 미디어 상태 정리 (`Main.UpdatePlaySceneState`)**: 씬 전환 콜백 전체를 `try/catch`로 감싸 다른 `activeSceneChanged` 구독자가 끊기지 않게 보호하고, 플레이 씬 이탈 시 BGA/BGM 교체 플래그와 참조를 즉시 해제합니다.
 - **게임플레이·트랙 미디어 훅 null 가드 (`GameplayHooks`)**: `UserAccountModule.Instance.userData`, `defaultBGAcanvas`, `CustomTrackData.ResourceDonor`에 null 가드를 추가했습니다.
 - **레인 커버·노트 시각 훅 안전성 (`LaneCoverHook`, `NoteVisualHooks`)**: 씬 전환 시 `_debugCanvas` 참조 정리, `Apply`의 Unity 오브젝트 파괴 가드, `DrawDebug`의 OnGUI 예외 격리, `NoteSwayDampingTime`/`NoteSpeedChaosMin` 0 나눗셈 방어를 추가했습니다.
+
+### 수정 / 개선 (풀코스 5회차)
+- **곡 선택 프리뷰 `AudioClip` 네이티브 누수 방지 (`MusicSelectFeature`)**: 커스텀 곡을 스크롤할 때마다 누적되던 이전 프리뷰 `AudioClip`을 해제하도록 수정하고, 대용량/`.wav` 프리뷰에 스트리밍 옵션을 적용했습니다. 앨범 내 BMS 탐색도 대소문자 무시 정렬로 결정론화했습니다.
+- **기능별 방어 가드 (`CustomMarathonFeature`, `CustomNoteSkinFeature`, `JudgmentBarFeature`)**: `RG_SceneManager.Instance`, 인벤토리 `ListViewer`, `SaveUserData` 인스턴스의 null 가드와 `JudgmentBar`의 `HitHistory` 상한(512)·`maxMsRange` 0 나눗셈 방어를 추가했습니다.
+- **버전 및 문서 동기화**: `Main.cs`, `AssemblyInfo.cs`, `README.md`, `AGENTS.md`, `docs/`, `CURRENT_STATUS.md`를 `v1.6.2`·로직 테스트 26개 기준으로 일괄 현행화했습니다.
+
+### 검증
+- Release x64 빌드 경고 0, 로직 테스트 26개 통과, `CsOutlineGenerator` Release 빌드 경고 0. **게임 실행 확인은 하지 않았습니다.**
 
 ## [1.6.1] - 2026-12-17
 

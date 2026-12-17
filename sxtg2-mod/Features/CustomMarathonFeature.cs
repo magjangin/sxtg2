@@ -108,7 +108,7 @@ namespace sxtg2.Features
             if (SaveCustomKeyConfig.EnableCustomMarathon)
             {
                 ModLog.Msg($"[CustomMarathon] 시작: 커스텀 곡 {_run.Tracks.Count}개를 한 번씩 순회 ({_run.Level}, {_run.Style}) - 1번 \"{selected.DisplayName}\"");
-                ModLog.Msg($"[CustomMarathon] 순서(무작위): {string.Join(" → ", _run.Tracks.Select(track => track.DisplayName).ToArray())}");
+                ModLog.Msg($"[CustomMarathon] 순서(무작위): {string.Join(" → ", _run.Tracks.Select(track => track.DisplayName))}");
             }
         }
 
@@ -156,6 +156,13 @@ namespace sxtg2.Features
         private static void StartTrack(CustomTrackData track, ELevels level, EPlayStyle style, ManagerResult result)
         {
             _result = null;
+            if (RG_SceneManager.Instance == null)
+            {
+                MelonLogger.Warning("[CustomMarathon] RG_SceneManager.Instance가 없어 마라톤을 종료합니다.");
+                Abort("RG_SceneManager 없음");
+                return;
+            }
+
             ModLog.Msg($"[CustomMarathon] {_run.Current + 1}/{_run.Tracks.Count} \"{track.DisplayName}\" 시작");
 
             RG_SceneManager.Instance.MoveScene("PlayLoading", (scene, mode) =>

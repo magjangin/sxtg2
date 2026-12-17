@@ -125,6 +125,9 @@ namespace sxtg2.Features
                 string tag = offsetMs >= 0f ? "FAST" : "SLOW";
                 _lastHitText = $"{sign}{offsetMs:F1} ms · {judgeName} ({tag})";
 
+                if (HitHistory.Count >= 512)
+                    HitHistory.RemoveRange(0, HitHistory.Count - 511);
+
                 HitHistory.Add(new HitTick
                 {
                     offsetMs = offsetMs,
@@ -188,7 +191,7 @@ namespace sxtg2.Features
                 float centerY = screenHeight / 2f;
 
                 // 눈금 범위는 게임의 최대 판정 폭(REDSTAR 경계)에 맞춘다.
-                float maxMsRange = RangeMs[3];
+                float maxMsRange = RangeMs[3] > 0f ? RangeMs[3] : 187f;
                 float scale = (isVertical ? (barH / 2f) : (barW / 2f)) / maxMsRange;
 
                 // 1. 전체 배경 트랙 (±REDSTAR 범위)
