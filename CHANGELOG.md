@@ -17,6 +17,13 @@
 ### 검증
 - Release x64 빌드 경고 0, 로직 테스트 23개 통과. **게임 실행 확인은 하지 않았습니다.**
 
+### 수정 / 개선 (풀코스 2회차)
+- **배치 파일 이식성 (`build.bat`, `build-release.bat`, `.gitattributes`)**: 빌드한 DLL 경로를 하드코딩된 `H:\source\repos\sxtg2` 대신 스크립트 위치로 잡습니다. `.gitattributes`로 배치 파일을 항상 CRLF로 체크아웃합니다.
+- **판정 등급 이름 해석 (`AllPerfectJudgeHook`, `FastSlowMeter_OnGetJudge_Patch`)**: `EJudges`를 순서(0번)가 아니라 이름(`BLUESTAR` 등)으로 찾고, 모르는 이름만 순서 값으로 폴백합니다.
+- **마라톤 자동 진행 가드 (`CustomMarathon.Update`)**: 매 프레임 경로에서 결과창 이동이 실패하면 한 번만 기록하고 마라톤을 끝냅니다.
+- **BMS 캐시 (`BmsParser.ParseBmsFileWithStatistics`)**: 파일 정보 조회를 한 번으로 줄이고 캐시 키에 크기를 더해 같은 시각 해상도 안의 수정도 다시 읽습니다.
+- **문서**: `CURRENT_STATUS.md` 머리말(v1.6.1·감사 진행분), 빌드 스크립트 경로 설명 현행화.
+
 ## [1.6.1] - 2026-12-17
 
 ### 수정 / 개선

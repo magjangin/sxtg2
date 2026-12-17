@@ -91,6 +91,12 @@ namespace sxtg2.Features
             }
         }
 
+        /// <summary>EJudges 값 이름("BLUESTAR" 등)의 JudgeNames 위치. 없으면 -1.</summary>
+        internal static int JudgeIndexOf(string judgeName)
+        {
+            return Array.IndexOf(JudgeNames, judgeName);
+        }
+
         private static Color JudgeColor(int judgeIndex)
         {
             switch (judgeIndex)
@@ -476,7 +482,10 @@ namespace sxtg2.Features
                 int judgeIndex = -1;
                 if (__args[0] != null && __args[0].GetType().IsEnum)
                 {
-                    judgeIndex = Convert.ToInt32(__args[0]);
+                    // 등급 이름으로 색·표기를 고른다(순서가 바뀌어도 맞게). 모르는 이름이면 순서 값으로 폴백.
+                    judgeIndex = JudgmentBar.JudgeIndexOf(__args[0].ToString());
+                    if (judgeIndex < 0)
+                        judgeIndex = Convert.ToInt32(__args[0]);
                 }
 
                 JudgmentBar.RegisterHit(deltaTime, judgeIndex);
