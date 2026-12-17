@@ -155,7 +155,7 @@ namespace sxtg2.Hooks
                     return;
 
                 float amplitude = SaveCustomKeyConfig.NoteSwayAmplitude;
-                if (SaveCustomKeyConfig.NoteSwayDamping)
+                if (SaveCustomKeyConfig.NoteSwayDamping && SaveCustomKeyConfig.NoteSwayDampingTime > 0.0001f)
                 {
                     // 판정선에 가까워질수록 진폭을 0으로 수렴시켜 칠 때는 제자리에 있게 한다.
                     float remaining = __instance.Timing - __0;
@@ -314,7 +314,7 @@ namespace sxtg2.Hooks
                 return;
 
             float slowest = SaveCustomKeyConfig.NoteSpeedChaosMin;
-            if (slowest >= 1f)
+            if (slowest <= 0f || slowest >= 1f)
                 return;
 
             try

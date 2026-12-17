@@ -32,6 +32,12 @@
 - **차트 주입 null 가드 (`CustomChartInjector`)**: `SXGTData.laneData`, `unfinished`, `bpm`, 개별 레인 리스트에 null 가드를 추가했습니다.
 - **로직 테스트 보강 (`sxtg2.LogicTests`)**: BMS 길이 변경 캐시 무효화, 잘못된 경로 `null` 반환, `AtomicFile` 생성/덮어쓰기 및 `.tmp` 잔여 없음 검증 3건 추가(총 26개).
 
+### 수정 / 개선 (풀코스 4회차)
+- **커스텀 BGM `AudioClip` 네이티브 누수 방지 (`AudioHooks.BGMPlayerHook`)**: 교체·씬 이탈 시 직전에 로드한 커스텀 `AudioClip`을 해제하고, 씬 이탈 직후 완료된 요청의 클립도 즉시 파괴하도록 보강했습니다. BGA/BGM 폴백 파일 탐색은 대소문자 무시 정렬로 결정론화했습니다.
+- **씬 전환 예외 격리 및 미디어 상태 정리 (`Main.UpdatePlaySceneState`)**: 씬 전환 콜백 전체를 `try/catch`로 감싸 다른 `activeSceneChanged` 구독자가 끊기지 않게 보호하고, 플레이 씬 이탈 시 BGA/BGM 교체 플래그와 참조를 즉시 해제합니다.
+- **게임플레이·트랙 미디어 훅 null 가드 (`GameplayHooks`)**: `UserAccountModule.Instance.userData`, `defaultBGAcanvas`, `CustomTrackData.ResourceDonor`에 null 가드를 추가했습니다.
+- **레인 커버·노트 시각 훅 안전성 (`LaneCoverHook`, `NoteVisualHooks`)**: 씬 전환 시 `_debugCanvas` 참조 정리, `Apply`의 Unity 오브젝트 파괴 가드, `DrawDebug`의 OnGUI 예외 격리, `NoteSwayDampingTime`/`NoteSpeedChaosMin` 0 나눗셈 방어를 추가했습니다.
+
 ## [1.6.1] - 2026-12-17
 
 ### 수정 / 개선

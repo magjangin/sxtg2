@@ -63,11 +63,15 @@ namespace sxtg2.Hooks
                 BGMPlayerHook.ReplacePlaySceneBGM(__instance.bgm, customTrack.AlbumFolder);
 
                 BGAPlayerHook.ResetReplacementFlag();
-                if (UserAccountModule.Instance.userData.bgaMode == BGAMode.ON &&
+                var userData = UserAccountModule.Instance != null ? UserAccountModule.Instance.userData : null;
+                if (userData != null &&
+                    userData.bgaMode == BGAMode.ON &&
                     BGAPlayerHook.ReplacePlaySceneBGA(___bgaPlayer, customTrack.AlbumFolder))
                 {
-                    ___bgaPlayer.gameObject.SetActive(true);
-                    ___defaultBGAcanvas.SetActive(false);
+                    if (___bgaPlayer != null)
+                        ___bgaPlayer.gameObject.SetActive(true);
+                    if (___defaultBGAcanvas != null)
+                        ___defaultBGAcanvas.SetActive(false);
                 }
             }
             catch (Exception ex)
@@ -112,7 +116,7 @@ namespace sxtg2.Hooks
         [HarmonyPrefix]
         private static bool GetAudioClipPrefix(TrackData __instance, ref AudioClip __result)
         {
-            if (!(__instance is CustomTrackData customTrack))
+            if (!(__instance is CustomTrackData customTrack) || customTrack.ResourceDonor == null)
                 return true;
 
             __result = customTrack.ResourceDonor.GetAudioClip();
@@ -123,7 +127,7 @@ namespace sxtg2.Hooks
         [HarmonyPrefix]
         private static bool GetLoadingAnimationPrefix(TrackData __instance, ref VideoClip __result)
         {
-            if (!(__instance is CustomTrackData customTrack))
+            if (!(__instance is CustomTrackData customTrack) || customTrack.ResourceDonor == null)
                 return true;
 
             __result = customTrack.ResourceDonor.GetLoadingAnimation();
@@ -139,7 +143,7 @@ namespace sxtg2.Hooks
             bool willUseSXGT,
             ref string __result)
         {
-            if (!(__instance is CustomTrackData customTrack))
+            if (!(__instance is CustomTrackData customTrack) || customTrack.ResourceDonor == null)
                 return true;
 
             __result = customTrack.ResourceDonor.GetSixtarPatternDirectory(lv, ps, willUseSXGT);
@@ -154,7 +158,7 @@ namespace sxtg2.Hooks
             bool willUseSXGT,
             ref string __result)
         {
-            if (!(__instance is CustomTrackData customTrack))
+            if (!(__instance is CustomTrackData customTrack) || customTrack.ResourceDonor == null)
                 return true;
 
             __result = customTrack.ResourceDonor.GetSixtarPatternDirectory(lv, willUseSXGT);
