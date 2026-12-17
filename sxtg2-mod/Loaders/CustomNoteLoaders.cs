@@ -78,12 +78,37 @@ namespace sxtg2.Loaders
             return LoadedCustomSprites.TryGetValue(name, out Sprite sprite) ? sprite : null;
         }
 
+        private static void ClearLoadedSprites()
+        {
+            foreach (var sprite in LoadedCustomSprites.Values)
+                DestroySpriteAndTexture(sprite);
+            LoadedCustomSprites.Clear();
+
+            DestroySpriteAndTexture(ThumbnailSprite);
+            ThumbnailSprite = null;
+            HasNoteSprites = false;
+        }
+
+        private static void DestroySpriteAndTexture(Sprite sprite)
+        {
+            if (sprite == null)
+                return;
+
+            var texture = sprite.texture;
+            UnityEngine.Object.Destroy(sprite);
+            if (texture != null)
+                UnityEngine.Object.Destroy(texture);
+        }
+
         private static void LoadCustomSpritesFromFolder(string folderPath)
         {
+            ClearLoadedSprites();
+
             if (!Directory.Exists(folderPath))
                 return;
 
             string[] files = Directory.GetFiles(folderPath, "*.png", SearchOption.TopDirectoryOnly);
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
 
             foreach (string file in files)
             {

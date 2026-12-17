@@ -191,7 +191,7 @@ namespace sxtg2.Helpers.Track
         private static Sprite LoadSprite(string path)
         {
             byte[] bytes = File.ReadAllBytes(path);
-            var texture = new Texture2D(2, 2);
+            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             if (!texture.LoadImage(bytes))
             {
                 UnityEngine.Object.Destroy(texture);

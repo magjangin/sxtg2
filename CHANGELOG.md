@@ -24,6 +24,14 @@
 - **BMS 캐시 (`BmsParser.ParseBmsFileWithStatistics`)**: 파일 정보 조회를 한 번으로 줄이고 캐시 키에 크기를 더해 같은 시각 해상도 안의 수정도 다시 읽습니다.
 - **문서**: `CURRENT_STATUS.md` 머리말(v1.6.1·감사 진행분), 빌드 스크립트 경로 설명 현행화.
 
+### 수정 / 개선 (풀코스 3회차)
+- **BMS 파일 I/O 예외 격리 및 캐시 상한 (`BmsParser`)**: `ParseBmsFileWithStatistics` 전체를 `try/catch`로 감싸 잘못된 경로나 잠긴 파일에서도 예외 대신 `null`을 반환하도록 보강하고, 캐시 상한(64개)과 `static readonly` 구분자 배열로 메모리·할당을 절감했습니다.
+- **원자적 저장 잔여 파일 정리 (`AtomicFile.WriteAllText`)**: 설정 저장 중 예외가 발생해도 `.tmp` 임시 파일이 남지 않도록 `finally` 정리 로직을 추가했습니다.
+- **설정·트랙 정보 파싱 정리 (`SaveCustomKeyConfig`, `TrackInfoParser`)**: `RewriteConfigValues`의 `$` 치환 이스케이프, `static readonly` 구분자 배열, 불필요한 `.ToArray()` 제거, `.txt` 폴백 정렬로 결정론적 동작을 확보했습니다.
+- **스프라이트·자켓 리소스 최적화 (`CustomNoteSpriteLoader`, `ThumbnailLoader`)**: 재초기화 시 기존 `Sprite`/`Texture2D`를 명시적으로 파괴해 네이티브 누수를 막고, 자켓 텍스처의 미사용 mipmap 생성을 꺼서 VRAM 사용을 줄였습니다.
+- **차트 주입 null 가드 (`CustomChartInjector`)**: `SXGTData.laneData`, `unfinished`, `bpm`, 개별 레인 리스트에 null 가드를 추가했습니다.
+- **로직 테스트 보강 (`sxtg2.LogicTests`)**: BMS 길이 변경 캐시 무효화, 잘못된 경로 `null` 반환, `AtomicFile` 생성/덮어쓰기 및 `.tmp` 잔여 없음 검증 3건 추가(총 26개).
+
 ## [1.6.1] - 2026-12-17
 
 ### 수정 / 개선

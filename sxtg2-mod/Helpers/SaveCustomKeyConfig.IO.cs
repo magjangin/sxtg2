@@ -30,6 +30,7 @@ namespace sxtg2.Helpers
         private static string ConfigFilePath =>
             Path.Combine(Path.GetDirectoryName(Application.dataPath), "SaveCustomKey", "config.txt");
 
+        private static readonly char[] KeyValueSeparators = { '=' };
         private static readonly string[] LaneCoverKeys = { "Sudden", "SuddenPlus", "Hidden", "HiddenPlus", "FadeIn", "FadeOut" };
 
         private static readonly string[] CustomNotesKeys = { "CustomNotes", "EnableCustomNotes" };
@@ -123,7 +124,7 @@ namespace sxtg2.Helpers
             if (!pattern.IsMatch(text))
                 return false;
 
-            string updated = pattern.Replace(text, "${1}" + value);
+            string updated = pattern.Replace(text, "${1}" + value.Replace("$", "$$"));
             if (updated != text)
                 AtomicFile.WriteAllText(filePath, updated, new UTF8Encoding(hasBom));
             return true;
@@ -238,7 +239,7 @@ namespace sxtg2.Helpers
                     if (string.IsNullOrEmpty(trimmed) || trimmed.StartsWith("#") || trimmed.StartsWith("//"))
                         continue;
 
-                    var parts = trimmed.Split(new[] { '=' }, 2);
+                    var parts = trimmed.Split(KeyValueSeparators, 2);
                     if (parts.Length != 2)
                         continue;
 
@@ -255,7 +256,7 @@ namespace sxtg2.Helpers
 
                 if (unknownKeys.Count > 0)
                 {
-                    string message = $"[SaveCustomKey] 모르는 설정 이름이라 무시했습니다: {string.Join(", ", unknownKeys.ToArray())}";
+                    string message = $"[SaveCustomKey] 모르는 설정 이름이라 무시했습니다: {string.Join(", ", unknownKeys)}";
                     if (isReload)
                         ModLog.Verbose(message);
                     else
@@ -345,7 +346,7 @@ namespace sxtg2.Helpers
                 File.Copy(filePath, filePath + ".bak", overwrite: true);
                 AtomicFile.WriteAllText(filePath, BuildConfigText(), Encoding.UTF8);
                 MelonLogger.Msg(sectioned
-                    ? $"[SaveCustomKey] 설정 파일에 없던 항목({string.Join(", ", missing.ToArray())})을 넣어 다시 정리했습니다. 원본은 config.txt.bak"
+                    ? $"[SaveCustomKey] 설정 파일에 없던 항목({string.Join(", ", missing)})을 넣어 다시 정리했습니다. 원본은 config.txt.bak"
                     : "[SaveCustomKey] 설정 파일을 카테고리 구역 형식으로 다시 정리했습니다. 값은 그대로이고, 원본은 config.txt.bak");
             }
             catch (Exception ex)

@@ -18,9 +18,9 @@ namespace sxtg2.Processors
 
         public static void InjectBmsNotesToLaneData(SXGTData data)
         {
-            if (data == null)
+            if (data == null || data.laneData == null)
             {
-                MelonLogger.Warning("[CustomChartInjector] SXGTData가 null입니다.");
+                MelonLogger.Warning("[CustomChartInjector] SXGTData 또는 laneData가 null입니다.");
                 return;
             }
 
@@ -41,7 +41,7 @@ namespace sxtg2.Processors
                 foreach (var parsedNote in _parsedChart.Notes)
                 {
                     Note note = CreateNote(parsedNote, bpm);
-                    if (note == null || !data.laneData.TryGetValue(parsedNote.Lane, out var lane))
+                    if (note == null || !data.laneData.TryGetValue(parsedNote.Lane, out var lane) || lane == null)
                         continue;
 
                     lane.Add(note);
@@ -61,11 +61,14 @@ namespace sxtg2.Processors
 
                 foreach (var lane in data.laneData.Values)
                 {
-                    lane.Sort((left, right) => left.timing.CompareTo(right.timing));
+                    lane?.Sort((left, right) => left.timing.CompareTo(right.timing));
                 }
 
-                data.bpm.Clear();
-                data.bpm.Add(bpm);
+                if (data.bpm != null)
+                {
+                    data.bpm.Clear();
+                    data.bpm.Add(bpm);
+                }
                 data.totalNotes = totalNotes;
                 data.totalNoteWithTicks = totalNoteWithTicks;
                 data.scorePerNote = totalNotes > 0 ? data.maxScore / totalNotes : 0f;
@@ -82,14 +85,20 @@ namespace sxtg2.Processors
 
         private static void ClearLaneData(SXGTData data)
         {
-            foreach (var lane in data.laneData.Values)
+            if (data.laneData != null)
             {
-                lane.Clear();
+                foreach (var lane in data.laneData.Values)
+                {
+                    lane?.Clear();
+                }
             }
 
-            foreach (var laneNumber in new List<int>(data.unfinished.Keys))
+            if (data.unfinished != null)
             {
-                data.unfinished[laneNumber] = null;
+                foreach (var laneNumber in new List<int>(data.unfinished.Keys))
+                {
+                    data.unfinished[laneNumber] = null;
+                }
             }
         }
 

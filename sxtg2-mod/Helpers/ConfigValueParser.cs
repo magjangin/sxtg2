@@ -86,27 +86,47 @@ namespace sxtg2.Helpers
         public static void WriteAllText(string path, string contents, Encoding encoding)
         {
             string tempPath = path + ".tmp";
-            File.WriteAllText(tempPath, contents, encoding);
-
-            if (File.Exists(path))
+            bool moved = false;
+            try
             {
-                try
+                File.WriteAllText(tempPath, contents, encoding);
+
+                if (File.Exists(path))
                 {
-                    File.Replace(tempPath, path, null);
-                    return;
-                }
-                catch (PlatformNotSupportedException)
-                {
-                }
-                catch (IOException)
-                {
-                    // File.Replace가 안 되는 파일 시스템(일부 네트워크 드라이브 등)은 지우고 옮긴다.
+                    try
+                    {
+                        File.Replace(tempPath, path, null);
+                        moved = true;
+                        return;
+                    }
+                    catch (PlatformNotSupportedException)
+                    {
+                    }
+                    catch (IOException)
+                    {
+                        // File.Replace가 안 되는 파일 시스템(일부 네트워크 드라이브 등)은 지우고 옮긴다.
+                    }
+
+                    File.Delete(path);
                 }
 
-                File.Delete(path);
+                File.Move(tempPath, path);
+                moved = true;
             }
-
-            File.Move(tempPath, path);
+            finally
+            {
+                if (!moved)
+                {
+                    try
+                    {
+                        if (File.Exists(tempPath))
+                            File.Delete(tempPath);
+                    }
+                    catch
+                    {
+                    }
+                }
+            }
         }
     }
 }

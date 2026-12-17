@@ -32,6 +32,9 @@ internal static class Program
             ("ParseBmsFromText_TrimsNoteDataWhitespaceAndBreaksSameBeatTiesStably", ParseBmsFromText_TrimsNoteDataWhitespaceAndBreaksSameBeatTiesStably),
             ("IsPlaySceneName_ExcludesPlayLoading", IsPlaySceneName_ExcludesPlayLoading),
             ("TryParseShapeSetting_ValidatesJudgmentBarShapeRange", TryParseShapeSetting_ValidatesJudgmentBarShapeRange),
+            ("ParseBmsFileWithStatistics_InvalidatesCacheWhenContentLengthChanges", ParseBmsFileWithStatistics_InvalidatesCacheWhenContentLengthChanges),
+            ("ParseBmsFileWithStatistics_ReturnsNullOnInvalidPath", ParseBmsFileWithStatistics_ReturnsNullOnInvalidPath),
+            ("AtomicFile_WriteAllText_CreatesAndReplacesWithoutLeavingTempFile", AtomicFile_WriteAllText_CreatesAndReplacesWithoutLeavingTempFile),
         };
 
         var failed = new List<string>();
@@ -449,6 +452,56 @@ internal static class Program
         Assert.True(ConfigValueParser.TryParseShapeSetting("-1", allowFollow: true, out int rf) && rf == -1, "RangeShape에서 -1은 허용되어야 합니다.");
         Assert.True(ConfigValueParser.TryParseShapeSetting("추종", allowFollow: true, out int rk) && rk == -1, "RangeShape에서 추종은 허용되어야 합니다.");
         Assert.True(!ConfigValueParser.TryParseShapeSetting("-2", allowFollow: true, out _), "RangeShape에서 -2는 거부되어야 합니다.");
+    }
+
+    private static void ParseBmsFileWithStatistics_InvalidatesCacheWhenContentLengthChanges()
+    {
+        var path = WriteTempBms("#BPM 120\n#00111:0100\n");
+        try
+        {
+            var first = BmsParser.ParseBmsFileWithStatistics(path);
+            Assert.NotNull(first, "첫 파싱 결과가 null입니다.");
+            var originalWriteTime = File.GetLastWriteTimeUtc(path);
+
+            // 수정 시각이 같더라도 길이가 바뀌면 캐시를 무효화하고 다시 읽어야 한다.
+            File.WriteAllText(path, "#BPM 120\n#00111:01010101\n");
+            File.SetLastWriteTimeUtc(path, originalWriteTime);
+
+            var second = BmsParser.ParseBmsFileWithStatistics(path);
+            Assert.NotNull(second, "수정 후 파싱 결과가 null입니다.");
+            Assert.True(!ReferenceEquals(first, second), "길이가 바뀐 파일에 옛 캐시 참조가 반환되었습니다.");
+            Assert.True(second!.Notes.Count == 4, $"수정 후 노트 수 예상 4, 실제 {second.Notes.Count}");
+        }
+        finally
+        {
+            TryDelete(path);
+        }
+    }
+
+    private static void ParseBmsFileWithStatistics_ReturnsNullOnInvalidPath()
+    {
+        var result = BmsParser.ParseBmsFileWithStatistics("Z:\\nonexistent_dir\\bad\0path.bms");
+        Assert.True(result == null, "잘못된 경로는 예외 대신 null을 반환해야 합니다.");
+    }
+
+    private static void AtomicFile_WriteAllText_CreatesAndReplacesWithoutLeavingTempFile()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"sxtg2_atomic_{Guid.NewGuid():N}.txt");
+        try
+        {
+            AtomicFile.WriteAllText(path, "first", System.Text.Encoding.UTF8);
+            Assert.True(File.ReadAllText(path) == "first", "최초 원자적 저장 내용이 다릅니다.");
+            Assert.True(!File.Exists(path + ".tmp"), "최초 저장 후 .tmp 파일이 남아 있습니다.");
+
+            AtomicFile.WriteAllText(path, "second", System.Text.Encoding.UTF8);
+            Assert.True(File.ReadAllText(path) == "second", "덮어쓰기 원자적 저장 내용이 다릅니다.");
+            Assert.True(!File.Exists(path + ".tmp"), "덮어쓰기 후 .tmp 파일이 남아 있습니다.");
+        }
+        finally
+        {
+            TryDelete(path);
+            TryDelete(path + ".tmp");
+        }
     }
 
     private static void AssertBand(LaneCoverBand band, float nearEdge, float nearOpaque, float farOpaque, float farEdge)
