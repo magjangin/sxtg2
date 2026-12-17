@@ -240,23 +240,21 @@ namespace sxtg2.Loaders
                 return;
 
             data = data.Trim();
-            if (channel.Length < 2 || data.Length < valueWidth)
+            // 데이터 줄은 "#mmmcc:" 꼴만 받는다(BmsTimeline과 같은 기준). 그러지 않으면
+            // "#TITLE Vol.11: 0101" 같은 헤더의 끝 두 글자가 채널로 읽혀 유령 노트가 생긴다.
+            if (channel.Length != 5 ||
+                data.Length < valueWidth ||
+                !int.TryParse(channel.Substring(0, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int measure))
+            {
                 return;
+            }
 
-            string channelNumber = channel.Substring(channel.Length - 2);
+            string channelNumber = channel.Substring(3);
             if (!LaneMapping.ContainsKey(channelNumber) &&
                 channelNumber != "04" &&
                 channelNumber != "05")
             {
                 return;
-            }
-
-            int measure = 0;
-            if (channel.Length > 2)
-            {
-                int.TryParse(
-                    channel.Substring(0, channel.Length - 2),
-                    out measure);
             }
 
             int objectCount = data.Length / valueWidth;
@@ -511,8 +509,9 @@ namespace sxtg2.Loaders
                     }
                     else if (channel == "03" || channel == "08")
                     {
-                        int tokLen = (channel == "08" && has3CharBpmDef && data.Length % 3 == 0 && (data.Length % 2 != 0 || bpmDefinitions.ContainsKey(data.Substring(0, Math.Min(3, data.Length)))))
-                            ? 3
+                        // 채널 03은 16진 두 글자 고정, 08은 정의 키 길이를 따른다.
+                        int tokLen = channel == "08"
+                            ? DefinitionTokenWidth(data, bpmDefinitions, has3CharBpmDef)
                             : 2;
                         int count = data.Length / tokLen;
                         for (int i = 0; i < count; i++)
@@ -538,7 +537,7 @@ namespace sxtg2.Loaders
                     }
                     else if (channel == "09")
                     {
-                        int tokLen = (has3CharStopDef && data.Length % 3 == 0 && data.Length % 2 != 0) ? 3 : 2;
+                        int tokLen = DefinitionTokenWidth(data, stopDefinitions, has3CharStopDef);
                         int count = data.Length / tokLen;
                         for (int i = 0; i < count; i++)
                         {
@@ -677,6 +676,31 @@ namespace sxtg2.Loaders
                     changeSeconds,
                     stopBeats,
                     stopPrefixSeconds);
+            }
+
+            /// <summary>
+            /// 채널 08/09 데이터를 몇 글자씩 자를지 정한다. 3글자 정의만 있으면 3글자,
+            /// 2글자와 섞였고 길이가 6의 배수라 애매하면 0이 아닌 토큰이 더 많이 정의와 맞는 쪽을 고른다.
+            /// </summary>
+            private static int DefinitionTokenWidth(string data, Dictionary<string, double> definitions, bool has3CharKey)
+            {
+                if (!has3CharKey || data.Length % 3 != 0)
+                    return 2;
+                if (data.Length % 2 != 0 || definitions.Keys.All(key => key.Length == 3))
+                    return 3;
+
+                return CountDefinedTokens(data, 3, definitions) > CountDefinedTokens(data, 2, definitions) ? 3 : 2;
+            }
+
+            private static int CountDefinedTokens(string data, int width, Dictionary<string, double> definitions)
+            {
+                int count = 0;
+                for (int i = 0; i + width <= data.Length; i += width)
+                {
+                    if (definitions.ContainsKey(data.Substring(i, width)))
+                        count++;
+                }
+                return count;
             }
 
             private static double BpmAtBeat(double baseBpm, double[] changeBeats, double[] changeBpms, double beat)
