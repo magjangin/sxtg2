@@ -111,7 +111,7 @@ namespace sxtg2.Loaders
         {
             try
             {
-                using (var reader = new StreamReader(filePath))
+                using (var reader = new StreamReader(filePath, System.Text.Encoding.UTF8))
                 {
                     string line;
                     while ((line = reader.ReadLine()) != null)

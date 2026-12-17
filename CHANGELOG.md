@@ -3,6 +3,17 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.6.1] - 2026-12-17
+
+### 수정 / 개선
+- **설정 파싱 안정화 (`SaveCustomKeyConfig.Parsing`)**: `ParseFloatSetting`에서 `NaN`/`Infinity`가 범위 검사를 통과하던 문제를 차단하고, `ParseColorSetting`의 쉼표 구분 RGBA 파싱을 예외 기반 `float.Parse`에서 `float.TryParse` + `Mathf.Clamp01`로 개선했습니다.
+- **오디오·마라톤 씬 전환 안전성 (`MusicSelectFeature`, `AudioHooks`, `CustomMarathonFeature`)**: 곡 선택 미리듣기 코루틴 대기 후 `previewSource` null 가드를 추가하고 중복 `GetAudioType` 헬퍼를 `BGMPlayerHook.GetAudioType`으로 통합했습니다. 마라톤 중단/다음 곡 이동 시 `_result` 참조를 즉시 정리하도록 보강했습니다.
+- **UTF-8 명시 및 핫스팟 할당 절감 (`BmsParser`, `TrackInfoParser`, `JudgmentBarFeature`)**: BMS/트랙 정보 파일 읽기에 `Encoding.UTF8`을 명시하고, BMS 노트 토큰 0 판별(`IsAllZeros`)에서 LINQ 할당을 제거했습니다. `JudgmentBar.DrawJudgmentBar`에서 프레임당 캐시된 `now`를 재사용하고 텍스처 생성 시 `Color32`를 직접 쓰도록 개선했습니다.
+- **버전 및 문서 동기화**: `AssemblyInfo.cs` 어셈블리 버전을 `1.6.1.0`으로 동기화하고 `README.md`·`AGENTS.md`·`docs/environment-and-architecture.md`의 파일 수(C# 25개)·테스트 수(23개)를 현행화했습니다.
+
+### 검증
+- Release x64 빌드, 로직 테스트 23개 통과. **게임 실행 확인은 하지 않았습니다.**
+
 ## [1.6.0] - 2026-12-17
 
 ### 추가 / 개선

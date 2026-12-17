@@ -82,7 +82,9 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(val))
                 return defaultValue;
 
-            if (!float.TryParse(val.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed))
+            if (!float.TryParse(val.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) ||
+                float.IsNaN(parsed) ||
+                float.IsInfinity(parsed))
             {
                 MelonLogger.Warning($"[SaveCustomKey] {key} 값을 숫자로 읽지 못했습니다: \"{val}\" → 기본값 {defaultValue:0.###} 유지");
                 return defaultValue;
@@ -177,28 +179,40 @@ namespace sxtg2.Helpers
             var parts = s.Split(',');
             if (parts.Length == 3 || parts.Length == 4)
             {
-                try
+                if (TryParseColorComponent(parts[0], out float r) &&
+                    TryParseColorComponent(parts[1], out float g) &&
+                    TryParseColorComponent(parts[2], out float b))
                 {
-                    float r = float.Parse(parts[0].Trim(), CultureInfo.InvariantCulture);
-                    float g = float.Parse(parts[1].Trim(), CultureInfo.InvariantCulture);
-                    float b = float.Parse(parts[2].Trim(), CultureInfo.InvariantCulture);
-                    float a = parts.Length == 4 ? float.Parse(parts[3].Trim(), CultureInfo.InvariantCulture) : 1f;
-
-                    if (r > 1f || g > 1f || b > 1f || a > 1f)
+                    float a = 1f;
+                    if (parts.Length != 4 || TryParseColorComponent(parts[3], out a))
                     {
-                        r = Mathf.Clamp01(r / 255f);
-                        g = Mathf.Clamp01(g / 255f);
-                        b = Mathf.Clamp01(b / 255f);
-                        a = a > 1f ? Mathf.Clamp01(a / 255f) : a;
-                    }
+                        if (r > 1f || g > 1f || b > 1f || a > 1f)
+                        {
+                            r /= 255f;
+                            g /= 255f;
+                            b /= 255f;
+                            if (a > 1f)
+                                a /= 255f;
+                        }
 
-                    return new Color(r, g, b, a);
+                        return new Color(
+                            Mathf.Clamp01(r),
+                            Mathf.Clamp01(g),
+                            Mathf.Clamp01(b),
+                            Mathf.Clamp01(a));
+                    }
                 }
-                catch { }
             }
 
             MelonLogger.Warning($"[SaveCustomKey] {key} 색상 값을 읽지 못했습니다: \"{val}\" → 기본값 유지");
             return defaultColor;
+        }
+
+        private static bool TryParseColorComponent(string raw, out float value)
+        {
+            return float.TryParse(raw.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+                   !float.IsNaN(value) &&
+                   !float.IsInfinity(value);
         }
 
         public static bool ParseFlexibleBool(string val, bool defaultValue)

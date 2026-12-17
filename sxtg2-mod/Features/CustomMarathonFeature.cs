@@ -117,6 +117,7 @@ namespace sxtg2.Features
             if (_run != null && SaveCustomKeyConfig.EnableCustomMarathon)
                 ModLog.Msg($"[CustomMarathon] 종료 ({reason}) - {_run.Current + 1}/{_run.Tracks.Count}곡까지 진행");
             _run = null;
+            _result = null;
         }
 
         internal static void OnResultStarted(ManagerResult result)
@@ -154,6 +155,7 @@ namespace sxtg2.Features
         /// </summary>
         private static void StartTrack(CustomTrackData track, ELevels level, EPlayStyle style, ManagerResult result)
         {
+            _result = null;
             ModLog.Msg($"[CustomMarathon] {_run.Current + 1}/{_run.Tracks.Count} \"{track.DisplayName}\" 시작");
 
             RG_SceneManager.Instance.MoveScene("PlayLoading", (scene, mode) =>
