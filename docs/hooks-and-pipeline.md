@@ -1,14 +1,14 @@
 # sxtg2 핵심 훅 시그니처 및 주입 파이프라인
 
-> 기준 버전: `v1.5.0` (2026-11-30, Sixtar Gate STARTRAIL 레거시 Mono).
+> 기준 버전: `v1.6.0` (2026-12-17, Sixtar Gate STARTRAIL 레거시 Mono).
 
 ## 1. MelonLoader 특성
 
 - `[assembly: MelonGame("Lyrebird Studio", "Sixtar Gate STARTRAIL")]`
-- `[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.5.0", "화영왕")]`
+- `[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.6.0", "화영왕")]`
 - `[assembly: HarmonyDontPatchAll]` (`SafePatcher.PatchAll`이 패치 클래스를 개별 적용)
 
-## 2. Harmony 패치 대상 (v1.5.0 기준)
+## 2. Harmony 패치 대상 (v1.6.0 기준)
 
 | 대상 클래스 | 메서드 및 패치 종류 | 역할 |
 | --- | --- | --- |

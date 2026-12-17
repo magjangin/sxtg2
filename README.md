@@ -17,10 +17,10 @@
 ## 저장소 구조
 
 ```text
-sxtg2-mod/              # 메인 MelonLoader 모드 프로젝트 (v1.5.0, C# 파일 18개)
+sxtg2-mod/              # 메인 MelonLoader 모드 프로젝트 (v1.6.0, C# 파일 18개)
 sxtg2.LogicTests/       # .NET 8 로직 테스트 실행 프로젝트 (21개 테스트)
 sxtg2 커스텀 리드미/    # 프로젝트, 시스템, 사용자 문서
-CHANGELOG.md            # 버전별 변경 이력 (v1.5.0 / v1.4.0)
+CHANGELOG.md            # 버전별 변경 이력 (v1.6.0 ~ )
 sxtg2.sln               # Visual Studio 솔루션
 build.bat               # Debug (x64) 빌드 및 로컬 Mods 복사 스크립트
 build-release.bat       # Release (x64) 빌드 및 로컬 Mods 복사 스크립트
