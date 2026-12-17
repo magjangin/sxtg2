@@ -1,3 +1,5 @@
+[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
+
 # sxtg2
 
 > **안내 (레거시 Mono 전용):** 이 저장소는 Sixtar Gate STARTRAIL의 **레거시 Mono 빌드(Unity `2020.3.9f1`)** 전용입니다.  
