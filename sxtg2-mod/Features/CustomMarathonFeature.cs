@@ -225,8 +225,19 @@ namespace sxtg2.Features
             if (_run.Current + 1 >= _run.Tracks.Count)
                 return;
 
-            if (Time.unscaledTime - _resultShownAt >= delay && IsBackable(_result))
+            if (Time.unscaledTime - _resultShownAt < delay || !IsBackable(_result))
+                return;
+
+            // 매 프레임 불리는 OnUpdate 경로라, 넘어가다 실패하면 같은 예외가 프레임마다 반복된다. 한 번 남기고 마라톤을 접는다.
+            try
+            {
                 _backToMusicSelect?.Invoke(_result);
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Error($"[CustomMarathon] 자동 진행 실패 - 마라톤을 끝냅니다: {ex}");
+                Abort("자동 진행 오류");
+            }
         }
 
         public static void Draw()

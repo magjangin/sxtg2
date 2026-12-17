@@ -66,6 +66,8 @@
   ```
 - **빌드/배포 스크립트:** `build-release.bat`, `build.bat`, `run-logic-tests.bat`
 - **배포 처리:** `build-release.bat`, `build.bat`가 처리(내용에 `Mods\` 경로 복사 포함)
+  - 저장소 위치는 배치 파일이 있는 폴더(`%~dp0`)로 잡으므로 다른 경로에 클론해도 된다. 게임 경로만 상단 `GAME_PATH`를 고친다.
+  - 배치 파일은 `.gitattributes`로 항상 CRLF 체크아웃된다(LF면 cmd가 라벨·`goto`를 잘못 읽을 수 있음).
 - **배포 위치:** `H:\Sixtar Gate STARTRAIL custom mode\Mods\`
 - **GitHub Releases:** `https://github.com/magjangin/sxtg2/releases` (바이너리는 git에 커밋하지 않고 릴리스에 첨부)
 

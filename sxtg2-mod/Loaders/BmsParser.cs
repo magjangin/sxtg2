@@ -79,8 +79,9 @@ namespace sxtg2.Loaders
             };
 
         private static readonly object CacheLock = new object();
-        private static readonly Dictionary<string, (long Version, ParseResult Result)> FileCache =
-            new Dictionary<string, (long, ParseResult)>(StringComparer.OrdinalIgnoreCase);
+        // 수정 시각만 보면 같은 시각 해상도 안에서 고친 파일을 옛 결과로 돌려줄 수 있어 크기도 같이 본다.
+        private static readonly Dictionary<string, (long Ticks, long Length, ParseResult Result)> FileCache =
+            new Dictionary<string, (long, long, ParseResult)>(StringComparer.OrdinalIgnoreCase);
 
         private const int DefaultNoteValueWidth = 2;
         private const int ExtendedNoteValueWidth = 3;
@@ -93,14 +94,18 @@ namespace sxtg2.Loaders
                 return null;
 
             string fullPath = Path.GetFullPath(filePath);
-            if (!File.Exists(fullPath))
+            // 존재 여부·수정 시각·크기를 파일 정보 한 번 조회로 얻는다.
+            var info = new FileInfo(fullPath);
+            if (!info.Exists)
                 return null;
 
-            long version = File.GetLastWriteTimeUtc(fullPath).Ticks;
+            long ticks = info.LastWriteTimeUtc.Ticks;
+            long length = info.Length;
             lock (CacheLock)
             {
                 if (FileCache.TryGetValue(fullPath, out var cached) &&
-                    cached.Version == version)
+                    cached.Ticks == ticks &&
+                    cached.Length == length)
                 {
                     return cached.Result;
                 }
@@ -111,7 +116,7 @@ namespace sxtg2.Loaders
             {
                 lock (CacheLock)
                 {
-                    FileCache[fullPath] = (version, result);
+                    FileCache[fullPath] = (ticks, length, result);
                 }
             }
 

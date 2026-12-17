@@ -14,7 +14,8 @@ set "PROJECT_NAME=sxtg2"
 set "PROJECT_DIR=sxtg2-mod"
 set "SOLUTION_FILE=sxtg2.sln"
 set "GAME_PATH=H:\Sixtar Gate STARTRAIL custom mode"
-set "SOURCE_ROOT=H:\source\repos\sxtg2"
+:: Repository root = folder of this script (works from any clone location).
+for %%I in ("%~dp0.") do set "SOURCE_ROOT=%%~fI"
 
 :: Build paths
 set "DLL_NAME=%PROJECT_NAME%.dll"

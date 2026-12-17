@@ -1,0 +1,8 @@
+# 저장소 안은 LF로 통일하고, 체크아웃 시 OS에 맞춘다.
+* text=auto
+# cmd는 LF 줄바꿈에서 라벨/goto를 잘못 읽을 수 있으므로 배치 파일은 항상 CRLF로 체크아웃한다.
+*.bat text eol=crlf
+*.cmd text eol=crlf
+# 바이너리
+*.png binary
+*.dll binary

@@ -139,7 +139,10 @@ namespace sxtg2.Hooks
                 _eJudgesType = AccessTools.TypeByName("EJudges");
                 if (_eJudgesType != null)
                 {
-                    _bluestarValue = Enum.ToObject(_eJudgesType, 0);
+                    // 순서(0번)가 아니라 이름으로 찾는다. 게임이 판정 등급을 앞에 추가해도 엉뚱한 등급으로 바뀌지 않게.
+                    _bluestarValue = Enum.IsDefined(_eJudgesType, "BLUESTAR")
+                        ? Enum.Parse(_eJudgesType, "BLUESTAR")
+                        : Enum.ToObject(_eJudgesType, 0);
                 }
             }
             catch { }
