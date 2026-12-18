@@ -210,7 +210,7 @@ namespace sxtg2.Features
         [HarmonyPrefix]
         private static bool GetThumbnailSpritePrefix(InventoryItemInfo __instance, ref Sprite __result)
         {
-            if (__instance.itemID != ItemId || __instance.itemType != ItemType || CustomNoteSpriteLoader.ThumbnailSprite == null)
+            if (__instance == null || __instance.itemID != ItemId || __instance.itemType != ItemType || CustomNoteSpriteLoader.ThumbnailSprite == null)
                 return true;
 
             __result = CustomNoteSpriteLoader.ThumbnailSprite;

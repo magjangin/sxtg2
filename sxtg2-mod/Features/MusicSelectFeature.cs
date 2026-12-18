@@ -133,7 +133,7 @@ namespace sxtg2.Features
             const ulong prime = 1099511628211UL;
             ulong hash = offsetBasis;
 
-            string albumName = Path.GetFileName(Path.GetDirectoryName(path));
+            string albumName = Path.GetFileName(Path.GetDirectoryName(path) ?? string.Empty) ?? string.Empty;
             string stablePath = albumName + "/" + Path.GetFileName(path);
             foreach (char character in stablePath.ToUpperInvariant())
             {
@@ -230,10 +230,15 @@ namespace sxtg2.Features
 
             try
             {
-                StopCoroutine(__instance, ref ___previewCoroutine);
-                StopCoroutine(__instance, ref ___previewStopperCoroutine);
-                ___previewSource.Stop();
-                ___bgmSource.Stop();
+                if (__instance != null)
+                {
+                    StopCoroutine(__instance, ref ___previewCoroutine);
+                    StopCoroutine(__instance, ref ___previewStopperCoroutine);
+                }
+                if (___previewSource != null)
+                    ___previewSource.Stop();
+                if (___bgmSource != null)
+                    ___bgmSource.Stop();
 
                 string previewFile = BgmFileResolver.FindPreviewForAlbum(customTrack.AlbumFolder);
                 if (string.IsNullOrEmpty(previewFile))
@@ -241,6 +246,12 @@ namespace sxtg2.Features
                     RestoreMenuBgm(___bgmSource);
                     MelonLogger.Warning(
                         $"[ManagerMusicSelectHook] 프리뷰 파일을 찾지 못했습니다: {customTrack.DisplayName}");
+                    return false;
+                }
+
+                if (__instance == null)
+                {
+                    RestoreMenuBgm(___bgmSource);
                     return false;
                 }
 
