@@ -1,4 +1,4 @@
-[한국어](GAME_LOGIC.md) · [English](GAME_LOGIC.en.md) · [日本語](GAME_LOGIC.ja.md) · [简体中文](GAME_LOGIC.zh-CN.md)
+[한국어](GAME_LOGIC.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/GAME_LOGIC.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/GAME_LOGIC.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/GAME_LOGIC.md)
 
 # 게임 로직 분석
 

@@ -1,4 +1,4 @@
-[한국어](NOTE_SYSTEM.md) · [English](NOTE_SYSTEM.en.md) · [日本語](NOTE_SYSTEM.ja.md) · [简体中文](NOTE_SYSTEM.zh-CN.md)
+[한국어](NOTE_SYSTEM.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/NOTE_SYSTEM.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/NOTE_SYSTEM.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/NOTE_SYSTEM.md)
 
 # 🎵 노트 시스템
 

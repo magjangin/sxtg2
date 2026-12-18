@@ -1,4 +1,4 @@
-[한국어](CODE_STRUCTURE.md) · [English](CODE_STRUCTURE.en.md) · [日本語](CODE_STRUCTURE.ja.md) · [简体中文](CODE_STRUCTURE.zh-CN.md)
+[한국어](CODE_STRUCTURE.md) · [English](../../sxtg2%20커스텀%20리드미-en/03-development/CODE_STRUCTURE.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/03-development/CODE_STRUCTURE.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/03-development/CODE_STRUCTURE.md)
 
 # 코드 구조
 

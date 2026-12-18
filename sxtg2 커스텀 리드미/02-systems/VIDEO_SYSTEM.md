@@ -1,4 +1,4 @@
-[한국어](VIDEO_SYSTEM.md) · [English](VIDEO_SYSTEM.en.md) · [日本語](VIDEO_SYSTEM.ja.md) · [简体中文](VIDEO_SYSTEM.zh-CN.md)
+[한국어](VIDEO_SYSTEM.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/VIDEO_SYSTEM.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/VIDEO_SYSTEM.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/VIDEO_SYSTEM.md)
 
 # 🎬 비디오 시스템
 

@@ -1,4 +1,4 @@
-[한국어](BMS_FORMAT.md) · [English](BMS_FORMAT.en.md) · [日本語](BMS_FORMAT.ja.md) · [简体中文](BMS_FORMAT.zh-CN.md)
+[한국어](BMS_FORMAT.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/BMS_FORMAT.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/BMS_FORMAT.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/BMS_FORMAT.md)
 
 # 📄 BMS 파일 포맷
 

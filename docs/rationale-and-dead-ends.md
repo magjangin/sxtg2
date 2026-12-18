@@ -1,4 +1,4 @@
-[한국어](rationale-and-dead-ends.md) · [English](rationale-and-dead-ends.en.md) · [日本語](rationale-and-dead-ends.ja.md) · [简体中文](rationale-and-dead-ends.zh-CN.md)
+[한국어](rationale-and-dead-ends.md) · [English](../docs-en/rationale-and-dead-ends.md) · [日本語](../docs-ja/rationale-and-dead-ends.md) · [简体中文](../docs-zh-CN/rationale-and-dead-ends.md)
 
 # sxtg2 설계 의도(Rationale) 및 실패 기록(Dead Ends)
 

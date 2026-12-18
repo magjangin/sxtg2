@@ -91,7 +91,7 @@ run-logic-tests.bat
 
 详细内容请从以下文档开始阅读。
 
-- [文档目录](sxtg2%20커스텀%20리드미/README.zh-CN.md)
-- [项目概述](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.zh-CN.md)
-- [安装与文件夹结构](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.zh-CN.md)
-- [当前状态](sxtg2%20커스텀%20리드미/CURRENT_STATUS.zh-CN.md)
+- [文档目录](sxtg2%20커스텀%20리드미-zh-CN/README.md)
+- [项目概述](sxtg2%20커스텀%20리드미-zh-CN/00-overview/PROJECT_OVERVIEW.md)
+- [安装与文件夹结构](sxtg2%20커스텀%20리드미-zh-CN/01-user-guide/INSTALL_AND_LAYOUT.md)
+- [当前状态](sxtg2%20커스텀%20리드미-zh-CN/CURRENT_STATUS.md)

@@ -1,4 +1,4 @@
-[한국어](BMS_SELECTION.md) · [English](BMS_SELECTION.en.md) · [日本語](BMS_SELECTION.ja.md) · [简体中文](BMS_SELECTION.zh-CN.md)
+[한국어](BMS_SELECTION.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/BMS_SELECTION.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/BMS_SELECTION.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/BMS_SELECTION.md)
 
 # BMS 선택 규칙
 

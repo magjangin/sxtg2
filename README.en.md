@@ -91,7 +91,7 @@ run-logic-tests.bat
 
 Start with the documents below for details.
 
-- [Documentation index](sxtg2%20커스텀%20리드미/README.en.md)
-- [Project overview](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.en.md)
-- [Installation and folder layout](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.en.md)
-- [Current status](sxtg2%20커스텀%20리드미/CURRENT_STATUS.en.md)
+- [Documentation index](sxtg2%20커스텀%20리드미-en/README.md)
+- [Project overview](sxtg2%20커스텀%20리드미-en/00-overview/PROJECT_OVERVIEW.md)
+- [Installation and folder layout](sxtg2%20커스텀%20리드미-en/01-user-guide/INSTALL_AND_LAYOUT.md)
+- [Current status](sxtg2%20커스텀%20리드미-en/CURRENT_STATUS.md)
