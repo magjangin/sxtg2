@@ -71,7 +71,7 @@ namespace sxtg2.Features
         internal static void Prepare(ManagerMusicSelect musicSelect)
         {
             _run = null;
-            if (!(musicSelect.currentSelectedTrack is CustomTrackData selected))
+            if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected))
                 return;
 
             var tracks = new List<CustomTrackData>();

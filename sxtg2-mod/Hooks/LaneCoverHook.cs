@@ -165,7 +165,7 @@ namespace sxtg2.Hooks
         [HarmonyPostfix]
         private static void CalculatePositionPostfix(RG_NoteObject __instance)
         {
-            if (!Enabled || !States.TryGetValue(__instance.GetInstanceID(), out var state))
+            if (__instance == null || !Enabled || !States.TryGetValue(__instance.GetInstanceID(), out var state))
                 return;
 
             try
@@ -225,6 +225,8 @@ namespace sxtg2.Hooks
 
             Transform canvasSpace = maskCanvas.transform;
             Canvas rootCanvas = maskCanvas.rootCanvas;
+            if (rootCanvas == null)
+                return false;
             Camera cam = rootCanvas.renderMode == RenderMode.ScreenSpaceOverlay ? null : rootCanvas.worldCamera;
 
             // CalculatePosition은 shortNote.anchoredPosition.y = (Timing - curTime) * 속도로 둔다.

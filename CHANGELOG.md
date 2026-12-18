@@ -3,6 +3,18 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.6.3] - 2026-12-18
+
+### 수정 / 개선 (풀코스 6회차 — Assembly-CSharp 전수 대조·취약 훅 보강)
+- **실제 게임 `Assembly-CSharp.dll` 대조 검증**: Harmony 패치 대상 타입·메서드·필드 전체가 레거시 Mono 빌드(`ManagerPlay`, `TrackData`, `RhythmGame.NoteGenerator`, `RhythmGame.RG_NoteObject`, `RhythmGame.Play.RG_PS_Judgement`, `ManagerMusicSelect`, `ManagerResult`, `Setter_NoteSkin`, `InventoryPopup`, `InventoryItemInfo`, `CSVParser`, `ConfirmWindow`, `UserAccountModule`, `Util`, `EJudges`, `RectMask2D.Canvas`)와 일치함을 확인했습니다.
+- **프리뷰·트랙 ID null 가드 (`MusicSelectFeature`)**: `ManagerMusicSelectHook.PlayPreviewPrefix`에서 `___previewSource`, `___bgmSource`, `__instance` null 가드를 추가해 씬 전환 직후 `NullReferenceException`을 방지했습니다. `BuildStableCustomId`의 `Path.GetDirectoryName` 반환값에도 null 폴백을 추가했습니다.
+- **마라톤 준비 null 가드 (`CustomMarathonFeature`)**: `CustomMarathon.Prepare`에 `musicSelect` 및 `musicSelect.trackDatas` null 가드를 추가했습니다.
+- **레인 커버 null 가드 (`LaneCoverHook`)**: `CalculatePositionPostfix`의 `__instance` null 가드와 `TryComputeClip`의 `maskCanvas.rootCanvas` null 가드를 추가해 `LaneCoverHook.Debug`와 일관된 방어 수준으로 맞췄습니다.
+- **인벤토리 썸네일 null 가드 (`CustomNoteSkinFeature`)**: `GetThumbnailSpritePrefix`에 `__instance` null 가드를 추가했습니다.
+
+### 검증
+- Release x64 빌드 성공 (`sxtg2.dll` v1.6.3.0), `sxtg2.LogicTests` 26개 통과. **게임 실행 확인은 하지 않았습니다.**
+
 ## [1.6.2] - 2026-12-17
 
 ### 수정 / 개선 (풀코스 1회차)
