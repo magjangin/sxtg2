@@ -1,3 +1,5 @@
+[한국어](INSTALL_AND_LAYOUT.md) · [English](INSTALL_AND_LAYOUT.en.md) · [日本語](INSTALL_AND_LAYOUT.ja.md) · [简体中文](INSTALL_AND_LAYOUT.zh-CN.md)
+
 # 설치/폴더 구조 가이드 (sxtg2 기준)
 
 이 문서는 “어디에 무엇을 놓아야 하는지”를 **최소한의 규칙 + 실제 코드 탐색 범위** 기준으로 설명합니다.

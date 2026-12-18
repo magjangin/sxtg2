@@ -1,3 +1,5 @@
+[한국어](CURRENT_STATUS.md) · [English](CURRENT_STATUS.en.md) · [日本語](CURRENT_STATUS.ja.md) · [简体中文](CURRENT_STATUS.zh-CN.md)
+
 # 현재 상태
 
 기준일: 2026-12-17 (v1.6.2)

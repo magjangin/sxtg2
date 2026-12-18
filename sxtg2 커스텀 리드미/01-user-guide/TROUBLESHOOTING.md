@@ -1,3 +1,5 @@
+[한국어](TROUBLESHOOTING.md) · [English](TROUBLESHOOTING.en.md) · [日本語](TROUBLESHOOTING.ja.md) · [简体中文](TROUBLESHOOTING.zh-CN.md)
+
 # 트러블슈팅(모음) - sxtg2 기준
 
 `DOCUMENTATION.md`에도 트러블슈팅이 있지만, 실제로는 케이스가 빠르게 늘어나기 때문에 별도 문서로 분리합니다.

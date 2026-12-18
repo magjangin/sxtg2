@@ -1,3 +1,5 @@
+[한국어](LANE_EXTRACTION.md) · [English](LANE_EXTRACTION.en.md) · [日本語](LANE_EXTRACTION.ja.md) · [简体中文](LANE_EXTRACTION.zh-CN.md)
+
 # 레인별 추출(laneData) 상세 - sxtg2 기준
 
 이 문서는 `SXGTData.laneData`에서 **레인(0~9)별로 노트를 추출/분석/제거**하는 로직을 "코드 그대로" 이해할 수 있게 정리한 문서입니다.

@@ -1,3 +1,5 @@
+[한국어](DOCUMENTATION.md) · [English](DOCUMENTATION.en.md) · [日本語](DOCUMENTATION.ja.md) · [简体中文](DOCUMENTATION.zh-CN.md)
+
 # sxtg2 종합 문서
 
 이 문서는 2026-05-15 정리 이후의 현재 코드 구조를 기준으로 합니다.

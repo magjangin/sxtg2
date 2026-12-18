@@ -1,3 +1,5 @@
+[한국어](IMPLEMENTATION.md) · [English](IMPLEMENTATION.en.md) · [日本語](IMPLEMENTATION.ja.md) · [简体中文](IMPLEMENTATION.zh-CN.md)
+
 # 구현 상세
 
 이 문서는 **`sxtg2` 모드(현재 솔루션/빌드 대상)**의 구현 상세와 후킹 과정을 설명합니다.

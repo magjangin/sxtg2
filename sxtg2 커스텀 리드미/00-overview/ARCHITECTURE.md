@@ -1,3 +1,5 @@
+[한국어](ARCHITECTURE.md) · [English](ARCHITECTURE.en.md) · [日本語](ARCHITECTURE.ja.md) · [简体中文](ARCHITECTURE.zh-CN.md)
+
 # 현재 아키텍처
 
 기준일: 2026-05-15

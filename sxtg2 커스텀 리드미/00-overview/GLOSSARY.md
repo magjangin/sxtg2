@@ -1,3 +1,5 @@
+[한국어](GLOSSARY.md) · [English](GLOSSARY.en.md) · [日本語](GLOSSARY.ja.md) · [简体中文](GLOSSARY.zh-CN.md)
+
 # 용어집(Glossary) - sxtg2 문서 공통
 
 문서가 늘어나면 용어가 헷갈리기 쉬워서, 공통 용어를 한 곳에 모아둡니다.
