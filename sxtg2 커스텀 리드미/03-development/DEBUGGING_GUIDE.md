@@ -1,3 +1,5 @@
+[한국어](DEBUGGING_GUIDE.md) · [English](DEBUGGING_GUIDE.en.md) · [日本語](DEBUGGING_GUIDE.ja.md) · [简体中文](DEBUGGING_GUIDE.zh-CN.md)
+
 # 🐛 디버깅 가이드
 
 **sxtg2 모드 디버깅 방법 및 도구**

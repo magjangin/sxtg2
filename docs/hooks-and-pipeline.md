@@ -1,3 +1,5 @@
+[한국어](hooks-and-pipeline.md) · [English](hooks-and-pipeline.en.md) · [日本語](hooks-and-pipeline.ja.md) · [简体中文](hooks-and-pipeline.zh-CN.md)
+
 # sxtg2 핵심 훅 시그니처 및 주입 파이프라인
 
 > 기준 버전: `v1.6.2` (2026-12-17, Sixtar Gate STARTRAIL 레거시 Mono, Unity `2020.3.9f1`).

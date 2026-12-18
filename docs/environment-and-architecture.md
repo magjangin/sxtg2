@@ -1,3 +1,5 @@
+[한국어](environment-and-architecture.md) · [English](environment-and-architecture.en.md) · [日本語](environment-and-architecture.ja.md) · [简体中文](environment-and-architecture.zh-CN.md)
+
 # sxtg2 환경, 프로젝트 구조 및 빌드·배포 가이드
 
 > 갱신일 2026-12-17 (`v1.6.2`).

@@ -1,3 +1,5 @@
+[한국어](VIDEO_SYSTEM.md) · [English](VIDEO_SYSTEM.en.md) · [日本語](VIDEO_SYSTEM.ja.md) · [简体中文](VIDEO_SYSTEM.zh-CN.md)
+
 # 🎬 비디오 시스템
 
 **BGA 교체 및 비디오 처리 시스템**

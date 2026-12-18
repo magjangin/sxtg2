@@ -1,3 +1,5 @@
+[한국어](GAME_LOGIC.md) · [English](GAME_LOGIC.en.md) · [日本語](GAME_LOGIC.ja.md) · [简体中文](GAME_LOGIC.zh-CN.md)
+
 # 게임 로직 분석
 
 이 문서는 **Sixtar Gate STARTRAIL** 게임의 실제 로직을 분석한 것입니다. 실제 게임 타입 구조, 노트 생성 과정, 타입 추출 방법, 실행 시점 등을 상세히 설명합니다.

@@ -1,3 +1,5 @@
+[한국어](PLAY_OVERLAY.md) · [English](PLAY_OVERLAY.en.md) · [日本語](PLAY_OVERLAY.ja.md) · [简体中文](PLAY_OVERLAY.zh-CN.md)
+
 # 플레이 오버레이 (판정바 / 키뷰어)
 
 플레이 씬 위에 IMGUI(`OnGUI`)로 그려지는 두 개의 오버레이를 설명합니다. 게임의 UI 캔버스를

@@ -1,3 +1,5 @@
+[한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
+
 # sxtg2 문서
 
 이 폴더는 Sixtar Gate STARTRAIL용 `sxtg2` 모드 문서 모음입니다.

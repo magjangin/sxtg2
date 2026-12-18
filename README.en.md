@@ -1,6 +1,6 @@
 [한국어](README.md) · [English](README.en.md) · [日本語](README.ja.md) · [简体中文](README.zh-CN.md)
 
-> This is a translation of the Korean README. Linked documents are written in Korean.
+> This is a translation of the Korean README.
 
 # sxtg2
 
@@ -91,7 +91,7 @@ run-logic-tests.bat
 
 Start with the documents below for details.
 
-- [Documentation index](sxtg2%20커스텀%20리드미/README.md)
-- [Project overview](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.md)
-- [Installation and folder layout](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.md)
-- [Current status](sxtg2%20커스텀%20리드미/CURRENT_STATUS.md)
+- [Documentation index](sxtg2%20커스텀%20리드미/README.en.md)
+- [Project overview](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.en.md)
+- [Installation and folder layout](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.en.md)
+- [Current status](sxtg2%20커스텀%20리드미/CURRENT_STATUS.en.md)

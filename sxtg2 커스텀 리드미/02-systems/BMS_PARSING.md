@@ -1,3 +1,5 @@
+[한국어](BMS_PARSING.md) · [English](BMS_PARSING.en.md) · [日本語](BMS_PARSING.ja.md) · [简体中文](BMS_PARSING.zh-CN.md)
+
 # BMS 파일 파싱 상세
 
 이 문서는 BMS 파일 파싱 과정을 상세히 설명합니다.

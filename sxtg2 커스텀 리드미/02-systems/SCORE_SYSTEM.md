@@ -1,3 +1,5 @@
+[한국어](SCORE_SYSTEM.md) · [English](SCORE_SYSTEM.en.md) · [日本語](SCORE_SYSTEM.ja.md) · [简体中文](SCORE_SYSTEM.zh-CN.md)
+
 # 스코어 시스템
 
 기준일: 2026-07-27

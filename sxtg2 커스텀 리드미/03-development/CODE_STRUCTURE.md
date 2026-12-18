@@ -1,3 +1,5 @@
+[한국어](CODE_STRUCTURE.md) · [English](CODE_STRUCTURE.en.md) · [日本語](CODE_STRUCTURE.ja.md) · [简体中文](CODE_STRUCTURE.zh-CN.md)
+
 # 코드 구조
 
 기준일: 2026-11-30 (v1.5.0)

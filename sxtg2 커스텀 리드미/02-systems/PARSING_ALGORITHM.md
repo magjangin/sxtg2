@@ -1,3 +1,5 @@
+[한국어](PARSING_ALGORITHM.md) · [English](PARSING_ALGORITHM.en.md) · [日本語](PARSING_ALGORITHM.ja.md) · [简体中文](PARSING_ALGORITHM.zh-CN.md)
+
 # 🔍 파싱 알고리즘
 
 **BMS 파일 파싱 알고리즘 상세**

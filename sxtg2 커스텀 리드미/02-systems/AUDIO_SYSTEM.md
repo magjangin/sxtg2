@@ -1,3 +1,5 @@
+[한국어](AUDIO_SYSTEM.md) · [English](AUDIO_SYSTEM.en.md) · [日本語](AUDIO_SYSTEM.ja.md) · [简体中文](AUDIO_SYSTEM.zh-CN.md)
+
 # 🔊 오디오 시스템
 
 **BGM 교체 및 오디오 처리 시스템**

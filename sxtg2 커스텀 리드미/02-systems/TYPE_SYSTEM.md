@@ -1,3 +1,5 @@
+[한국어](TYPE_SYSTEM.md) · [English](TYPE_SYSTEM.en.md) · [日本語](TYPE_SYSTEM.ja.md) · [简体中文](TYPE_SYSTEM.zh-CN.md)
+
 # 🔤 타입 시스템
 
 **런타임 타입 추출 및 리플렉션 활용**

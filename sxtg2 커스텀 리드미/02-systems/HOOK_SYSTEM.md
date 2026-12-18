@@ -1,3 +1,5 @@
+[한국어](HOOK_SYSTEM.md) · [English](HOOK_SYSTEM.en.md) · [日本語](HOOK_SYSTEM.ja.md) · [简体中文](HOOK_SYSTEM.zh-CN.md)
+
 # 🎣 Hook 시스템
 
 **Harmony를 사용한 런타임 메서드 패칭 시스템**

@@ -1,3 +1,5 @@
+[한국어](BMS_FORMAT.md) · [English](BMS_FORMAT.en.md) · [日本語](BMS_FORMAT.ja.md) · [简体中文](BMS_FORMAT.zh-CN.md)
+
 # 📄 BMS 파일 포맷
 
 **BMS 파일 형식 상세 명세**

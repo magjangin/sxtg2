@@ -1,3 +1,5 @@
+[한국어](BMS_SELECTION.md) · [English](BMS_SELECTION.en.md) · [日本語](BMS_SELECTION.ja.md) · [简体中文](BMS_SELECTION.zh-CN.md)
+
 # BMS 선택 규칙
 
 기준일: 2026-05-15

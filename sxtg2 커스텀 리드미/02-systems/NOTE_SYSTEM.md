@@ -1,3 +1,5 @@
+[한국어](NOTE_SYSTEM.md) · [English](NOTE_SYSTEM.en.md) · [日本語](NOTE_SYSTEM.ja.md) · [简体中文](NOTE_SYSTEM.zh-CN.md)
+
 # 🎵 노트 시스템
 
 **노트 생성, 변환 및 주입 시스템**

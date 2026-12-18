@@ -1,3 +1,5 @@
+[한국어](PROJECT_OVERVIEW.md) · [English](PROJECT_OVERVIEW.en.md) · [日本語](PROJECT_OVERVIEW.ja.md) · [简体中文](PROJECT_OVERVIEW.zh-CN.md)
+
 # 프로젝트 개요
 
 `sxtg2`는 Sixtar Gate STARTRAIL을 위한 MelonLoader 기반 커스텀 모드입니다.
