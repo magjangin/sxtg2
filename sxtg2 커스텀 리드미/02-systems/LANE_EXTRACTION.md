@@ -1,4 +1,4 @@
-[한국어](LANE_EXTRACTION.md) · [English](LANE_EXTRACTION.en.md) · [日本語](LANE_EXTRACTION.ja.md) · [简体中文](LANE_EXTRACTION.zh-CN.md)
+[한국어](LANE_EXTRACTION.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/LANE_EXTRACTION.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/LANE_EXTRACTION.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/LANE_EXTRACTION.md)
 
 # 레인별 추출(laneData) 상세 - sxtg2 기준
 

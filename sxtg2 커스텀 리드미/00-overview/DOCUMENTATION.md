@@ -1,4 +1,4 @@
-[한국어](DOCUMENTATION.md) · [English](DOCUMENTATION.en.md) · [日本語](DOCUMENTATION.ja.md) · [简体中文](DOCUMENTATION.zh-CN.md)
+[한국어](DOCUMENTATION.md) · [English](../../sxtg2%20커스텀%20리드미-en/00-overview/DOCUMENTATION.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/00-overview/DOCUMENTATION.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/00-overview/DOCUMENTATION.md)
 
 # sxtg2 종합 문서
 

@@ -1,4 +1,4 @@
-[한국어](INSTALL_AND_LAYOUT.md) · [English](INSTALL_AND_LAYOUT.en.md) · [日本語](INSTALL_AND_LAYOUT.ja.md) · [简体中文](INSTALL_AND_LAYOUT.zh-CN.md)
+[한국어](INSTALL_AND_LAYOUT.md) · [English](../../sxtg2%20커스텀%20리드미-en/01-user-guide/INSTALL_AND_LAYOUT.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/01-user-guide/INSTALL_AND_LAYOUT.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/01-user-guide/INSTALL_AND_LAYOUT.md)
 
 # 설치/폴더 구조 가이드 (sxtg2 기준)
 

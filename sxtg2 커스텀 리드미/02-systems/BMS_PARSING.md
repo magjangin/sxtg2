@@ -1,4 +1,4 @@
-[한국어](BMS_PARSING.md) · [English](BMS_PARSING.en.md) · [日本語](BMS_PARSING.ja.md) · [简体中文](BMS_PARSING.zh-CN.md)
+[한국어](BMS_PARSING.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/BMS_PARSING.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/BMS_PARSING.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/BMS_PARSING.md)
 
 # BMS 파일 파싱 상세
 

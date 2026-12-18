@@ -1,4 +1,4 @@
-[한국어](CURRENT_STATUS.md) · [English](CURRENT_STATUS.en.md) · [日本語](CURRENT_STATUS.ja.md) · [简体中文](CURRENT_STATUS.zh-CN.md)
+[한국어](CURRENT_STATUS.md) · [English](../sxtg2%20커스텀%20리드미-en/CURRENT_STATUS.md) · [日本語](../sxtg2%20커스텀%20리드미-ja/CURRENT_STATUS.md) · [简体中文](../sxtg2%20커스텀%20리드미-zh-CN/CURRENT_STATUS.md)
 
 # 현재 상태
 

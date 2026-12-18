@@ -91,7 +91,7 @@ run-logic-tests.bat
 
 詳しくは以下のドキュメントから始めてください。
 
-- [ドキュメント目次](sxtg2%20커스텀%20리드미/README.ja.md)
-- [プロジェクト概要](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.ja.md)
-- [インストールとフォルダ構成](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.ja.md)
-- [現在の状況](sxtg2%20커스텀%20리드미/CURRENT_STATUS.ja.md)
+- [ドキュメント目次](sxtg2%20커스텀%20리드미-ja/README.md)
+- [プロジェクト概要](sxtg2%20커스텀%20리드미-ja/00-overview/PROJECT_OVERVIEW.md)
+- [インストールとフォルダ構成](sxtg2%20커스텀%20리드미-ja/01-user-guide/INSTALL_AND_LAYOUT.md)
+- [現在の状況](sxtg2%20커스텀%20리드미-ja/CURRENT_STATUS.md)

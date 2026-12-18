@@ -1,4 +1,4 @@
-[한국어](DATA_FLOW.md) · [English](DATA_FLOW.en.md) · [日本語](DATA_FLOW.ja.md) · [简体中文](DATA_FLOW.zh-CN.md)
+[한국어](DATA_FLOW.md) · [English](../../sxtg2%20커스텀%20리드미-en/00-overview/DATA_FLOW.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/00-overview/DATA_FLOW.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/00-overview/DATA_FLOW.md)
 
 # 데이터 흐름
 

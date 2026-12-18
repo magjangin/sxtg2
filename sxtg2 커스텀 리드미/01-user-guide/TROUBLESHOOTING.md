@@ -1,4 +1,4 @@
-[한국어](TROUBLESHOOTING.md) · [English](TROUBLESHOOTING.en.md) · [日本語](TROUBLESHOOTING.ja.md) · [简体中文](TROUBLESHOOTING.zh-CN.md)
+[한국어](TROUBLESHOOTING.md) · [English](../../sxtg2%20커스텀%20리드미-en/01-user-guide/TROUBLESHOOTING.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/01-user-guide/TROUBLESHOOTING.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/01-user-guide/TROUBLESHOOTING.md)
 
 # 트러블슈팅(모음) - sxtg2 기준
 

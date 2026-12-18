@@ -1,4 +1,4 @@
-[한국어](ARCHITECTURE.md) · [English](ARCHITECTURE.en.md) · [日本語](ARCHITECTURE.ja.md) · [简体中文](ARCHITECTURE.zh-CN.md)
+[한국어](ARCHITECTURE.md) · [English](../../sxtg2%20커스텀%20리드미-en/00-overview/ARCHITECTURE.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/00-overview/ARCHITECTURE.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/00-overview/ARCHITECTURE.md)
 
 # 현재 아키텍처
 

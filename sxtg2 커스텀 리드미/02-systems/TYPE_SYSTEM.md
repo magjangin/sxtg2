@@ -1,4 +1,4 @@
-[한국어](TYPE_SYSTEM.md) · [English](TYPE_SYSTEM.en.md) · [日本語](TYPE_SYSTEM.ja.md) · [简体中文](TYPE_SYSTEM.zh-CN.md)
+[한국어](TYPE_SYSTEM.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/TYPE_SYSTEM.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/TYPE_SYSTEM.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/TYPE_SYSTEM.md)
 
 # 🔤 타입 시스템
 

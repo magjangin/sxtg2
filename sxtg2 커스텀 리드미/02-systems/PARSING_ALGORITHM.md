@@ -1,4 +1,4 @@
-[한국어](PARSING_ALGORITHM.md) · [English](PARSING_ALGORITHM.en.md) · [日本語](PARSING_ALGORITHM.ja.md) · [简体中文](PARSING_ALGORITHM.zh-CN.md)
+[한국어](PARSING_ALGORITHM.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/PARSING_ALGORITHM.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/PARSING_ALGORITHM.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/PARSING_ALGORITHM.md)
 
 # 🔍 파싱 알고리즘
 

@@ -1,4 +1,4 @@
-[한국어](hooks-and-pipeline.md) · [English](hooks-and-pipeline.en.md) · [日本語](hooks-and-pipeline.ja.md) · [简体中文](hooks-and-pipeline.zh-CN.md)
+[한국어](hooks-and-pipeline.md) · [English](../docs-en/hooks-and-pipeline.md) · [日本語](../docs-ja/hooks-and-pipeline.md) · [简体中文](../docs-zh-CN/hooks-and-pipeline.md)
 
 # sxtg2 핵심 훅 시그니처 및 주입 파이프라인
 

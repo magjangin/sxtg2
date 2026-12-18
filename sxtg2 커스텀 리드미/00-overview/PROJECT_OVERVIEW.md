@@ -1,4 +1,4 @@
-[한국어](PROJECT_OVERVIEW.md) · [English](PROJECT_OVERVIEW.en.md) · [日本語](PROJECT_OVERVIEW.ja.md) · [简体中文](PROJECT_OVERVIEW.zh-CN.md)
+[한국어](PROJECT_OVERVIEW.md) · [English](../../sxtg2%20커스텀%20리드미-en/00-overview/PROJECT_OVERVIEW.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/00-overview/PROJECT_OVERVIEW.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/00-overview/PROJECT_OVERVIEW.md)
 
 # 프로젝트 개요
 

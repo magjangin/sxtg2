@@ -1,4 +1,4 @@
-[한국어](PLAY_OVERLAY.md) · [English](PLAY_OVERLAY.en.md) · [日本語](PLAY_OVERLAY.ja.md) · [简体中文](PLAY_OVERLAY.zh-CN.md)
+[한국어](PLAY_OVERLAY.md) · [English](../../sxtg2%20커스텀%20리드미-en/02-systems/PLAY_OVERLAY.md) · [日本語](../../sxtg2%20커스텀%20리드미-ja/02-systems/PLAY_OVERLAY.md) · [简体中文](../../sxtg2%20커스텀%20리드미-zh-CN/02-systems/PLAY_OVERLAY.md)
 
 # 플레이 오버레이 (판정바 / 키뷰어)
 
