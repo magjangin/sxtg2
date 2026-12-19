@@ -33,8 +33,8 @@
 | `RG_NoteObject` | `SetTiming` (Postfix) | `CustomNoteSkin` | 背包预览音符皮肤 |
 | `RG_PS_Judgement` | `Update` (Postfix) | `AutoPlayHook` | 自动游玩 |
 | `RG_PS_Judgement` | `Update`、`CalculateJudgeScore(float)` (Transpiler) | `JudgeScoreMaxHook` | 满分常量 → `MaxScore` |
-| `RG_PS_Judgement`、`JudgeCounter`、`JudgeTextViewer`、`RedStarCounter`、`FastSlowMeter` | `JudgeAction`、`JudgeDivergence`、`TryJudgeShortNote`、`AddJudge`、`OnGetJudge`（首个参数 `EJudges`，Prefix） | `AllPerfectJudgeHook` | 强制判定为 BLUESTAR（已去重目标） |
-| `FastSlowMeter` | `OnGetJudge(EJudges, float)` (`DeclaredOnly`, Postfix) | `FastSlowMeter_OnGetJudge_Patch` (`JudgmentBarFeature.cs`) | 判定条命中记录（已去重目标） |
+| `RG_PS_Judgement`、`JudgeCounter`、`JudgeTextViewer`、`RedStarCounter` | `JudgeAction`、`JudgeDivergence`、`TryJudgeShortNote`、`AddJudge`、`OnGetJudge`（首个参数 `EJudges`，Prefix） | `AllPerfectJudgeHook` | 将分数、判定文字与计数器强制为 BLUESTAR（已去重目标）。自 v1.6.5 起排除 `FastSlowMeter`，Fast/Slow（ms）组件接收真实判定 |
+| `RG_PS_Judgement` | `TryJudgeShortNote(float, Note)`（Prefix `__state` + Postfix） | `JudgmentBar_TryJudgeShortNote_Patch` (`JudgmentBarFeature.cs`) | 不论组件是否装备或 `AllPerfect`，都按真实偏差与判定记录判定条。Prefix 传递原方法减去 `adjustSync` 之前的 `judgeTime`（v1.6.6） |
 | `ManagerMusicSelect` | `Awake` (Postfix) | `ManagerMusicSelectHook`、`CustomMarathonMusicSelectHook` | 注入自定义曲目与重置 `CustomPlayState` / 中止马拉松 |
 | `ManagerMusicSelect` | `PlayPreview` (Prefix) | `ManagerMusicSelectHook` | 自定义曲目试听 |
 | `ManagerMusicSelect` | `MoveToPlayLoadingScene` (Prefix) | `CustomMarathonMusicSelectHook` | 准备马拉松 |
@@ -46,15 +46,15 @@
 
 1. 选曲 `Awake` → `TrackDataAnalyzer.InjectCustomTracks`：遍历 `hwa\` 及其子专辑文件夹（按文件夹隔离异常），读取首个 `*.bms/*.bme/*.bml` 与曲目信息 txt，将 `CustomTrackData`（ID `CUSTOM_<FNV-1a 64>`）加入列表
 2. 曲目开始 → `ManagerPlay.FetchBMSToModules` Prefix：`BmsParser.ParseBmsFileWithStatistics`（最后修改时间缓存）→ 通过 `CustomChartInjector.InjectBmsNotesToLaneData` 替换 `laneData` → 替换 BGM（`UnityWebRequest` 协程）与 BGA（`VideoPlayer.url`）
-3. `CheckBGMStart` Prefix 在 BGM 加载完成前暂缓开始，`OnUpdate` 中的 `BGABGMSyncHook` 将 BGA 同步至 BGM 时间
+3. `CheckBGMStart` Prefix 在 BGM 加载完成前暂缓开始，`OnUpdate` 中的 `BGABGMSyncHook` 将 BGA 同步至 BGM 时间（确认 `isPrepared`；循环视频取 BGM 时间对长度的余数；比 BGM 短的非循环视频结束后保持不动 — `Helpers\BgaSyncMath.cs`）
 4. 结算界面：`ResultSaveBlockHook` 拦截服务器提交与最高分保存；若为马拉松模式则进入下一曲
 
-## 5. 模组源码文件（`sxtg2-mod/`，共 25 个 C# 文件）
+## 5. 模组源码文件（`sxtg2-mod/`，共 26 个 C# 文件）
 
 - **入口与补丁管理：** `Main\Main.cs`、`Main\SafePatcher.cs`
 - **Hook：** `Hooks\GameplayHooks.cs`、`Hooks\AudioHooks.cs`、`Hooks\JudgeAndScoreHooks.cs`、`Hooks\NoteVisualHooks.cs`、`Hooks\LaneCoverHook.cs`、`Hooks\LaneCoverHook.Debug.cs`
 - **功能模块：** `Features\MusicSelectFeature.cs`、`Features\JudgmentBarFeature.cs`、`Features\CustomMarathonFeature.cs`、`Features\CustomNoteSkinFeature.cs`、`Features\KeyViewerFeature.cs`
-- **辅助工具：** `Helpers\ModHelpers.cs`、`Helpers\ConfigValueParser.cs`、`Helpers\LaneCoverBand.cs`、`Helpers\SaveCustomKeyConfig.cs`、`Helpers\SaveCustomKeyConfig.IO.cs`、`Helpers\SaveCustomKeyConfig.Parsing.cs`
+- **辅助工具：** `Helpers\ModHelpers.cs`、`Helpers\BgaSyncMath.cs`、`Helpers\ConfigValueParser.cs`、`Helpers\LaneCoverBand.cs`、`Helpers\SaveCustomKeyConfig.cs`、`Helpers\SaveCustomKeyConfig.IO.cs`、`Helpers\SaveCustomKeyConfig.Parsing.cs`
 - **加载器：** `Loaders\BmsParser.cs`、`Loaders\TrackInfoParser.cs`、`Loaders\CustomNoteLoaders.cs`
 - **处理器、模型与元数据：** `Processors\CustomChartInjector.cs`、`Models\CustomTrackData.cs`、`Properties\AssemblyInfo.cs`
-- 逻辑测试（`sxtg2.LogicTests`）直接链接 `BmsParser.cs`、`LaneCoverBand.cs` 与 `ConfigValueParser.cs` 进行校验。
+- 逻辑测试（`sxtg2.LogicTests`）直接链接 `BmsParser.cs`、`LaneCoverBand.cs`、`ConfigValueParser.cs` 与 `BgaSyncMath.cs` 进行校验。

@@ -33,8 +33,8 @@
 | `RG_NoteObject` | `SetTiming` (Postfix) | `CustomNoteSkin` | Inventory preview note skin |
 | `RG_PS_Judgement` | `Update` (Postfix) | `AutoPlayHook` | AutoPlay |
 | `RG_PS_Judgement` | `Update`, `CalculateJudgeScore(float)` (Transpiler) | `JudgeScoreMaxHook` | Max score constant → `MaxScore` |
-| `RG_PS_Judgement`, `JudgeCounter`, `JudgeTextViewer`, `RedStarCounter`, `FastSlowMeter` | `JudgeAction`, `JudgeDivergence`, `TryJudgeShortNote`, `AddJudge`, `OnGetJudge` (first param `EJudges`, Prefix) | `AllPerfectJudgeHook` | Forces judgment to BLUESTAR (deduplicated targets) |
-| `FastSlowMeter` | `OnGetJudge(EJudges, float)` (`DeclaredOnly`, Postfix) | `FastSlowMeter_OnGetJudge_Patch` (`JudgmentBarFeature.cs`) | Records hits on judgment bar (deduplicated targets) |
+| `RG_PS_Judgement`, `JudgeCounter`, `JudgeTextViewer`, `RedStarCounter` | `JudgeAction`, `JudgeDivergence`, `TryJudgeShortNote`, `AddJudge`, `OnGetJudge` (first param `EJudges`, Prefix) | `AllPerfectJudgeHook` | Forces score, judgment text and counters to BLUESTAR (deduplicated targets). `FastSlowMeter` is excluded since v1.6.5 so the Fast/Slow (ms) widget gets the real grade |
+| `RG_PS_Judgement` | `TryJudgeShortNote(float, Note)` (Prefix `__state` + Postfix) | `JudgmentBar_TryJudgeShortNote_Patch` (`JudgmentBarFeature.cs`) | Records judgment bar hits with the real offset and grade, regardless of widget or `AllPerfect`. The Prefix passes `judgeTime` before the original subtracts `adjustSync` (v1.6.6) |
 | `ManagerMusicSelect` | `Awake` (Postfix) | `ManagerMusicSelectHook`, `CustomMarathonMusicSelectHook` | Injects custom tracks & resets `CustomPlayState` / aborts marathon |
 | `ManagerMusicSelect` | `PlayPreview` (Prefix) | `ManagerMusicSelectHook` | Custom song preview playback |
 | `ManagerMusicSelect` | `MoveToPlayLoadingScene` (Prefix) | `CustomMarathonMusicSelectHook` | Prepares marathon |
@@ -46,15 +46,15 @@
 
 1. Song Select `Awake` → `TrackDataAnalyzer.InjectCustomTracks`: scans `hwa\` and each album subfolder (per-folder exception isolation), reads the first `*.bms/*.bme/*.bml` and track info txt, and adds `CustomTrackData` (ID `CUSTOM_<FNV-1a 64>`) to the list
 2. Song Start → `ManagerPlay.FetchBMSToModules` Prefix: `BmsParser.ParseBmsFileWithStatistics` (last-modified timestamp cache) → replaces `laneData` via `CustomChartInjector.InjectBmsNotesToLaneData` → replaces BGM (`UnityWebRequest` coroutine) and BGA (`VideoPlayer.url`)
-3. `CheckBGMStart` Prefix holds start until BGM finishes loading; `BGABGMSyncHook` in `OnUpdate` syncs BGA to BGM time
+3. `CheckBGMStart` Prefix holds start until BGM finishes loading; `BGABGMSyncHook` in `OnUpdate` syncs BGA to BGM time (checks `isPrepared`; looping videos use BGM time modulo length; a non-looping video shorter than the BGM is left alone after it ends — `Helpers\BgaSyncMath.cs`)
 4. Result Screen: `ResultSaveBlockHook` blocks server submission and high-score saving; if in marathon mode, advances to the next song
 
-## 5. Mod Source Files (`sxtg2-mod/`, 25 C# Files)
+## 5. Mod Source Files (`sxtg2-mod/`, 26 C# Files)
 
 - **Entry point & patch management:** `Main\Main.cs`, `Main\SafePatcher.cs`
 - **Hooks:** `Hooks\GameplayHooks.cs`, `Hooks\AudioHooks.cs`, `Hooks\JudgeAndScoreHooks.cs`, `Hooks\NoteVisualHooks.cs`, `Hooks\LaneCoverHook.cs`, `Hooks\LaneCoverHook.Debug.cs`
 - **Feature modules:** `Features\MusicSelectFeature.cs`, `Features\JudgmentBarFeature.cs`, `Features\CustomMarathonFeature.cs`, `Features\CustomNoteSkinFeature.cs`, `Features\KeyViewerFeature.cs`
-- **Helpers:** `Helpers\ModHelpers.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\LaneCoverBand.cs`, `Helpers\SaveCustomKeyConfig.cs`, `Helpers\SaveCustomKeyConfig.IO.cs`, `Helpers\SaveCustomKeyConfig.Parsing.cs`
+- **Helpers:** `Helpers\ModHelpers.cs`, `Helpers\BgaSyncMath.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\LaneCoverBand.cs`, `Helpers\SaveCustomKeyConfig.cs`, `Helpers\SaveCustomKeyConfig.IO.cs`, `Helpers\SaveCustomKeyConfig.Parsing.cs`
 - **Loaders:** `Loaders\BmsParser.cs`, `Loaders\TrackInfoParser.cs`, `Loaders\CustomNoteLoaders.cs`
 - **Processors, models, meta:** `Processors\CustomChartInjector.cs`, `Models\CustomTrackData.cs`, `Properties\AssemblyInfo.cs`
-- Logic tests (`sxtg2.LogicTests`) link `BmsParser.cs`, `LaneCoverBand.cs`, and `ConfigValueParser.cs` directly.
+- Logic tests (`sxtg2.LogicTests`) link `BmsParser.cs`, `LaneCoverBand.cs`, `ConfigValueParser.cs`, and `BgaSyncMath.cs` directly.

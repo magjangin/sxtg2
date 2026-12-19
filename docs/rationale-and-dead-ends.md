@@ -23,8 +23,9 @@
 ### 차트·오디오
 - `sxtg2-mod\Processors\CustomChartInjector.cs:107` — 짝이 맞지 않는 롱노트(`Length <= 0f`)는 일반 노트로 바꾼다. 미완성 `HoldNote`는 `RG_PS_Judgement.CheckHoldTick`에서 `NullReferenceException`을 반복한다.
 - `sxtg2-mod\Loaders\BmsParser.cs:88` — 최소 BPM `1`로 클램프. 0에 가까운 BPM은 `FinishHoldNote`에서 틱 수가 폭증해 OOM을 낸다.
-- `sxtg2-mod\Hooks\AudioHooks.cs:340` — BGM 요청 생성 실패 시 즉시 `_isLoading`을 푼다. 남으면 `CheckBGMStart`가 영원히 BGM 시작을 막는다.
-- `sxtg2-mod\Hooks\AudioHooks.cs:275` — `VideoPlayer.url`에는 `Uri.AbsoluteUri` 대신 `Path.GetFullPath(bgaFilePath)` 원본 경로를 넘긴다. Unity `2020.3.9f1`의 `WindowsMediaFoundation`은 `%20`·UTF-8 퍼센트 인코딩을 디코딩하지 않고 문자 그대로 열어 `received empty file`과 검은 화면을 낸다(2026-12-19 실게임 확인). `Prepare()` 전 `activeSelf`를 켜고 `BGABGMSyncHook`에서 `isPrepared`를 확인한다. (`UnityWebRequest`용 BGM/프리뷰는 `AbsoluteUri`를 유지.)
+- `sxtg2-mod\Hooks\AudioHooks.cs:389` — BGM 요청 생성 실패 시 즉시 `_isLoading`을 푼다. 남으면 `CheckBGMStart`가 영원히 BGM 시작을 막는다.
+- `sxtg2-mod\Hooks\AudioHooks.cs:296` — `VideoPlayer.url`에는 `Uri.AbsoluteUri` 대신 `Path.GetFullPath(bgaFilePath)` 원본 경로를 넘긴다. Unity `2020.3.9f1`의 `WindowsMediaFoundation`은 `%20`·UTF-8 퍼센트 인코딩을 디코딩하지 않고 문자 그대로 열어 `received empty file`과 검은 화면을 낸다(2026-12-19 실게임 확인). `Prepare()` 전 `activeSelf`를 켜고 `BGABGMSyncHook`에서 `isPrepared`를 확인한다. (`UnityWebRequest`용 BGM/프리뷰는 `AbsoluteUri`를 유지.) 같은 증상은 다른 Unity 버전에서 다르다: `2022.3.62f2`(PUMP IT UP RISE·DEFLATE)는 퍼센트 인코딩 URI도 디코딩해 재생된다(2026-12-18 PIU 로그 `VideoPlayer 준비 완료`). 원본 경로는 2020.3·2022.3·Unity 6 모두에서 재생이 확인된 형태다.
+- `sxtg2-mod\Hooks\AudioHooks.cs:145` — `BGABGMSyncHook`은 루프가 아닌 영상이 BGM보다 짧아 이미 끝났으면(`BgaSyncMath.IsPastEnd`) 손대지 않는다. 끝난 영상은 `isPlaying=false`라 예전 코드는 곡 끝까지 매 프레임 `time = BGM`·`Play()`를 다시 불렀다. 루프 영상은 BGM 시간을 길이로 나눈 나머지와 비교한다(v1.6.6, 뮤즈대시2 이식본 `BgaSyncRules`에서 되가져옴).
 
 ## 2. 시도했다가 실패한 것들 (Dead Ends)
 
@@ -46,6 +47,7 @@
 
 ### 패치 대상 수집
 - `sxtg2-mod\Features\JudgmentBarFeature.cs:433` — `FastSlowMeter.OnGetJudge`만 훅하면 위젯이 꺼지거나 미장착일 때 판정바 ms와 틱이 전혀 움직이지 않는다(2026-12-19 실게임 확인). `RG_PS_Judgement.TryJudgeShortNote(float, Note)` Postfix로 직접 받는다.
+- `sxtg2-mod\Features\JudgmentBarFeature.cs:439` — 원본 `TryJudgeShortNote`는 첫 줄에서 인자 자체를 바꾼다(`judgeTime -= adjustSync / 1000f`). Harmony Postfix의 `judgeTime`은 그 **바뀐 값**이라(HarmonyX 2.10 실험: Prefix 1.0 → Postfix 0.97), Postfix에서 보정값을 또 빼면 `adjustSync`가 0이 아닐 때 판정바가 그만큼 밀린다(v1.6.5까지). Prefix가 원래 값을 `__state`로 넘긴다(v1.6.6).
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:159` — `AllPerfectJudgeHook.targetTypes`에서 `FastSlowMeter`를 제외해야 `AllPerfect=1`에서도 게임 기본 Fast/Slow(ms) 위젯이 `judge > BLUESTAR` 조건을 통과한다.
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:175` — 상속받은 `PlayWidget.OnGetJudge`가 하위 타입마다 다시 잡히므로 같은 메서드는 한 번만 돌려준다.
 

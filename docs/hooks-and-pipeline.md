@@ -31,8 +31,8 @@
 | `RG_NoteObject` | `SetTiming` (Postfix) | `CustomNoteSkin` | 인벤토리 미리보기 노트 스킨 |
 | `RG_PS_Judgement` | `Update` (Postfix) | `AutoPlayHook` | 오토플레이 |
 | `RG_PS_Judgement` | `Update`, `CalculateJudgeScore(float)` (Transpiler) | `JudgeScoreMaxHook` | 만점 상수 → `MaxScore` |
-| `RG_PS_Judgement`, `JudgeCounter`, `JudgeTextViewer`, `RedStarCounter`, `FastSlowMeter` | `JudgeAction`, `JudgeDivergence`, `TryJudgeShortNote`, `AddJudge`, `OnGetJudge` (첫 인자 `EJudges`, Prefix) | `AllPerfectJudgeHook` | 판정 BLUESTAR 강제(중복 대상 제거) |
-| `FastSlowMeter` | `OnGetJudge(EJudges, float)` (`DeclaredOnly`, Postfix) | `FastSlowMeter_OnGetJudge_Patch` (`JudgmentBarFeature.cs`) | 판정바 히트 기록(중복 대상 제거) |
+| `RG_PS_Judgement`, `JudgeCounter`, `JudgeTextViewer`, `RedStarCounter` | `JudgeAction`, `JudgeDivergence`, `TryJudgeShortNote`, `AddJudge`, `OnGetJudge` (첫 인자 `EJudges`, Prefix) | `AllPerfectJudgeHook` | 점수·판정 문구·카운터를 BLUESTAR로 강제(중복 대상 제거). `FastSlowMeter`는 v1.6.5부터 제외해 Fast/Slow(ms) 위젯은 실제 등급을 받는다 |
+| `RG_PS_Judgement` | `TryJudgeShortNote(float, Note)` (Prefix `__state` + Postfix) | `JudgmentBar_TryJudgeShortNote_Patch` (`JudgmentBarFeature.cs`) | 판정바 히트 기록(위젯 장착 여부·`AllPerfect`와 무관하게 실제 오차·등급). Prefix가 원본이 `adjustSync`를 빼기 전 `judgeTime`을 넘긴다(v1.6.6) |
 | `ManagerMusicSelect` | `Awake` (Postfix) | `ManagerMusicSelectHook`, `CustomMarathonMusicSelectHook` | 커스텀 트랙 주입·`CustomPlayState` 초기화 / 마라톤 중단 |
 | `ManagerMusicSelect` | `PlayPreview` (Prefix) | `ManagerMusicSelectHook` | 커스텀 곡 미리듣기 |
 | `ManagerMusicSelect` | `MoveToPlayLoadingScene` (Prefix) | `CustomMarathonMusicSelectHook` | 마라톤 준비 |
@@ -44,15 +44,15 @@
 
 1. 곡 선택 `Awake` → `TrackDataAnalyzer.InjectCustomTracks`: `hwa\`와 하위 앨범 폴더마다(폴더별 예외 격리) 첫 `*.bms/*.bme/*.bml`과 곡 정보 txt를 읽어 `CustomTrackData`(ID `CUSTOM_<FNV-1a 64>`)를 목록에 추가
 2. 곡 시작 → `ManagerPlay.FetchBMSToModules` Prefix: `BmsParser.ParseBmsFileWithStatistics`(마지막 수정 시각 캐시) → `CustomChartInjector.InjectBmsNotesToLaneData`로 `laneData` 교체 → BGM(`UnityWebRequest` 코루틴)·BGA(`VideoPlayer.url`) 교체
-3. `CheckBGMStart` Prefix가 BGM 로드가 끝날 때까지 시작을 보류, `OnUpdate`의 `BGABGMSyncHook`가 BGA를 BGM 시간에 맞춤
+3. `CheckBGMStart` Prefix가 BGM 로드가 끝날 때까지 시작을 보류, `OnUpdate`의 `BGABGMSyncHook`가 BGA를 BGM 시간에 맞춤(`isPrepared` 확인, 루프 영상은 길이로 나눈 나머지, 루프가 아닌 영상이 BGM보다 짧으면 끝난 뒤 그대로 둠 — `Helpers\BgaSyncMath.cs`)
 4. 결과 화면: `ResultSaveBlockHook`가 서버 전송·하이스코어 저장 차단, 마라톤이면 다음 곡으로
 
-## 5. 모드 소스 파일 (`sxtg2-mod/`, C# 25개)
+## 5. 모드 소스 파일 (`sxtg2-mod/`, C# 26개)
 
 - **진입점·패치 관리:** `Main\Main.cs`, `Main\SafePatcher.cs`
 - **훅:** `Hooks\GameplayHooks.cs`, `Hooks\AudioHooks.cs`, `Hooks\JudgeAndScoreHooks.cs`, `Hooks\NoteVisualHooks.cs`, `Hooks\LaneCoverHook.cs`, `Hooks\LaneCoverHook.Debug.cs`
 - **기능 모듈:** `Features\MusicSelectFeature.cs`, `Features\JudgmentBarFeature.cs`, `Features\CustomMarathonFeature.cs`, `Features\CustomNoteSkinFeature.cs`, `Features\KeyViewerFeature.cs`
-- **헬퍼:** `Helpers\ModHelpers.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\LaneCoverBand.cs`, `Helpers\SaveCustomKeyConfig.cs`, `Helpers\SaveCustomKeyConfig.IO.cs`, `Helpers\SaveCustomKeyConfig.Parsing.cs`
+- **헬퍼:** `Helpers\ModHelpers.cs`, `Helpers\BgaSyncMath.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\LaneCoverBand.cs`, `Helpers\SaveCustomKeyConfig.cs`, `Helpers\SaveCustomKeyConfig.IO.cs`, `Helpers\SaveCustomKeyConfig.Parsing.cs`
 - **로더:** `Loaders\BmsParser.cs`, `Loaders\TrackInfoParser.cs`, `Loaders\CustomNoteLoaders.cs`
 - **프로세서·모델·메타:** `Processors\CustomChartInjector.cs`, `Models\CustomTrackData.cs`, `Properties\AssemblyInfo.cs`
-- 로직 테스트(`sxtg2.LogicTests`)는 `BmsParser.cs`, `LaneCoverBand.cs`, `ConfigValueParser.cs`를 그대로 링크해 검사한다.
+- 로직 테스트(`sxtg2.LogicTests`)는 `BmsParser.cs`, `LaneCoverBand.cs`, `ConfigValueParser.cs`, `BgaSyncMath.cs`를 그대로 링크해 검사한다.
