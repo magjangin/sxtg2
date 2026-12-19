@@ -3,6 +3,16 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.6.4] - 2026-12-19
+
+### 수정
+- **커스텀 BGA(시네마) 검은 화면 수정 (`AudioHooks.BGAPlayerHook`)**: Unity `2020.3.9f1`의 `WindowsMediaFoundation`이 `%20`·UTF-8로 퍼센트 인코딩된 `file:///` URI를 디코딩하지 않고 문자 그대로 열어 `received empty file`을 내던 문제를 수정했습니다. `VideoPlayer.url`에 `Path.GetFullPath(bgaFilePath)` 원본 경로를 넘기고 `source = VideoSource.Url`, `clip = null`을 먼저 지정합니다.
+- **BGA 준비·동기화 가드 (`AudioHooks.BGAPlayerHook`, `BGABGMSyncHook`)**: `Prepare()` 호출 전 `videoPlayer.gameObject.SetActive(true)`를 보장하고, `CheckAndSync()`에서 `isPrepared`가 `false`일 때 매 프레임 `time`/`Play()`를 재호출하지 않도록 가드를 추가했습니다.
+- **문서**: `docs/rationale-and-dead-ends.md`에 WMF `VideoPlayer.url` 주의사항을 기록했습니다.
+
+### 검증
+- Release x64 빌드 성공 (`sxtg2.dll` v1.6.4.0), `sxtg2.LogicTests` 26개 통과, 레거시 Mono 실게임 BGA(시네마) 정상 재생 확인(`유령열차`, `MARENOIA`).
+
 ## [1.6.3] - 2026-12-18
 
 ### 수정 / 개선 (풀코스 6회차 — Assembly-CSharp 전수 대조·취약 훅 보강)
