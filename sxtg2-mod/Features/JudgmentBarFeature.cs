@@ -432,8 +432,17 @@ namespace sxtg2.Features
     [HarmonyPatch(typeof(RG_PS_Judgement), "TryJudgeShortNote", new[] { typeof(float), typeof(Note) })]
     public static class JudgmentBar_TryJudgeShortNote_Patch
     {
+        // 원본은 첫 줄에서 인자 자체를 바꾼다(judgeTime -= adjustSync / 1000f). Harmony Postfix는 그 바뀐 값을 받으므로
+        // Postfix의 judgeTime에서 보정값을 또 빼면 싱크 보정(adjustSync)이 0이 아닐 때 판정바가 그만큼 밀렸다(v1.6.6).
+        // Prefix에서 바뀌기 전 값을 __state로 넘겨 게임과 같은 식(_note.timing - (원래 judgeTime - 보정))으로 계산한다.
+        [HarmonyPrefix]
+        private static void Prefix(float judgeTime, out float __state)
+        {
+            __state = judgeTime;
+        }
+
         [HarmonyPostfix]
-        private static void Postfix(RG_PS_Judgement __instance, float judgeTime, Note _note, bool __result)
+        private static void Postfix(RG_PS_Judgement __instance, Note _note, bool __result, float __state)
         {
             try
             {
@@ -445,7 +454,7 @@ namespace sxtg2.Features
                 if (userData != null)
                     adjustSyncSec = (float)userData.adjustSync / 1000f;
 
-                float deltaTime = _note.timing - (judgeTime - adjustSyncSec);
+                float deltaTime = _note.timing - (__state - adjustSyncSec);
                 float absDelta = Mathf.Abs(deltaTime);
 
                 int judgeIndex = -1;

@@ -3,6 +3,17 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.6.6] - 2026-12-19
+
+### 수정 (리듬게임 풀코스 — BGA·판정바 감사)
+- **판정바 싱크 보정 이중 차감 (`JudgmentBarFeature.JudgmentBar_TryJudgeShortNote_Patch`)**: 원본 `TryJudgeShortNote`는 첫 줄에서 인자 자체를 바꾸고(`judgeTime -= adjustSync / 1000f`), Harmony Postfix는 그 바뀐 값을 받습니다. v1.6.5 Postfix가 거기서 `adjustSync`를 한 번 더 빼, 게임 싱크 보정이 0이 아니면 판정바 틱·ms·등급 색이 보정값만큼 밀렸습니다. Prefix가 바뀌기 전 `judgeTime`을 `__state`로 넘겨 게임과 같은 식으로 계산합니다(HarmonyX 2.10 실험으로 Postfix가 바뀐 인자를 받는 것을 확인).
+- **BGA 끝에서 매 프레임 재시작 방지 (`BGABGMSyncHook.CheckAndSync`, 새 `Helpers\BgaSyncMath.cs`)**: 루프가 아닌 영상이 BGM보다 짧으면 끝난 뒤 `isPlaying=false`가 되는데, 이것을 "멈춤"으로 보고 곡 끝까지 매 프레임 `time = BGM 시간`·`Play()`를 다시 불렀습니다. 이제 끝난 영상은 그대로 두고, 루프 영상은 BGM 시간을 영상 길이로 나눈 나머지와 비교해 한 바퀴마다 하드 탐색하지 않습니다(뮤즈대시2 이식본 `BgaSyncRules`에서 되가져옴).
+- **문서**: `docs/hooks-and-pipeline.md`(4개 언어) 훅 표가 v1.6.5 변경(`FastSlowMeter` 올퍼펙트 제외, `TryJudgeShortNote` 직접 훅)을 반영하지 않던 것을 고치고, `docs/rationale-and-dead-ends.md`에 Postfix 인자 함정과 Unity 버전별 `VideoPlayer.url` 디코딩 차이(2020.3 디코딩 안 함 / 2022.3.62 디코딩함)를 적었습니다.
+
+### 검증
+- Release x64 빌드 경고 0 (`sxtg2.dll` v1.6.6.0), `sxtg2.LogicTests` 29개 통과(`BgaSyncMath` 3개 추가).
+- 레거시 Mono 실게임을 창 없이 띄워 `SafePatcher` 패치 15개 적용·실패 0 확인(바뀐 Prefix/Postfix 서명이 실제 `TryJudgeShortNote`에 붙음). **판정바 위치(싱크 보정 ≠ 0)와 짧은 BGA 끝 동작은 플레이로 확인하지 않았습니다.**
+
 ## [1.6.5] - 2026-12-19
 
 ### 수정

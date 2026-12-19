@@ -1,8 +1,8 @@
 # sxtg2 (AGENTS.md)
 
-Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.3.0 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.6.5`, 2026-12-19).
+Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.3.0 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.6.6`, 2026-12-19).
 2026-11-06 IL2CPP 전환 이후 현행 후속 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**이며, 이 저장소의 대상 게임 경로는 스팀 라이브러리 밖 수동 사본 `H:\Sixtar Gate STARTRAIL custom mode`(원본 버전 미확인, `Mods\sxtg2.dll`)다.
-타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 25개) / 테스트 `sxtg2.LogicTests` (`net8.0`) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
+타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 26개) / 테스트 `sxtg2.LogicTests` (`net8.0`) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
 
 ## 상시 불변식 (Invariants)
 
@@ -39,7 +39,7 @@ dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
 | 작업 영역 | 문서 | 포함 내용 |
 | --- | --- | --- |
 | 환경·버전·빌드·배포 | [docs/environment-and-architecture.md](docs/environment-and-architecture.md) | 게임/런타임/MelonLoader 버전, git 원격, csproj TFM, 디컴파일 경로, 릴리스·인수인계 규칙 |
-| 훅 시그니처·파이프라인 | [docs/hooks-and-pipeline.md](docs/hooks-and-pipeline.md) | Melon 특성, Harmony 패치 대상 전체 시그니처·역할, 시작 순서·주입 파이프라인, `sxtg2-mod/` C# 25개 목록 |
+| 훅 시그니처·파이프라인 | [docs/hooks-and-pipeline.md](docs/hooks-and-pipeline.md) | Melon 특성, Harmony 패치 대상 전체 시그니처·역할, 시작 순서·주입 파이프라인, `sxtg2-mod/` C# 26개 목록 |
 | 설계 의도·실패 기록 | [docs/rationale-and-dead-ends.md](docs/rationale-and-dead-ends.md) | 우회 사유(Rationale), 실게임 버그·크래시·금지 사항(Dead Ends, `파일:줄` 원문 인용) |
 | 기존 개요·변경 이력 | [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) | 프로젝트 소개 및 버전별 변경 내역 |
 | 기존 상세 리드미 | [CURRENT_STATUS.md](sxtg2%20커스텀%20리드미/CURRENT_STATUS.md) · [ARCHITECTURE.md](sxtg2%20커스텀%20리드미/00-overview/ARCHITECTURE.md) | 아키텍처, [PROJECT_OVERVIEW](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.md), [INSTALL_AND_LAYOUT](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.md), [PLAY_OVERLAY](sxtg2%20커스텀%20리드미/02-systems/PLAY_OVERLAY.md) |

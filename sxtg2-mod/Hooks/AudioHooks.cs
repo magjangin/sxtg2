@@ -136,11 +136,26 @@ namespace sxtg2.Hooks.Audio
                     if (!videoPlayer.isPrepared)
                         return;
 
+                    double bgmNow = bgmAudioSource.time;
+                    double videoLength = videoPlayer.length;
+                    bool videoLooping = videoPlayer.isLooping;
+
+                    // 루프가 아닌 영상이 BGM보다 짧아 이미 끝났으면 그대로 둔다. 예전에는 끝난 영상을 "멈춤"으로 보고
+                    // 곡 끝까지 매 프레임 time·Play()를 다시 불러 재시작·탐색을 두드렸다(v1.6.6).
+                    if (BgaSyncMath.IsPastEnd(bgmNow, videoLength, videoLooping))
+                    {
+                        if (videoPlayer.canSetPlaybackSpeed && Mathf.Abs(videoPlayer.playbackSpeed - 1.0f) > 0.001f)
+                            videoPlayer.playbackSpeed = 1.0f;
+                        return;
+                    }
+
+                    double expectedTime = BgaSyncMath.ExpectedVideoTime(bgmNow, videoLength, videoLooping);
+
                     if (!videoPlayer.isPlaying)
                     {
-                        videoPlayer.time = bgmAudioSource.time;
+                        videoPlayer.time = expectedTime;
                         videoPlayer.Play();
-                        ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {bgmAudioSource.time:F2}s)");
+                        ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
                     }
 
                     if (Time.time - _lastSyncCheckTime < 0.1f)
@@ -148,18 +163,19 @@ namespace sxtg2.Hooks.Audio
                     _lastSyncCheckTime = Time.time;
 
                     var bgaTime = (float)videoPlayer.time;
-                    var bgmTime = bgmAudioSource.time;
+                    var bgmTime = (float)bgmNow;
 
                     if (bgaTime <= 0 || bgmTime <= 0) return;
 
-                    var timeDifference = bgaTime - bgmTime;
+                    // 루프 영상은 BGM 시간을 길이로 나눈 나머지와 비교한다(한 바퀴마다 하드 탐색하지 않게).
+                    var timeDifference = (float)BgaSyncMath.Difference(bgaTime, expectedTime, videoLength, videoLooping);
                     var absDifference = Mathf.Abs(timeDifference);
 
                     if (absDifference > 0.5f)
                     {
-                        videoPlayer.time = bgmTime;
+                        videoPlayer.time = expectedTime;
                         if (videoPlayer.canSetPlaybackSpeed) videoPlayer.playbackSpeed = 1.0f;
-                        ModLog.Verbose($"[BGABGMSyncHook] 하드 재동기화: BGA {bgaTime:F3} -> BGM {bgmTime:F3} (차이 {timeDifference:F3})");
+                        ModLog.Verbose($"[BGABGMSyncHook] 하드 재동기화: BGA {bgaTime:F3} -> {expectedTime:F3} (BGM {bgmTime:F3}, 차이 {timeDifference:F3})");
                     }
                     else
                     {

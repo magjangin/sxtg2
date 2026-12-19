@@ -35,6 +35,9 @@ internal static class Program
             ("ParseBmsFileWithStatistics_InvalidatesCacheWhenContentLengthChanges", ParseBmsFileWithStatistics_InvalidatesCacheWhenContentLengthChanges),
             ("ParseBmsFileWithStatistics_ReturnsNullOnInvalidPath", ParseBmsFileWithStatistics_ReturnsNullOnInvalidPath),
             ("AtomicFile_WriteAllText_CreatesAndReplacesWithoutLeavingTempFile", AtomicFile_WriteAllText_CreatesAndReplacesWithoutLeavingTempFile),
+            ("BgaSyncMath_NonLoopingVideoPastEndIsLeftAlone", BgaSyncMath_NonLoopingVideoPastEndIsLeftAlone),
+            ("BgaSyncMath_LoopingVideoWrapsExpectedTimeAndDifference", BgaSyncMath_LoopingVideoWrapsExpectedTimeAndDifference),
+            ("BgaSyncMath_UnknownLengthFallsBackToBgmTime", BgaSyncMath_UnknownLengthFallsBackToBgmTime),
         };
 
         var failed = new List<string>();
@@ -502,6 +505,35 @@ internal static class Program
             TryDelete(path);
             TryDelete(path + ".tmp");
         }
+    }
+
+    // 영상(60초)이 BGM보다 짧고 루프가 아니면 끝난 뒤 되감지 않는다(예전: 매 프레임 time=BGM, Play()).
+    private static void BgaSyncMath_NonLoopingVideoPastEndIsLeftAlone()
+    {
+        Assert.True(!BgaSyncMath.IsPastEnd(30.0, 60.0, false), "영상 중간은 끝이 아닙니다.");
+        Assert.True(BgaSyncMath.IsPastEnd(59.96, 60.0, false), "끝 여유(0.05초) 안은 끝으로 봐야 합니다.");
+        Assert.True(BgaSyncMath.IsPastEnd(95.0, 60.0, false), "BGM이 영상보다 길면 끝으로 봐야 합니다.");
+        Assert.True(!BgaSyncMath.IsPastEnd(95.0, 60.0, true), "루프 영상은 끝이 없습니다.");
+        Assert.True(Math.Abs(BgaSyncMath.ExpectedVideoTime(30.0, 60.0, false) - 30.0) < 1e-9, "루프가 아니면 BGM 시간 그대로입니다.");
+    }
+
+    // 루프 영상은 BGM 시간을 길이로 나눈 나머지를 목표로 하고, 이음매를 넘는 차이는 반 바퀴 안으로 접는다.
+    private static void BgaSyncMath_LoopingVideoWrapsExpectedTimeAndDifference()
+    {
+        Assert.True(Math.Abs(BgaSyncMath.ExpectedVideoTime(130.0, 60.0, true) - 10.0) < 1e-9, "130초 BGM은 60초 루프 영상의 10초여야 합니다.");
+        Assert.True(Math.Abs(BgaSyncMath.Difference(59.9, 0.1, 60.0, true) - (-0.2)) < 1e-9, "이음매 직전 영상(59.9)과 목표(0.1)는 0.2초 늦은 것입니다.");
+        Assert.True(Math.Abs(BgaSyncMath.Difference(0.1, 59.9, 60.0, true) - 0.2) < 1e-9, "이음매 직후 영상(0.1)과 목표(59.9)는 0.2초 빠른 것입니다.");
+        Assert.True(Math.Abs(BgaSyncMath.Difference(10.3, 10.0, 60.0, true) - 0.3) < 1e-9, "같은 바퀴 안의 차이는 그대로입니다.");
+    }
+
+    // 길이를 아직 모르면(0, NaN) 끝 판정·나머지 계산을 하지 않고 예전처럼 BGM 시간을 쓴다.
+    private static void BgaSyncMath_UnknownLengthFallsBackToBgmTime()
+    {
+        Assert.True(!BgaSyncMath.IsPastEnd(95.0, 0.0, false), "길이 0은 모르는 값입니다.");
+        Assert.True(!BgaSyncMath.IsPastEnd(95.0, double.NaN, false), "길이 NaN은 모르는 값입니다.");
+        Assert.True(Math.Abs(BgaSyncMath.ExpectedVideoTime(95.0, 0.0, true) - 95.0) < 1e-9, "길이를 모르면 루프여도 BGM 시간 그대로입니다.");
+        Assert.True(BgaSyncMath.ExpectedVideoTime(double.NaN, 60.0, false) == 0.0, "BGM 시간이 NaN이면 0입니다.");
+        Assert.True(Math.Abs(BgaSyncMath.Difference(70.0, 10.0, 0.0, true) - 60.0) < 1e-9, "길이를 모르면 차이를 접지 않습니다.");
     }
 
     private static void AssertBand(LaneCoverBand band, float nearEdge, float nearOpaque, float farOpaque, float farEdge)
