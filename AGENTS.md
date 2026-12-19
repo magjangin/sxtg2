@@ -1,6 +1,6 @@
 # sxtg2 (AGENTS.md)
 
-Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.3.0 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.6.3`, 2026-12-18).
+Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.3.0 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.6.4`, 2026-12-19).
 2026-11-06 IL2CPP 전환 이후 현행 후속 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**이며, 이 저장소의 대상 게임 경로는 스팀 라이브러리 밖 수동 사본 `H:\Sixtar Gate STARTRAIL custom mode`(원본 버전 미확인, `Mods\sxtg2.dll`)다.
 타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 25개) / 테스트 `sxtg2.LogicTests` (`net8.0`) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
 
