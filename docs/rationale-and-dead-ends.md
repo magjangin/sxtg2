@@ -24,6 +24,7 @@
 - `sxtg2-mod\Processors\CustomChartInjector.cs:107` — 짝이 맞지 않는 롱노트(`Length <= 0f`)는 일반 노트로 바꾼다. 미완성 `HoldNote`는 `RG_PS_Judgement.CheckHoldTick`에서 `NullReferenceException`을 반복한다.
 - `sxtg2-mod\Loaders\BmsParser.cs:88` — 최소 BPM `1`로 클램프. 0에 가까운 BPM은 `FinishHoldNote`에서 틱 수가 폭증해 OOM을 낸다.
 - `sxtg2-mod\Hooks\AudioHooks.cs:340` — BGM 요청 생성 실패 시 즉시 `_isLoading`을 푼다. 남으면 `CheckBGMStart`가 영원히 BGM 시작을 막는다.
+- `sxtg2-mod\Hooks\AudioHooks.cs:275` — `VideoPlayer.url`에는 `Uri.AbsoluteUri` 대신 `Path.GetFullPath(bgaFilePath)` 원본 경로를 넘긴다. Unity `2020.3.9f1`의 `WindowsMediaFoundation`은 `%20`·UTF-8 퍼센트 인코딩을 디코딩하지 않고 문자 그대로 열어 `received empty file`과 검은 화면을 낸다(2026-12-19 실게임 확인). `Prepare()` 전 `activeSelf`를 켜고 `BGABGMSyncHook`에서 `isPrepared`를 확인한다. (`UnityWebRequest`용 BGM/프리뷰는 `AbsoluteUri`를 유지.)
 
 ## 2. 시도했다가 실패한 것들 (Dead Ends)
 

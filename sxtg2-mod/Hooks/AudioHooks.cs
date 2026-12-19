@@ -133,6 +133,9 @@ namespace sxtg2.Hooks.Audio
 
                 if (bgmAudioSource.isPlaying)
                 {
+                    if (!videoPlayer.isPrepared)
+                        return;
+
                     if (!videoPlayer.isPlaying)
                     {
                         videoPlayer.time = bgmAudioSource.time;
@@ -263,19 +266,26 @@ namespace sxtg2.Hooks.Audio
         {
             try
             {
-                var videoUrl = new Uri(Path.GetFullPath(bgaFilePath)).AbsoluteUri;
+                var videoPath = Path.GetFullPath(bgaFilePath);
 
                 if (videoPlayer.isPlaying)
                 {
                     videoPlayer.Stop();
                 }
 
-                videoPlayer.url = videoUrl;
                 videoPlayer.source = VideoSource.Url;
                 videoPlayer.clip = null;
+                // Unity 2020.3 WindowsMediaFoundation은 %20·UTF-8로 퍼센트 인코딩된 file:// URI를
+                // 그대로 디스크 경로로 열어 "received empty file"을 내므로 원본 로컬 경로를 넘긴다.
+                videoPlayer.url = videoPath;
 
                 videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
                 videoPlayer.skipOnDrop = true;
+
+                if (!videoPlayer.gameObject.activeSelf)
+                {
+                    videoPlayer.gameObject.SetActive(true);
+                }
 
                 try
                 {
