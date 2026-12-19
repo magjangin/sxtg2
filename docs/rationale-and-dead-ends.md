@@ -45,8 +45,9 @@
 - 3글자 STOP/BPM 키를 2글자로 잘라 정지·변속이 사라지던 문제 — `BmsTimeline.DefinitionTokenWidth`가 정의와 맞는 토큰 수로 폭을 고른다(v1.6.0 수정).
 
 ### 패치 대상 수집
-- `sxtg2-mod\Features\JudgmentBarFeature.cs:434` — `AccessTools.TypeByName("FastSlowMeter")`는 짧은 이름도 `RhythmGame.Play.FastSlowMeter`로 풀어 같은 메서드가 두 번 잡힌다. 중복을 거르지 않으면 히트 하나가 판정바에 두 번 쌓인다.
-- `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:170` — 상속받은 `PlayWidget.OnGetJudge`가 하위 타입마다 다시 잡히므로 같은 메서드는 한 번만 돌려준다.
+- `sxtg2-mod\Features\JudgmentBarFeature.cs:433` — `FastSlowMeter.OnGetJudge`만 훅하면 위젯이 꺼지거나 미장착일 때 판정바 ms와 틱이 전혀 움직이지 않는다(2026-12-19 실게임 확인). `RG_PS_Judgement.TryJudgeShortNote(float, Note)` Postfix로 직접 받는다.
+- `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:159` — `AllPerfectJudgeHook.targetTypes`에서 `FastSlowMeter`를 제외해야 `AllPerfect=1`에서도 게임 기본 Fast/Slow(ms) 위젯이 `judge > BLUESTAR` 조건을 통과한다.
+- `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:175` — 상속받은 `PlayWidget.OnGetJudge`가 하위 타입마다 다시 잡히므로 같은 메서드는 한 번만 돌려준다.
 
 ### 빌드·설치·경로 제약
 - 구형 csproj라 `dotnet build`가 아닌 VS MSBuild + `/p:Platform=x64`가 필요하다. Git Bash에서 MSBuild를 부르면 `/p:` 인자가 경로로 바뀌어 `MSB1008`이 나므로 PowerShell에서 부른다.
