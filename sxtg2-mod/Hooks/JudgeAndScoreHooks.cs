@@ -154,12 +154,13 @@ namespace sxtg2.Hooks
             if (_eJudgesType == null)
                 yield break;
 
+            // FastSlowMeter는 제외한다. AllPerfect=1에서도 원래 판정 등급을 받아야
+            // 게임 기본 Fast/Slow(ms) 위젯(judge > BLUESTAR 조건)과 모드 JudgmentBar가 실제 오차를 표시한다.
             string[] targetTypes = {
                 "RhythmGame.Play.RG_PS_Judgement",
                 "JudgeCounter",
                 "JudgeTextViewer",
-                "RedStarCounter",
-                "FastSlowMeter"
+                "RedStarCounter"
             };
 
             string[] targetMethods = {

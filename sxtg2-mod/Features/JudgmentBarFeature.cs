@@ -427,68 +427,40 @@ namespace sxtg2.Features
         }
     }
 
-    [HarmonyPatch]
-    public static class FastSlowMeter_OnGetJudge_Patch
+    // FastSlowMeter 위젯이 꺼져 있거나 장착되지 않아도 판정바가 움직이도록
+    // RG_PS_Judgement.TryJudgeShortNote를 직접 훅한다.
+    [HarmonyPatch(typeof(RG_PS_Judgement), "TryJudgeShortNote", new[] { typeof(float), typeof(Note) })]
+    public static class JudgmentBar_TryJudgeShortNote_Patch
     {
-        private static IEnumerable<MethodBase> TargetMethods()
-        {
-            string[] typeNames = {
-                "RhythmGame.Play.FastSlowMeter",
-                "RhythmGame.Play.JudgeTextViewer",
-                "FastSlowMeter",
-                "JudgeTextViewer"
-            };
-
-            // TypeByName은 짧은 이름도 같은 타입으로 풀어 준다("FastSlowMeter" = RhythmGame.Play.FastSlowMeter).
-            // 같은 메서드를 두 번 돌려주면 Postfix가 두 번 걸려 히트 하나가 판정바에 두 번 쌓이므로 중복을 거른다.
-            var seen = new HashSet<MethodBase>();
-            foreach (var typeName in typeNames)
-            {
-                var type = AccessTools.TypeByName(typeName);
-                if (type == null) continue;
-
-                var methods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static | BindingFlags.DeclaredOnly);
-                foreach (var m in methods)
-                {
-                    if (m.Name != "OnGetJudge") continue;
-                    var parameters = m.GetParameters();
-                    if (parameters.Length >= 2 && (parameters[1].ParameterType == typeof(float) || parameters[1].ParameterType == typeof(double)) && seen.Add(m))
-                    {
-                        yield return m;
-                    }
-                }
-            }
-        }
-
         [HarmonyPostfix]
-        private static void Postfix(object[] __args)
+        private static void Postfix(RG_PS_Judgement __instance, float judgeTime, Note _note, bool __result)
         {
             try
             {
-                if (__args == null || __args.Length < 2) return;
-
-                float deltaTime = 0f;
-                if (__args[1] is float f)
-                {
-                    deltaTime = f;
-                }
-                else if (__args[1] is double d)
-                {
-                    deltaTime = (float)d;
-                }
-                else
-                {
+                if (!__result || __instance == null || _note == null)
                     return;
-                }
 
-                // __args[0]은 EJudges (0=BLUESTAR ~ 3=REDSTAR)
+                float adjustSyncSec = 0f;
+                var userData = UserAccountModule.Instance != null ? UserAccountModule.Instance.userData : null;
+                if (userData != null)
+                    adjustSyncSec = (float)userData.adjustSync / 1000f;
+
+                float deltaTime = _note.timing - (judgeTime - adjustSyncSec);
+                float absDelta = Mathf.Abs(deltaTime);
+
                 int judgeIndex = -1;
-                if (__args[0] != null && __args[0].GetType().IsEnum)
+                var ranges = __instance.JudgeRange;
+                if (ranges != null)
                 {
-                    // 등급 이름으로 색·표기를 고른다(순서가 바뀌어도 맞게). 모르는 이름이면 순서 값으로 폴백.
-                    judgeIndex = JudgmentBar.JudgeIndexOf(__args[0].ToString());
-                    if (judgeIndex < 0)
-                        judgeIndex = Convert.ToInt32(__args[0]);
+                    int limit = Math.Min(ranges.Count, 4);
+                    for (int i = 0; i < limit; i++)
+                    {
+                        if (absDelta <= ranges[i])
+                        {
+                            judgeIndex = i;
+                            break;
+                        }
+                    }
                 }
 
                 JudgmentBar.RegisterHit(deltaTime, judgeIndex);
@@ -496,7 +468,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.Warning($"[JudgmentBar.Hook] OnGetJudge Postfix 에러: {ex.Message}");
+                ModLog.Warning($"[JudgmentBar.Hook] TryJudgeShortNote Postfix 에러: {ex.Message}");
             }
         }
     }

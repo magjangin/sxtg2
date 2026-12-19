@@ -3,6 +3,15 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.6.5] - 2026-12-19
+
+### 수정
+- **판정바(`JudgmentBar`) ms 무반응 수정 (`JudgmentBarFeature.JudgmentBar_TryJudgeShortNote_Patch`)**: `FastSlowMeter.OnGetJudge` 훅은 해당 위젯이 꺼져 있거나 장착되지 않으면 호출되지 않는 문제가 있었습니다. `RG_PS_Judgement.TryJudgeShortNote(float judgeTime, Note _note)` Postfix로 교체해 위젯 상태와 무관하게 실제 오차와 판정 등급을 표시합니다.
+- **올퍼펙트 모드 Fast/Slow 판정 등급 유지 (`JudgeAndScoreHooks.AllPerfectJudgeHook`)**: `targetTypes`에서 `FastSlowMeter`를 제외해 `AllPerfect=1`에서도 게임 기본 Fast/Slow(ms) 위젯이 원래 판정 등급을 받아 표시되도록 수정했습니다.
+
+### 검증
+- Release x64 빌드 성공 (`sxtg2.dll` v1.6.5.0), `sxtg2.LogicTests` 26개 통과, 레거시 Mono 실게임 판정바 틱·ms 표시 정상 동작 확인.
+
 ## [1.6.4] - 2026-12-19
 
 ### 수정
