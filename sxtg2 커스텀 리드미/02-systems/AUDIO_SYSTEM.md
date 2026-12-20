@@ -388,3 +388,4 @@ private static bool IsClipInUse(AudioClip clip)
     var audioSources = UnityEngine.Object.FindObjectsOfType<AudioSource>();
     return audioSources.Any(s => s.clip == clip);
 }
+```

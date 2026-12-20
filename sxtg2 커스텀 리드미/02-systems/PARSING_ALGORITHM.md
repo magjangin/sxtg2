@@ -455,3 +455,4 @@ private static void ValidateAndLogStatistics(List<ParsedNote> notes)
         MelonLogger.Warning($"잘못된 노트 {invalidNotes.Count}개 발견");
     }
 }
+```

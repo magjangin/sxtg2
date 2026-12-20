@@ -477,6 +477,7 @@ private static void StoreNoteTypeAndFindConstructors(Type actualNoteType)
         }
     }
 }
+```
 
 ### 캐시되는 정보
 
@@ -678,7 +679,6 @@ while (currentCount > 0)
 // - 항상 첫 번째 요소를 제거하므로 인덱스 범위 초과 불가능
 // - 매번 Count를 확인하여 실제 제거 여부 검증
 // - 무한 루프 방지 (Count가 변하지 않으면 자동 종료)
-```
 ```
 
 ### 왜 2단계 제거가 필요한가?

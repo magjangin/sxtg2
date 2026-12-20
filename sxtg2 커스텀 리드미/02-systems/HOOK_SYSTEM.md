@@ -310,3 +310,4 @@ var result = method.Invoke(instance, new object[] { param1, param2 });
 // 생성자 호출
 var constructor = type.GetConstructor(new Type[] { typeof(float), typeof(int) });
 var instance = constructor.Invoke(new object[] { 1.0f, 5 });
+```

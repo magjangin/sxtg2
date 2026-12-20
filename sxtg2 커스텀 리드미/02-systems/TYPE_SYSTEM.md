@@ -450,3 +450,4 @@ public static void LogTypeInfo(Type type)
         MelonLogger.Msg($"  {method.ReturnType.Name} {method.Name}({parameters})");
     }
 }
+```

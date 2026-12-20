@@ -380,3 +380,4 @@ public static List<ParsedNote> ParseBmsFile(string filePath)
     
     return notes;
 }
+```
