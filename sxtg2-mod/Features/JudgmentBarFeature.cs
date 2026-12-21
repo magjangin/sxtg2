@@ -473,7 +473,8 @@ namespace sxtg2.Features
                 }
 
                 JudgmentBar.RegisterHit(deltaTime, judgeIndex);
-                ModLog.Verbose($"[JudgmentBar] 히트 감지: judge={judgeIndex}, deltaTime={deltaTime:F4}s ({deltaTime * 1000f:F1}ms)");
+                if (ModLog.Level == ModLogLevel.Verbose)
+                    ModLog.Verbose($"[JudgmentBar] 히트 감지: judge={judgeIndex}, deltaTime={deltaTime:F4}s ({deltaTime * 1000f:F1}ms)");
             }
             catch (Exception ex)
             {

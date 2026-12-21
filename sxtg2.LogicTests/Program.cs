@@ -38,6 +38,8 @@ internal static class Program
             ("BgaSyncMath_NonLoopingVideoPastEndIsLeftAlone", BgaSyncMath_NonLoopingVideoPastEndIsLeftAlone),
             ("BgaSyncMath_LoopingVideoWrapsExpectedTimeAndDifference", BgaSyncMath_LoopingVideoWrapsExpectedTimeAndDifference),
             ("BgaSyncMath_UnknownLengthFallsBackToBgmTime", BgaSyncMath_UnknownLengthFallsBackToBgmTime),
+            ("BgaSyncMath_HandlesNegativeBgmTimeAndInfiniteLength", BgaSyncMath_HandlesNegativeBgmTimeAndInfiniteLength),
+            ("ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels", ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels),
         };
 
         var failed = new List<string>();
@@ -534,6 +536,29 @@ internal static class Program
         Assert.True(Math.Abs(BgaSyncMath.ExpectedVideoTime(95.0, 0.0, true) - 95.0) < 1e-9, "길이를 모르면 루프여도 BGM 시간 그대로입니다.");
         Assert.True(BgaSyncMath.ExpectedVideoTime(double.NaN, 60.0, false) == 0.0, "BGM 시간이 NaN이면 0입니다.");
         Assert.True(Math.Abs(BgaSyncMath.Difference(70.0, 10.0, 0.0, true) - 60.0) < 1e-9, "길이를 모르면 차이를 접지 않습니다.");
+    }
+
+    private static void BgaSyncMath_HandlesNegativeBgmTimeAndInfiniteLength()
+    {
+        Assert.True(BgaSyncMath.ExpectedVideoTime(-5.0, 60.0, false) == 0.0, "음수 BGM 시간은 0으로 고정되어야 합니다.");
+        Assert.True(BgaSyncMath.ExpectedVideoTime(double.PositiveInfinity, 60.0, true) == 0.0, "무한대 BGM 시간은 0으로 고정되어야 합니다.");
+        Assert.True(!BgaSyncMath.IsPastEnd(100.0, double.PositiveInfinity, false), "무한대 영상 길이는 모르는 값으로 취급해야 합니다.");
+        Assert.True(!BgaSyncMath.IsPastEnd(double.PositiveInfinity, 60.0, false), "무한대 BGM 시간은 끝으로 판정하지 않아야 합니다.");
+    }
+
+    private static void ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels()
+    {
+        Assert.True(BmsParser.ParseBmsFromText("", "empty") == null, "빈 텍스트는 null을 반환해야 합니다.");
+        Assert.True(BmsParser.ParseBmsFromText(null, "null") == null, "null 텍스트는 null을 반환해야 합니다.");
+
+        string bms = """
+#BPM 120
+#00199:0101
+#00111:0000
+""";
+        var result = BmsParser.ParseBmsFromText(bms, "unknown-channel");
+        Assert.NotNull(result, "알 수 없는 채널만 있어도 결과는 null이 아니어야 합니다.");
+        Assert.True(result!.Notes.Count == 0, $"노트 수가 0이어야 합니다: 실제 {result.Notes.Count}");
     }
 
     private static void AssertBand(LaneCoverBand band, float nearEdge, float nearOpaque, float farOpaque, float farEdge)

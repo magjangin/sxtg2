@@ -62,7 +62,8 @@ namespace sxtg2.Helpers
 
             if (changes.Count == 0)
             {
-                ModLog.Verbose($"[SaveCustomKey] 설정 재로드 #{_reloadCount} ({reason}) - 변경 없음");
+                if (ModLog.Level == ModLogLevel.Verbose)
+                    ModLog.Verbose($"[SaveCustomKey] 설정 재로드 #{_reloadCount} ({reason}) - 변경 없음");
                 return;
             }
 

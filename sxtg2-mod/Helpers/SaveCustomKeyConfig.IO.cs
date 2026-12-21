@@ -168,7 +168,7 @@ namespace sxtg2.Helpers
                     MelonLogger.Msg($"[SaveCustomKey] 기본 설정 파일 생성 완료: {configFilePath}");
                 }
 
-                if (isReload)
+                if (isReload && ModLog.Level == ModLogLevel.Verbose)
                     ModLog.Verbose($"[SaveCustomKey] 설정 재로드 시도 #{_reloadCount + 1} ({reason}) - {configFilePath}");
 
                 LoadConfigFile(configFilePath, isReload);
@@ -273,7 +273,10 @@ namespace sxtg2.Helpers
                 // 최초 로드는 전체를 남기고, 재로드는 바뀐 항목만 LogDiff가 남긴다.
                 // 플레이할 때마다 이 긴 줄이 찍히면 로그가 못 쓰게 되므로 재로드 시엔 상세 레벨로 내린다.
                 if (isReload)
-                    ModLog.Verbose($"[SaveCustomKey] 재로드 후 전체 설정 - {Summary()}");
+                {
+                    if (ModLog.Level == ModLogLevel.Verbose)
+                        ModLog.Verbose($"[SaveCustomKey] 재로드 후 전체 설정 - {Summary()}");
+                }
                 else
                     MelonLogger.Msg($"[SaveCustomKey] 설정 로드 완료 - {Summary()}");
             }

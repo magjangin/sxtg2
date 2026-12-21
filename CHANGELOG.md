@@ -3,6 +3,29 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.6.7] - 2026-12-21
+
+### 수정 / 개선 (풀코스 5회차 — 최소 침습 감사·내성·할당·로그·문서 동기화)
+- **정확성·안전성 (1회차)**:
+  - `CustomNoteSkinFeature`: `ConfirmWindow.RefreshItemInfo` 후처리에서 Unity 오브젝트(`InventoryItemObject`, `TextLocalizer`)에 C# `?.` 대신 명시적 `!= null` 검사를 사용해 파괴된 오브젝트 호출을 방지했습니다. `EnsureItem`/`OnInitializePostfix`의 검색 조건에도 null 방어를 추가했습니다.
+  - `CustomMarathonFeature`: `Prepare()`/`Abort()`에서 `_advancedFromResult = 0`으로 초기화해 이전 실행의 결과창 인스턴스 ID가 남지 않도록 정리했습니다.
+  - `MusicSelectFeature`: `ManagerMusicSelectHook.AwakePostfix`에 `__instance == null` 조기 반환 가드를 추가했습니다.
+  - `AudioHooks.BGAPlayerHook`: `ResetReplacementFlag()`에서 `_bgaFilePath = null`도 함께 초기화합니다.
+- **업데이트 내성 (2회차)**:
+  - `ModHelpers.SafeReflect`: 필드 미발견·형식 불일치·델리게이트 바인딩 실패 시 조용히 `null`을 돌려주던 것을 경고 로그(`MelonLogger.Warning`)로 남기도록 보강했습니다(호출부마다 1회 캐싱).
+  - `TrackInfoParser.ParseDifficulties`: `NumberStyles.Integer, CultureInfo.InvariantCulture`로 문화권 독립 정수 파싱을 적용했습니다.
+- **병목·할당 최적화 (3회차)**:
+  - `CustomNoteLoaders.ExtractNoteType`: `ToLowerInvariant()` 문자열 할당 대신 `IndexOf(..., StringComparison.OrdinalIgnoreCase)`로 교체했습니다.
+  - `NoteVisualHooks`, `JudgmentBarFeature`, `AudioHooks`, `SaveCustomKeyConfig`: 핫 경로 및 재로드 경로의 `ModLog.Verbose($"...")` 호출을 `ModLog.Level == ModLogLevel.Verbose` 조건으로 감싸 기본 로그 레벨에서 불필요한 문자열 보간·`Summary()` 할당을 제거했습니다.
+- **테스트·진단 로그 (4회차)**:
+  - `NoteSpriteHook.Initialize()`: 실제 패치 방식과 어긋나던 오래된 로그(`자동 HarmonyPatch 적용 상태`)를 `SafePatcher 수동 패치 대상`으로 수정했습니다.
+  - `sxtg2.LogicTests`: `BgaSyncMath` 음수/무한대 경계 및 `BmsParser` 빈 입력/미지원 채널 테스트 2건을 추가했습니다(총 31개).
+- **문서 (5회차)**:
+  - `AGENTS.md`, `README.md`, `docs/environment-and-architecture.md`, `docs/hooks-and-pipeline.md`의 버전·파일 수·테스트 수 표기를 `v1.6.7`(C# 26개, 테스트 31개) 기준으로 동기화했습니다.
+
+### 검증
+- Release x64 빌드 (`sxtg2.dll` v1.6.7.0) 및 `sxtg2.LogicTests` 31개 통과. **게임 실실행 확인은 하지 않았습니다.**
+
 ## [1.6.6] - 2026-12-19
 
 ### 수정 (리듬게임 풀코스 — BGA·판정바 감사)

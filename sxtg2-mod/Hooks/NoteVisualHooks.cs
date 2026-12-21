@@ -50,7 +50,7 @@ namespace sxtg2.Hooks
             }
 
             CustomNoteSpriteLoader.Initialize();
-            MelonLogger.Msg("[NoteSpriteHook] Initialize() - 자동 HarmonyPatch 적용 상태");
+            MelonLogger.Msg("[NoteSpriteHook] Initialize() - SafePatcher 수동 패치 대상");
             _isInitialized = true;
         }
 
@@ -92,7 +92,8 @@ namespace sxtg2.Hooks
         {
             EnsureFields();
             string noteType = CustomNoteSpriteLoader.ExtractNoteType(noteObject.name);
-            ModLog.Verbose($"[NoteSpriteHook] 노트 생성: name={noteObject.name}, 추출된 타입={(string.IsNullOrEmpty(noteType) ? "(없음)" : noteType)}");
+            if (ModLog.Level == ModLogLevel.Verbose)
+                ModLog.Verbose($"[NoteSpriteHook] 노트 생성: name={noteObject.name}, 추출된 타입={(string.IsNullOrEmpty(noteType) ? "(없음)" : noteType)}");
 
             if (_shortNoteRef != null)
                 ApplyToTarget(_shortNoteRef(noteInstance), CustomNoteSpriteLoader.GetCustomSpriteForNote(noteType));

@@ -203,6 +203,8 @@ namespace sxtg2.Features
 
             try
             {
+                if (__instance == null)
+                    return;
                 TrackDataAnalyzer.InjectCustomTracks(__instance.trackDatas);
             }
             catch (Exception ex)

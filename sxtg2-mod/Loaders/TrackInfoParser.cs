@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using MelonLoader;
@@ -180,7 +181,7 @@ namespace sxtg2.Loaders
                 foreach (var part in parts)
                 {
                     string trimmed = part.Trim();
-                    if (int.TryParse(trimmed, out int difficulty))
+                    if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int difficulty))
                     {
                         difficulties.Add(difficulty);
                     }

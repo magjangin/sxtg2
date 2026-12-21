@@ -36,12 +36,11 @@ namespace sxtg2.Loaders
             if (string.IsNullOrEmpty(gameObjectName))
                 return null;
 
-            string lower = gameObjectName.ToLowerInvariant();
-            if (lower.Contains("_blue"))
+            if (gameObjectName.IndexOf("_blue", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "Blue";
-            if (lower.Contains("_red"))
+            if (gameObjectName.IndexOf("_red", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "Red";
-            if (lower.Contains("_gate"))
+            if (gameObjectName.IndexOf("_gate", StringComparison.OrdinalIgnoreCase) >= 0)
                 return "Gate";
             return null;
         }

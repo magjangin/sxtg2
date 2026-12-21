@@ -71,6 +71,7 @@ namespace sxtg2.Features
         internal static void Prepare(ManagerMusicSelect musicSelect)
         {
             _run = null;
+            _advancedFromResult = 0;
             if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected))
                 return;
 
@@ -118,6 +119,7 @@ namespace sxtg2.Features
                 ModLog.Msg($"[CustomMarathon] 종료 ({reason}) - {_run.Current + 1}/{_run.Tracks.Count}곡까지 진행");
             _run = null;
             _result = null;
+            _advancedFromResult = 0;
         }
 
         internal static void OnResultStarted(ManagerResult result)

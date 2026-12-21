@@ -66,7 +66,7 @@ namespace sxtg2.Features
             if (!Available || Util.items == null || !Util.items.TryGetValue(ItemType, out var list))
                 return null;
 
-            var item = list.Find(i => i.itemID == ItemId);
+            var item = list.Find(i => i != null && i.itemID == ItemId);
             if (item == null)
             {
                 item = new InventoryItemInfo { itemID = ItemId, itemType = ItemType };
@@ -100,7 +100,7 @@ namespace sxtg2.Features
             {
                 EnsureFields();
                 var items = _setterItemsRef != null ? _setterItemsRef(__instance) : null;
-                int index = items?.FindIndex(i => i.itemID == ItemId) ?? -1;
+                int index = items?.FindIndex(i => i != null && i.itemID == ItemId) ?? -1;
                 if (index < 0 || _setterListViewerRef == null)
                     return;
 
@@ -256,8 +256,12 @@ namespace sxtg2.Features
                 if (item == null)
                     return;
 
-                _confirmNoteItemRef?.Invoke(__instance)?.Fetch(item);
-                _confirmNoteNameRef?.Invoke(__instance)?.Refresh(TextKeyPrefix + "DisplayName");
+                var noteItem = _confirmNoteItemRef?.Invoke(__instance);
+                if (noteItem != null)
+                    noteItem.Fetch(item);
+                var noteName = _confirmNoteNameRef?.Invoke(__instance);
+                if (noteName != null)
+                    noteName.Refresh(TextKeyPrefix + "DisplayName");
             }
             catch (Exception ex)
             {

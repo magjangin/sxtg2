@@ -20,13 +20,20 @@ namespace sxtg2.Helpers
             {
                 var field = AccessTools.Field(typeof(TInstance), fieldName);
                 if (field == null)
+                {
+                    MelonLogger.Warning($"[SafeReflect] 필드를 찾지 못했습니다: {typeof(TInstance).FullName}.{fieldName}");
                     return null;
+                }
                 if (typeof(TField).IsValueType ? field.FieldType != typeof(TField) : !typeof(TField).IsAssignableFrom(field.FieldType))
+                {
+                    MelonLogger.Warning($"[SafeReflect] 필드 형식이 맞지 않습니다: {typeof(TInstance).FullName}.{fieldName} (기대 {typeof(TField).Name}, 실제 {field.FieldType.Name})");
                     return null;
+                }
                 return AccessTools.FieldRefAccess<TInstance, TField>(field);
             }
-            catch
+            catch (Exception ex)
             {
+                MelonLogger.Warning($"[SafeReflect] 필드 접근 실패 ({typeof(TInstance).FullName}.{fieldName}): {ex.Message}");
                 return null;
             }
         }
@@ -39,8 +46,9 @@ namespace sxtg2.Helpers
             {
                 return AccessTools.MethodDelegate<TDelegate>(method);
             }
-            catch
+            catch (Exception ex)
             {
+                MelonLogger.Warning($"[SafeReflect] 메서드 델리게이트 생성 실패 ({method.DeclaringType?.FullName}.{method.Name}): {ex.Message}");
                 return null;
             }
         }

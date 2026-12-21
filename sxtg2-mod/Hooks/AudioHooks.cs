@@ -155,7 +155,8 @@ namespace sxtg2.Hooks.Audio
                     {
                         videoPlayer.time = expectedTime;
                         videoPlayer.Play();
-                        ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
+                        if (ModLog.Level == ModLogLevel.Verbose)
+                            ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
                     }
 
                     if (Time.time - _lastSyncCheckTime < 0.1f)
@@ -175,7 +176,8 @@ namespace sxtg2.Hooks.Audio
                     {
                         videoPlayer.time = expectedTime;
                         if (videoPlayer.canSetPlaybackSpeed) videoPlayer.playbackSpeed = 1.0f;
-                        ModLog.Verbose($"[BGABGMSyncHook] 하드 재동기화: BGA {bgaTime:F3} -> {expectedTime:F3} (BGM {bgmTime:F3}, 차이 {timeDifference:F3})");
+                        if (ModLog.Level == ModLogLevel.Verbose)
+                            ModLog.Verbose($"[BGABGMSyncHook] 하드 재동기화: BGA {bgaTime:F3} -> {expectedTime:F3} (BGM {bgmTime:F3}, 차이 {timeDifference:F3})");
                     }
                     else
                     {
@@ -192,7 +194,8 @@ namespace sxtg2.Hooks.Audio
                                 if (Mathf.Abs(videoPlayer.playbackSpeed - targetSpeed) > 0.001f)
                                 {
                                     videoPlayer.playbackSpeed = targetSpeed;
-                                    ModLog.Verbose($"[BGABGMSyncHook] 소프트 동기화: 속도 {targetSpeed:F3} (차이 {timeDifference:F4})");
+                                    if (ModLog.Level == ModLogLevel.Verbose)
+                                        ModLog.Verbose($"[BGABGMSyncHook] 소프트 동기화: 속도 {targetSpeed:F3} (차이 {timeDifference:F4})");
                                 }
                             }
                         }
@@ -231,6 +234,7 @@ namespace sxtg2.Hooks.Audio
         public static void ResetReplacementFlag()
         {
             _isReplaced = false;
+            _bgaFilePath = null;
             _currentVideoPlayer = null;
         }
 
