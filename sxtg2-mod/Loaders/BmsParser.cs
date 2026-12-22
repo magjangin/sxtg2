@@ -293,9 +293,14 @@ namespace sxtg2.Loaders
                     continue;
                 }
 
+                // 마디 길이(#mmm02)·STOP 값이 터무니없이 크면 시각이 무한대로 넘친다. 그런 노트를 게임에 넘기지 않는다.
+                float time = timeline.TimeAt(measure, (double)index / objectCount);
+                if (float.IsNaN(time) || float.IsInfinity(time))
+                    continue;
+
                 notes.Add(new ParsedNote
                 {
-                    Time = timeline.TimeAt(measure, (double)index / objectCount),
+                    Time = time,
                     Lane = lane,
                     NoteType = noteType,
                     OriginalNoteValue = value

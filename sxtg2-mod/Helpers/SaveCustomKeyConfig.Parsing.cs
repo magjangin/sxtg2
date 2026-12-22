@@ -170,7 +170,7 @@ namespace sxtg2.Helpers
             }
 
             // 2. HTML 헥스코드 파싱 (#RRGGBB, #RRGGBBAA, RRGGBB, RRGGBBAA)
-            string hexCandidate = s.StartsWith("#") ? s : "#" + s;
+            string hexCandidate = s.StartsWith("#", StringComparison.Ordinal) ? s : "#" + s;
             if (ColorUtility.TryParseHtmlString(hexCandidate, out Color parsedColor))
             {
                 return parsedColor;

@@ -124,7 +124,7 @@ namespace sxtg2.Loaders
                             continue;
 
                         // 주석 라인 무시
-                        if (line.StartsWith("#") || line.StartsWith("//"))
+                        if (line.StartsWith("#", StringComparison.Ordinal) || line.StartsWith("//", StringComparison.Ordinal))
                             continue;
 
                         // 키:값 형식 파싱

@@ -1,6 +1,6 @@
 # sxtg2 (AGENTS.md)
 
-Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.3.0 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.6.7`, 2026-12-21).
+Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.3.0 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.6.8`, 2026-12-22).
 2026-11-06 IL2CPP 전환 이후 현행 후속 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**이며, 이 저장소의 대상 게임 경로는 스팀 라이브러리 밖 수동 사본 `H:\Sixtar Gate STARTRAIL custom mode`(원본 버전 미확인, `Mods\sxtg2.dll`)다.
 타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 26개) / 테스트 `sxtg2.LogicTests` (`net8.0`) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
 
@@ -9,7 +9,7 @@ Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoa
 1. **레거시 Mono 전용 및 사전 확인:** 이 레포는 Mono 전용이며, 작업 전 대상 설치본 `.acf`의 `buildid` 변경 여부를 먼저 확인하고 달라졌으면 훅 시그니처부터 재검증한다.
 2. **수동 Harmony 등록:** `[assembly: HarmonyDontPatchAll]`을 사용하므로 모든 패치는 `SafePatcher.PatchAll`을 통해 개별 등록한다.
 3. **커스텀 스킨 ID 격리:** `userData.noteSkin`에는 `"커스텀"` ID를 절대 남기지 않고 바탕 스킨(`Default`) ID를 유지하며(예외 시에도 `Finalizer`로 복구), 커스텀 선택 여부는 `config.txt`의 `CustomNotes`에 기록한다.
-4. **런타임·프레임 안전장치:** `LaneCover` 경계는 매 프레임 재계산해 실패 시 가리지 않으며, 플레이 프레임 훅·씬 전환 콜백은 예외를 삼켜 다른 구독자나 게임 루프가 끊기지 않게 한다.
+4. **런타임·프레임 안전장치:** `LaneCover` 경계는 매 프레임 재계산해 실패 시 가리지 않으며, 플레이 프레임 훅·씬 전환 콜백은 예외를 삼켜 다른 구독자나 게임 루프가 끊기지 않게 한다. 매 프레임 경로의 경고는 `ModLog.WarningOnChange`(같은 문구 1회)로 남긴다.
 5. **로컬 미디어·GitHub 릴리스 규칙:** `{게임 설치 폴더}\hwa\`가 없으면 BMS/미디어 탐색이 실패한다. 빌드 바이너리는 git에 커밋하지 않으며, GitHub 릴리스 에셋은 `.zip`으로 묶지 않고 `.dll` 파일 자체를 개별 첨부한다(2026-12-01 지시).
 
 ## 빌드·테스트·배포 명령

@@ -39,6 +39,7 @@ internal static class Program
             ("BgaSyncMath_LoopingVideoWrapsExpectedTimeAndDifference", BgaSyncMath_LoopingVideoWrapsExpectedTimeAndDifference),
             ("BgaSyncMath_UnknownLengthFallsBackToBgmTime", BgaSyncMath_UnknownLengthFallsBackToBgmTime),
             ("BgaSyncMath_HandlesNegativeBgmTimeAndInfiniteLength", BgaSyncMath_HandlesNegativeBgmTimeAndInfiniteLength),
+            ("ParseBmsFromText_SkipsNotesWithOverflowedTime", ParseBmsFromText_SkipsNotesWithOverflowedTime),
             ("ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels", ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels),
         };
 
@@ -573,6 +574,19 @@ internal static class Program
         var path = Path.Combine(Path.GetTempPath(), $"sxtg2_logic_{Guid.NewGuid():N}.bms");
         File.WriteAllText(path, content);
         return path;
+    }
+
+    private static void ParseBmsFromText_SkipsNotesWithOverflowedTime()
+    {
+        // 마디 2의 길이가 넘치면 그 뒤 노트만 빠지고 앞쪽 노트는 그대로 남아야 한다.
+        var baseline = BmsParser.ParseBmsFromText("#BPM 120\n#00111:01\n#00511:01\n");
+        var overflow = BmsParser.ParseBmsFromText("#BPM 120\n#00202:1e308\n#00111:01\n#00511:01\n");
+        Assert.NotNull(baseline, "기준 차트 해석 실패");
+        Assert.NotNull(overflow, "넘치는 차트 해석 실패");
+        Assert.True(baseline.Notes.Count == 2, $"기준 노트 수 2 기대, 실제 {baseline.Notes.Count}");
+        Assert.True(overflow.Notes.Count == 1, $"넘친 노트만 빠져 1 기대, 실제 {overflow.Notes.Count}");
+        Assert.True(overflow.Notes[0].Time == baseline.Notes[0].Time, "넘치기 전 노트의 시각이 바뀌면 안 된다");
+        Assert.True(overflow.Statistics.TotalNotes == 1, "통계도 남은 노트 수와 같아야 한다");
     }
 
     private static void TryDelete(string path)

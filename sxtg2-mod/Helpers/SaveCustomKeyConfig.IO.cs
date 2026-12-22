@@ -236,7 +236,7 @@ namespace sxtg2.Helpers
                 foreach (var line in lines)
                 {
                     var trimmed = line.Trim();
-                    if (string.IsNullOrEmpty(trimmed) || trimmed.StartsWith("#") || trimmed.StartsWith("//"))
+                    if (string.IsNullOrEmpty(trimmed) || trimmed.StartsWith("#", StringComparison.Ordinal) || trimmed.StartsWith("//", StringComparison.Ordinal))
                         continue;
 
                     var parts = trimmed.Split(KeyValueSeparators, 2);

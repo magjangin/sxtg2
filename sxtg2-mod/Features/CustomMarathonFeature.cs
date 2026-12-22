@@ -234,12 +234,14 @@ namespace sxtg2.Features
             if (_run.Current + 1 >= _run.Tracks.Count)
                 return;
 
-            if (Time.unscaledTime - _resultShownAt < delay || !IsBackable(_result))
+            if (Time.unscaledTime - _resultShownAt < delay)
                 return;
 
-            // 매 프레임 불리는 OnUpdate 경로라, 넘어가다 실패하면 같은 예외가 프레임마다 반복된다. 한 번 남기고 마라톤을 접는다.
+            // 매 프레임 불리는 OnUpdate 경로라, 확인하거나 넘어가다 실패하면 같은 예외가 프레임마다 반복된다. 한 번 남기고 마라톤을 접는다.
             try
             {
+                if (!IsBackable(_result))
+                    return;
                 _backToMusicSelect?.Invoke(_result);
             }
             catch (Exception ex)
@@ -302,7 +304,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.Warning($"[CustomMarathon] OnGUI 드로우 에러: {ex.Message}");
+                ModLog.WarningOnChange("marathon-draw", $"[CustomMarathon] OnGUI 드로우 에러: {ex.Message}");
             }
         }
 

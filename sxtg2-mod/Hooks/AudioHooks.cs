@@ -220,7 +220,7 @@ namespace sxtg2.Hooks.Audio
             }
             catch (Exception ex)
             {
-                MelonLogger.Warning($"[BGABGMSyncHook] 동기화 체크 실패: {ex.Message}");
+                ModLog.WarningOnChange("bga-sync", $"[BGABGMSyncHook] 동기화 체크 실패: {ex.Message}");
             }
         }
     }

@@ -274,7 +274,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.Warning($"[JudgmentBar] OnGUI 드로우 에러: {ex.Message}");
+                ModLog.WarningOnChange("judgmentbar-draw", $"[JudgmentBar] OnGUI 드로우 에러: {ex.Message}");
             }
         }
 

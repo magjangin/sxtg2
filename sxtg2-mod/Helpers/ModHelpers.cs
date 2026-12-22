@@ -138,6 +138,20 @@ namespace sxtg2.Helpers
             MelonLogger.Warning(message);
         }
 
+        private static readonly Dictionary<string, string> LastRepeatedWarnings = new Dictionary<string, string>(StringComparer.Ordinal);
+
+        /// <summary>
+        /// 매 프레임 불리는 경로의 경고. 같은 자리(key)에서 같은 문구가 이어지면 처음 한 번만 남긴다.
+        /// 그대로 두면 초당 60줄 이상 쌓여 콘솔 출력이 게임을 느리게 하고 정작 원인 로그를 밀어낸다(v1.6.8).
+        /// </summary>
+        public static void WarningOnChange(string key, string message)
+        {
+            if (LastRepeatedWarnings.TryGetValue(key, out string last) && last == message)
+                return;
+            LastRepeatedWarnings[key] = message;
+            Warning(message + " (같은 경고는 이후 생략)");
+        }
+
         public static void Verbose(string message)
         {
             if (Level != ModLogLevel.Verbose)
