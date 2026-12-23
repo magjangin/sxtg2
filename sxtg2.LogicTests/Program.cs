@@ -40,6 +40,7 @@ internal static class Program
             ("BgaSyncMath_UnknownLengthFallsBackToBgmTime", BgaSyncMath_UnknownLengthFallsBackToBgmTime),
             ("BgaSyncMath_HandlesNegativeBgmTimeAndInfiniteLength", BgaSyncMath_HandlesNegativeBgmTimeAndInfiniteLength),
             ("ParseBmsFromText_SkipsNotesWithOverflowedTime", ParseBmsFromText_SkipsNotesWithOverflowedTime),
+            ("ParseBmsFromText_WavCommandsDoNotWidenNoteValues", ParseBmsFromText_WavCommandsDoNotWidenNoteValues),
             ("ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels", ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels),
         };
 
@@ -587,6 +588,24 @@ internal static class Program
         Assert.True(overflow.Notes.Count == 1, $"넘친 노트만 빠져 1 기대, 실제 {overflow.Notes.Count}");
         Assert.True(overflow.Notes[0].Time == baseline.Notes[0].Time, "넘치기 전 노트의 시각이 바뀌면 안 된다");
         Assert.True(overflow.Statistics.TotalNotes == 1, "통계도 남은 노트 수와 같아야 한다");
+    }
+
+    private static void ParseBmsFromText_WavCommandsDoNotWidenNoteValues()
+    {
+        // #WAVCMD·#WAVVOL·#WAVPAN을 3자리 키음 이름으로 세면 노트 줄을 세 글자씩 잘라 노트가 거의 다 사라진다.
+        const string Body = "#BPM 120\n#WAV01 a.wav\n#00111:01000100\n#00212:0001\n";
+        var baseline = BmsParser.ParseBmsFromText(Body);
+        Assert.True(baseline.Notes.Count == 3, $"기준 노트 수 3 기대, 실제 {baseline.Notes.Count}");
+        foreach (string command in new[] { "#WAVCMD 00 01 60", "#WAVVOL 100", "#wavpan 01 20" })
+        {
+            var chart = BmsParser.ParseBmsFromText(command + "\n" + Body);
+            Assert.True(chart.Notes.Count == 3, $"{command}: 노트 수 3 기대, 실제 {chart.Notes.Count}");
+            for (int i = 0; i < 3; i++)
+                Assert.True(chart.Notes[i].Time == baseline.Notes[i].Time, $"{command}: {i}번째 노트 시각이 바뀌면 안 된다");
+        }
+
+        var extended = BmsParser.ParseBmsFromText("#BPM 120\n#WAVCMD 00 01 60\n#WAV001 a.wav\n#00111:001000001000\n");
+        Assert.True(extended.Notes.Count == 2, $"3자리 차트 노트 수 2 기대, 실제 {extended.Notes.Count}");
     }
 
     private static void TryDelete(string path)

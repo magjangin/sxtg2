@@ -242,7 +242,11 @@ namespace sxtg2.Loaders
                 string key = keyEnd >= 0
                     ? line.Substring(1, keyEnd - 1)
                     : line.Substring(1);
-                if (key.Length == 6)
+                // #WAVCMD/#WAVVOL/#WAVPAN은 키음 정의가 아닌 명령이다. 3자리 이름으로 세면 2자리 차트의 노트 대부분이 사라진다.
+                if (key.Length == 6 &&
+                    !key.Equals("WAVCMD", StringComparison.OrdinalIgnoreCase) &&
+                    !key.Equals("WAVVOL", StringComparison.OrdinalIgnoreCase) &&
+                    !key.Equals("WAVPAN", StringComparison.OrdinalIgnoreCase))
                     return ExtendedNoteValueWidth;
             }
 

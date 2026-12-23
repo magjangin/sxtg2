@@ -9,7 +9,7 @@ using sxtg2.Helpers;
 using sxtg2.Hooks;
 using sxtg2.Hooks.Audio;
 
-[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.6.8", "화영왕")]
+[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.6.9", "화영왕")]
 [assembly: MelonGame("Lyrebird Studio", "Sixtar Gate STARTRAIL")]
 [assembly: MelonColor(128, 0, 255, 255)]
 // 패치는 SafePatcher가 클래스마다 따로 건다(한 클래스 실패가 나머지를 막지 않도록). 이 줄을 지우면 모든 훅이 두 번 걸린다.
