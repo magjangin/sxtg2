@@ -42,6 +42,8 @@ internal static class Program
             ("ParseBmsFromText_SkipsNotesWithOverflowedTime", ParseBmsFromText_SkipsNotesWithOverflowedTime),
             ("ParseBmsFromText_WavCommandsDoNotWidenNoteValues", ParseBmsFromText_WavCommandsDoNotWidenNoteValues),
             ("ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels", ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels),
+            ("ConfigValueParser_ToFileUri_PreservesPercentSequences", ConfigValueParser_ToFileUri_PreservesPercentSequences),
+            ("ParseBmsFromText_DetectsThreeCharWavKeyWithColonSeparator", ParseBmsFromText_DetectsThreeCharWavKeyWithColonSeparator),
         };
 
         var failed = new List<string>();
@@ -606,6 +608,28 @@ internal static class Program
 
         var extended = BmsParser.ParseBmsFromText("#BPM 120\n#WAVCMD 00 01 60\n#WAV001 a.wav\n#00111:001000001000\n");
         Assert.True(extended.Notes.Count == 2, $"3자리 차트 노트 수 2 기대, 실제 {extended.Notes.Count}");
+    }
+
+    private static void ConfigValueParser_ToFileUri_PreservesPercentSequences()
+    {
+        Assert.True(ConfigValueParser.ToFileUri("") == "", "빈 경로");
+        Assert.True(
+            ConfigValueParser.ToFileUri(@"H:\hwa\a%41b\music.ogg") == "file:///H:/hwa/a%2541b/music.ogg",
+            "%41이 A로 풀리지 않고 %2541로 유지되어야 한다");
+        Assert.True(
+            ConfigValueParser.ToFileUri(@"H:\hwa\test #1\song?a=1.wav") == "file:///H:/hwa/test%20%231/song%3Fa%3D1.wav",
+            "공백·#·?가 인코딩되어야 한다");
+        Assert.True(
+            ConfigValueParser.ToFileUri(@"\\server\share\a%41b\demo.mp3") == "file://server/share/a%2541b/demo.mp3",
+            "UNC 경로 호스트는 보존하고 세그먼트만 인코딩되어야 한다");
+    }
+
+    private static void ParseBmsFromText_DetectsThreeCharWavKeyWithColonSeparator()
+    {
+        var chart = BmsParser.ParseBmsFromText("#BPM 120\n#WAV001:kick.wav\n#00111:001000001000\n");
+        Assert.NotNull(chart, "결과가 null입니다.");
+        Assert.True(chart!.Notes.Count == 2, $"콜론 구분 3자리 WAV 차트 노트 수 2 기대, 실제 {chart.Notes.Count}");
+        Assert.True(chart.Notes[0].OriginalNoteValue == "001", $"원본 값 001 기대, 실제 {chart.Notes[0].OriginalNoteValue}");
     }
 
     private static void TryDelete(string path)

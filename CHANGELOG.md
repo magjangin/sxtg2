@@ -3,6 +3,17 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.6.10] - 2026-12-23
+
+### 수정 / 개선 (풀코스 5회차 — `%XX` URI 오독·`UnityWebRequest` 수명·문화권·콜론 구분 WAV 키)
+- **`file://` URI `%XX` 오독 수정 (`ConfigValueParser.ToFileUri`)**: `AudioHooks.CreateRequest`와 `MusicSelectFeature.LoadAndPlayPreview`에서 쓰던 `new Uri(path).AbsoluteUri`는 경로 안의 `%41` 같은 조각을 이스케이프로 풀어 버려 없는 파일을 요청했습니다(STARGAZER Dead End 23 교차 확인). 드라이브(`C:`)·UNC 호스트를 보존하고 세그먼트마다 `Uri.EscapeDataString`으로 인코딩하도록 교체했습니다.
+- **`UnityWebRequest` 누수·장기 점유 방지**: 요청 생성 중(`FileInfo` 등) 예외가 나면 `Dispose()`가 호출되지 않던 누수를 막고, `MusicSelectFeature.LoadAndPlayPreview`에서 `using (var request = created)` 블록을 `WaitForSeconds(clip.length)` 전에 닫아 프리뷰 재생 내내 네이티브 버퍼가 묶여 있지 않도록 고쳤습니다.
+- **문화권 독립·파서 경계**: `SaveCustomKeyConfig.IO.RewriteConfigValues` 정규식에 `RegexOptions.CultureInvariant`를 추가하고, `ConfigValueParser.TryParseShapeSetting`의 `int.TryParse`에 `NumberStyles.Integer, CultureInfo.InvariantCulture`를 지정했습니다. `BmsParser.DetectNoteValueWidth`가 콜론(`:`)으로 구분된 3자리 `#WAV001:kick.wav`도 인식하도록 구분자에 `:`를 포함했습니다(`#WAVCMD`/`#WAVVOL`/`#WAVPAN` 방어 유지).
+- **테스트**: `ConfigValueParser_ToFileUri_PreservesPercentSequences`, `ParseBmsFromText_DetectsThreeCharWavKeyWithColonSeparator` 추가(총 35개).
+
+### 검증
+- Release x64 빌드(VS MSBuild), `sxtg2.LogicTests` 35개 통과. **게임 실행은 하지 않았습니다.**
+
 ## [1.6.9] - 2026-12-23
 
 ### 수정 (풀코스 5회차 — 8개 모드 파서 대조)

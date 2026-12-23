@@ -438,11 +438,12 @@ namespace sxtg2.Hooks.Audio
 
         private static UnityWebRequest CreateRequest(string filePath)
         {
+            UnityWebRequest request = null;
             try
             {
-                string url = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
+                string url = ConfigValueParser.ToFileUri(Path.GetFullPath(filePath));
                 AudioType audioType = GetAudioType(Path.GetExtension(filePath));
-                var request = UnityWebRequestMultimedia.GetAudioClip(url, audioType);
+                request = UnityWebRequestMultimedia.GetAudioClip(url, audioType);
                 if (request.downloadHandler is DownloadHandlerAudioClip handler)
                 {
                     handler.streamAudio =
@@ -453,6 +454,7 @@ namespace sxtg2.Hooks.Audio
             }
             catch (Exception ex)
             {
+                try { request?.Dispose(); } catch { }
                 MelonLogger.Warning($"[BGMPlayerHook] BGM 요청 생성 실패: {ex.Message}");
                 return null;
             }

@@ -84,6 +84,7 @@ namespace sxtg2.Loaders
             new Dictionary<string, (long, long, ParseResult)>(StringComparer.OrdinalIgnoreCase);
 
         private static readonly char[] WhitespaceSeparators = { ' ', '\t' };
+        private static readonly char[] WavKeySeparators = { ' ', '\t', ':' };
         private static readonly string[] LineSeparators = { "\r\n", "\n" };
 
         private const int MaxCacheEntries = 64;
@@ -238,7 +239,7 @@ namespace sxtg2.Loaders
                     continue;
                 }
 
-                int keyEnd = line.IndexOfAny(WhitespaceSeparators);
+                int keyEnd = line.IndexOfAny(WavKeySeparators);
                 string key = keyEnd >= 0
                     ? line.Substring(1, keyEnd - 1)
                     : line.Substring(1);

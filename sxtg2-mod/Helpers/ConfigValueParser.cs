@@ -1,4 +1,5 @@
 using System;
+using System.Globalization;
 using System.IO;
 using System.Text;
 
@@ -58,13 +59,63 @@ namespace sxtg2.Helpers
             }
 
             int min = allowFollow ? -1 : 0;
-            if (int.TryParse(s, out int parsedInt) && parsedInt >= min && parsedInt <= 2)
+            if (int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedInt) && parsedInt >= min && parsedInt <= 2)
             {
                 shape = parsedInt;
                 return true;
             }
 
             return false;
+        }
+
+        /// <summary>
+        /// UnityWebRequest용 file:// URI를 세그먼트별 퍼센트 인코딩으로 만든다.
+        /// new Uri(path).AbsoluteUri는 경로의 "%41" 같은 조각을 이스케이프로 풀어 버려 없는 파일을 요청할 수 있다.
+        /// 드라이브(C:)와 UNC 호스트는 그대로 두고, 공백·한글·%·#·?를 안전하게 인코딩한다.
+        /// </summary>
+        public static string ToFileUri(string fullPath)
+        {
+            if (string.IsNullOrEmpty(fullPath))
+                return string.Empty;
+
+            string normalized = fullPath.Replace('\\', '/');
+            var builder = new StringBuilder("file://", normalized.Length + 16);
+            int restStart;
+            if (normalized.StartsWith("//", StringComparison.Ordinal))
+            {
+                int hostEnd = normalized.IndexOf('/', 2);
+                if (hostEnd < 0)
+                    hostEnd = normalized.Length;
+
+                builder.Append(normalized, 2, hostEnd - 2);
+                restStart = hostEnd;
+            }
+            else if (normalized.Length >= 2 && normalized[1] == ':' &&
+                     ((normalized[0] >= 'A' && normalized[0] <= 'Z') || (normalized[0] >= 'a' && normalized[0] <= 'z')))
+            {
+                builder.Append('/').Append(normalized, 0, 2);
+                restStart = 2;
+            }
+            else
+            {
+                restStart = 0;
+            }
+
+            int pos = restStart;
+            while (pos < normalized.Length)
+            {
+                int slash = normalized.IndexOf('/', pos);
+                int end = slash >= 0 ? slash : normalized.Length;
+                if (end > pos)
+                    builder.Append('/').Append(Uri.EscapeDataString(normalized.Substring(pos, end - pos)));
+
+                if (slash < 0)
+                    break;
+
+                pos = slash + 1;
+            }
+
+            return builder.ToString();
         }
 
         public static bool IsPlaySceneName(string sceneName)

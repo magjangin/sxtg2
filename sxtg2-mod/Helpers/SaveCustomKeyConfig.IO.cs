@@ -120,7 +120,7 @@ namespace sxtg2.Helpers
 
             var pattern = new Regex(
                 @"^([ \t]*(?:" + string.Join("|", Array.ConvertAll(keys, Regex.Escape)) + @")[ \t]*=)[^\r\n]*",
-                RegexOptions.Multiline | RegexOptions.IgnoreCase);
+                RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
             if (!pattern.IsMatch(text))
                 return false;
 
