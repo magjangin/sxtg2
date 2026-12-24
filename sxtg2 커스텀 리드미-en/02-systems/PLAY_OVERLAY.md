@@ -51,6 +51,7 @@ On frames before the judge module is ready, SuperNova/Quasar values are used as 
 - Total bar span: auto-scaled to the REDSTAR boundary (= max judgeable error)
 - Text: `+32.4 ms · BLUESTAR (FAST)` format (1 decimal place)
 - Ticks and text fade out gradually over 1.5 seconds.
+- The newest judgment is brighter and longer for 0.12 s, then returns to its grade color (v1.7.0). Its position never moves.
 - Placement: vertical bar on left (`x=60`) when `JudgmentBarVertical=1`; horizontal bar centered when `0`
 - Shape: `JudgmentBarShape` selects `0` (rectangle bar), `1` (pill/capsule), or `2` (triangle/diamond).
   - 100% backward compatible with legacy `JudgmentBarCapsule=1`.
@@ -96,6 +97,7 @@ Labels are abbreviated such as `Alpha1` → `1`, `Space` → `SPC`, `LeftShift` 
 
 ### Display Rules and Color Customization
 
+- A key lights up at once when pressed. On release it dims at once, then the rest of the glow fades over 0.12 s (v1.7.0).
 - Box size `44×44`, spacing `6`, `56px` above screen bottom
 - Custom colors configurable in `config.txt`:
   - `KeyViewerPressedColor`: Normal note key pressed background (default `#26BFD9D9` / cyan)

@@ -120,10 +120,7 @@ namespace sxtg2.Features
                 _lastHitTime = Time.time;
                 _lastHitColor = tickColor;
                 _lastHitJudge = judgeIndex;
-                string sign = offsetMs >= 0f ? "+" : "";
-                string judgeName = (judgeIndex >= 0 && judgeIndex < JudgeNames.Length) ? JudgeNames[judgeIndex] : "?";
-                string tag = offsetMs >= 0f ? "FAST" : "SLOW";
-                _lastHitText = $"{sign}{offsetMs:F1} ms · {judgeName} ({tag})";
+                _lastHitText = JudgmentLabel.Format(offsetMs, (judgeIndex >= 0 && judgeIndex < JudgeNames.Length) ? JudgeNames[judgeIndex] : "?");
 
                 if (HitHistory.Count >= 512)
                     HitHistory.RemoveRange(0, HitHistory.Count - 511);
@@ -214,19 +211,22 @@ namespace sxtg2.Features
                     float ms = Mathf.Clamp(tick.offsetMs, -maxMsRange, maxMsRange);
                     float elapsed = now - tick.timeAdded;
                     float alpha = Mathf.Clamp01(1f - (elapsed / duration));
-                    Color finalColor = new Color(tick.color.r, tick.color.g, tick.color.b, alpha * 0.9f);
+                    // 방금 난 판정은 잠깐 밝고 길게 보인다. 위치(오차)는 그대로다.
+                    float pop = HudMotion.Pop(elapsed);
+                    float extend = 1f + HudMotion.PopLength * pop;
+                    Color finalColor = Highlight(tick.color, alpha * 0.9f, pop);
 
                     if (isVertical)
                     {
                         // 세로 바: 위쪽 = +ms (FAST), 아래쪽 = -ms (SLOW)
                         float tickY = centerY - (ms * scale);
-                        DrawColorRect(new Rect(centerX - barW / 2f - 1f, tickY - 1f, barW + 2f, 2f), finalColor);
+                        DrawColorRect(new Rect(centerX - barW / 2f - extend, tickY - 1f, barW + extend * 2f, 2f), finalColor);
                     }
                     else
                     {
                         // 가로 바: 오른쪽 = +ms (FAST), 왼쪽 = -ms (SLOW)
                         float tickX = centerX + (ms * scale);
-                        DrawColorRect(new Rect(tickX - 1f, centerY - barH / 2f - 1f, 2f, barH + 2f), finalColor);
+                        DrawColorRect(new Rect(tickX - 1f, centerY - barH / 2f - extend, 2f, barH + extend * 2f), finalColor);
                     }
                 }
 
@@ -268,7 +268,7 @@ namespace sxtg2.Features
                     GUI.Label(new Rect(labelRect.x + offset, labelRect.y + offset, labelRect.width, labelRect.height), msText, _labelStyle);
 
                     // 메인 텍스트
-                    _labelStyle.normal.textColor = new Color(_lastHitColor.r, _lastHitColor.g, _lastHitColor.b, alpha);
+                    _labelStyle.normal.textColor = Highlight(_lastHitColor, alpha, HudMotion.Pop(textElapsed));
                     GUI.Label(labelRect, msText, _labelStyle);
                 }
             }
@@ -285,6 +285,12 @@ namespace sxtg2.Features
                 : new Rect(centerX - size / 2f, centerY - barH / 2f + 1f, size, barH - 2f);
 
             DrawBarShape(shapeType, rect, color);
+        }
+
+        /// <summary>등급 색에 pop(1 → 0)만큼 흰빛을 섞는다.</summary>
+        private static Color Highlight(Color color, float alpha, float pop)
+        {
+            return new Color(HudMotion.Whiten(color.r, pop), HudMotion.Whiten(color.g, pop), HudMotion.Whiten(color.b, pop), alpha);
         }
 
         private static void DrawColorRect(Rect rect, Color color)

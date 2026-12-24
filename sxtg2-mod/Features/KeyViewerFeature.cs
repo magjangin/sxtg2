@@ -22,6 +22,7 @@ namespace sxtg2.Features
         private static readonly KeyCode[] Keys = new KeyCode[Lanes.Length];
         private static readonly string[] Labels = new string[Lanes.Length];
         private static readonly bool[] Pressed = new bool[Lanes.Length];
+        private static readonly KeyGlow[] Glow = new KeyGlow[Lanes.Length];
 
         private static bool _bound;
 
@@ -37,6 +38,7 @@ namespace sxtg2.Features
                 Keys[i] = KeyCode.None;
                 Labels[i] = "-";
                 Pressed[i] = false;
+                Glow[i] = default;
             }
         }
 
@@ -118,6 +120,7 @@ namespace sxtg2.Features
                 float totalW = Lanes.Length * boxW + (Lanes.Length - 1) * gap;
                 float startX = (Screen.width - totalW) / 2f;
                 float y = Screen.height - bottomMargin - boxH;
+                double now = HudMotion.Now();
 
                 for (int i = 0; i < Lanes.Length; i++)
                 {
@@ -136,7 +139,7 @@ namespace sxtg2.Features
                     // 박스 배경
                     Color bg = unbound
                         ? new Color(normalBg.r, normalBg.g, normalBg.b, normalBg.a * 0.5f)
-                        : (pressed ? pressedBg : normalBg);
+                        : KeyColor(normalBg, pressedBg, Glow[i].Step(pressed, now));
                     DrawColorRect(box, bg);
 
                     // 테두리
@@ -154,6 +157,16 @@ namespace sxtg2.Features
             {
                 ModLog.WarningOnChange("keyviewer-draw", $"[KeyViewer] OnGUI 드로우 에러: {ex.Message}");
             }
+        }
+
+        /// <summary>누르는 동안은 눌린 색, 떼면 잠깐 남은 빛이 빠지며 평소 색으로.</summary>
+        private static Color KeyColor(Color normal, Color pressed, int step)
+        {
+            return new Color(
+                HudMotion.KeyMix(normal.r, pressed.r, step),
+                HudMotion.KeyMix(normal.g, pressed.g, step),
+                HudMotion.KeyMix(normal.b, pressed.b, step),
+                HudMotion.KeyMix(normal.a, pressed.a, step));
         }
 
         private static string ToLabel(KeyCode kc)

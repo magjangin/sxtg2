@@ -2,7 +2,7 @@
 
 # sxtg2 핵심 훅 시그니처 및 주입 파이프라인
 
-> 기준 버전: `v1.6.9` (2026-12-23, Sixtar Gate STARTRAIL 레거시 Mono, Unity `2020.3.9f1`).
+> 기준 버전: `v1.7.0` (2026-12-24, Sixtar Gate STARTRAIL 레거시 Mono, Unity `2020.3.9f1`).
 
 ## 1. MelonLoader 특성
 

@@ -51,6 +51,7 @@ RG_PS_Judgement.TryJudgeShortNote(judgeTime, note)
 - バー全体幅: REDSTAR 境界（= 判定が拾われる最大誤差）に合わせて自動スケール
 - テキスト: `+32.4 ms · BLUESTAR (FAST)` 形式（小数点以下 1 桁）
 - ティックとテキストは 1.5 秒かけて徐々に消えます。
+- 出たばかりの判定は 0.12 秒間だけ明るく長く表示され、その後グレードの色に戻ります（v1.7.0）。位置は動きません。
 - 配置: `JudgmentBarVertical=1` なら画面左側の縦バー（`x=60`）、`0` なら画面中央の横バー
 - 形状: `JudgmentBarShape` で `0`（四角バー）、`1`（カプセル）、`2`（三角／ダイヤ）から選択可能。
   - 既存の `JudgmentBarCapsule=1` 設定と 100% 下位互換。
@@ -96,6 +97,7 @@ RG_PS_Judgement.TryJudgeShortNote(judgeTime, note)
 
 ### 表示ルールおよび色カスタマイズ
 
+- キーを押すとすぐに点灯します。離すとすぐに暗くなり、残りの光が 0.12 秒かけて消えます（v1.7.0）。
 - ボックスサイズ `44×44`、間隔 `6`、画面下端から `56px` 上
 - `config.txt` でカスタム色を指定可能:
   - `KeyViewerPressedColor`: 通常ノーツキー入力時の背景色（既定 `#26BFD9D9` / シアン）

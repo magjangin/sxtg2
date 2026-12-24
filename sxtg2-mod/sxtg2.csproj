@@ -69,7 +69,9 @@
   <ItemGroup>
     <Compile Include="Features\CustomMarathonFeature.cs" />
     <Compile Include="Features\CustomNoteSkinFeature.cs" />
+    <Compile Include="Features\HudMotion.cs" />
     <Compile Include="Features\JudgmentBarFeature.cs" />
+    <Compile Include="Features\JudgmentLabel.cs" />
     <Compile Include="Features\KeyViewerFeature.cs" />
     <Compile Include="Features\MusicSelectFeature.cs" />
     <Compile Include="Helpers\BgaSyncMath.cs" />

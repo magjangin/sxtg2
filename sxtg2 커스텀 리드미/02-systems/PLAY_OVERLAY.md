@@ -57,6 +57,7 @@ RG_PS_Judgement.TryJudgeShortNote(judgeTime, note)
 - 바 전체 폭: REDSTAR 경계(= 판정이 잡히는 최대 오차)에 맞춰 자동 스케일
 - 텍스트: `+32.4 ms · BLUESTAR (FAST)` 형식 (소수점 1자리)
 - 틱과 텍스트는 1.5초에 걸쳐 서서히 사라집니다.
+- 방금 난 판정은 0.12초 동안 밝고 길게 보인 뒤 제 색으로 돌아옵니다(v1.7.0). 위치는 움직이지 않습니다.
 - 배치: `JudgmentBarVertical=1`이면 화면 좌측 세로 바(x=60), `0`이면 화면 정중앙 가로 바
 - 모양: `JudgmentBarShape`로 `0`(사각 바), `1`(알약/캡슐), `2`(삼각/다이아몬드) 중 선택할 수 있습니다.
   - 기존 `JudgmentBarCapsule=1` 설정과 100% 하위 호환됩니다.
@@ -129,6 +130,7 @@ v1.5.0에서 `FastSlowMeter_OnGetJudge_Patch.TargetMethods`에 `BindingFlags.Dec
 
 ### 표시 규칙 및 색상 커스터마이징
 
+- 누르면 바로 눌린 색이 되고, 떼면 바로 어두워진 뒤 남은 빛이 0.12초 동안 빠집니다(v1.7.0).
 - 박스 크기 44×44, 간격 6, 화면 하단에서 56px 위
 - `config.txt`에서 커스텀 색상 지정 가능:
   - `KeyViewerPressedColor`: 일반 노트 키 입력 시 배경색 (기본값 `#26BFD9D9` / 시안)

@@ -1,3 +1,4 @@
+using sxtg2.Features;
 using sxtg2.Helpers;
 using sxtg2.Loaders;
 
@@ -44,6 +45,9 @@ internal static class Program
             ("ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels", ParseBmsFromText_ReturnsNullForEmptyAndIgnoresUnknownChannels),
             ("ConfigValueParser_ToFileUri_PreservesPercentSequences", ConfigValueParser_ToFileUri_PreservesPercentSequences),
             ("ParseBmsFromText_DetectsThreeCharWavKeyWithColonSeparator", ParseBmsFromText_DetectsThreeCharWavKeyWithColonSeparator),
+            ("JudgmentLabel_ZeroIsNeitherFastNorSlow", JudgmentLabel_ZeroIsNeitherFastNorSlow),
+            ("HudMotion_PopStartsFullAndEndsAtZero", HudMotion_PopStartsFullAndEndsAtZero),
+            ("HudMotion_KeyPressIsInstantAndReleaseFades", HudMotion_KeyPressIsInstantAndReleaseFades),
         };
 
         var failed = new List<string>();
@@ -75,6 +79,49 @@ internal static class Program
         }
 
         return 0;
+    }
+
+    /// <summary>자동 재생처럼 오차가 0인 판정은 예전에 "+0.0 ms (FAST)"로 보였다.</summary>
+    private static void JudgmentLabel_ZeroIsNeitherFastNorSlow()
+    {
+        foreach (var (ms, expected) in new[]
+        {
+            (0f, "0.0 ms · BLUESTAR"), (-0f, "0.0 ms · BLUESTAR"), (0.04f, "0.0 ms · BLUESTAR"), (-0.04f, "0.0 ms · BLUESTAR"),
+            (3.21f, "+3.2 ms · BLUESTAR (FAST)"), (-12.5f, "-12.5 ms · BLUESTAR (SLOW)"),
+        })
+        {
+            string got = sxtg2.Features.JudgmentLabel.Format(ms, "BLUESTAR");
+            Assert.True(got == expected, $"{ms} → '{got}' (기대 '{expected}')");
+        }
+        var before = System.Globalization.CultureInfo.CurrentCulture;
+        try
+        {
+            System.Globalization.CultureInfo.CurrentCulture = new System.Globalization.CultureInfo("de-DE");
+            string got = sxtg2.Features.JudgmentLabel.Format(3.21f, "X");
+            Assert.True(got == "+3.2 ms · X (FAST)", $"독일어 Windows에서 '{got}'");
+        }
+        finally { System.Globalization.CultureInfo.CurrentCulture = before; }
+    }
+
+    private static void HudMotion_PopStartsFullAndEndsAtZero()
+    {
+        Assert.True(HudMotion.Pop(0f) == 1f, "판정 순간은 100%여야 합니다.");
+        Assert.True(HudMotion.Pop(HudMotion.PopSeconds) == 0f && HudMotion.Pop(9f) == 0f, "강조가 끝나지 않습니다.");
+        Assert.True(HudMotion.Pop(-1f) == 0f && HudMotion.Pop(float.NaN) == 0f, "이상한 시각에 강조가 켜집니다.");
+        Assert.True(HudMotion.Whiten(0.3f, 0f) == 0.3f && HudMotion.Whiten(0.3f, 1f) < 1f, "등급 색이 사라집니다.");
+    }
+
+    private static void HudMotion_KeyPressIsInstantAndReleaseFades()
+    {
+        var glow = new KeyGlow();
+        Assert.True(glow.Step(false, 1d) == 0, "누르지 않은 키가 켜져 있습니다.");
+        Assert.True(glow.Step(true, 1.01d) == HudMotion.KeySteps, "누른 순간 최대 밝기가 아닙니다.");
+        Assert.True(glow.Step(false, 2d) == HudMotion.ReleaseStep && HudMotion.ReleaseStep < HudMotion.KeySteps, "뗀 순간 바로 어두워지지 않습니다.");
+        int middle = glow.Step(false, 2d + HudMotion.ReleaseSeconds / 2);
+        Assert.True(middle > 0 && middle < HudMotion.ReleaseStep, $"빠지는 중간 단계 {middle}");
+        Assert.True(glow.Step(true, 2.07d) == HudMotion.KeySteps, "다시 누른 순간 최대 밝기가 아닙니다.");
+        glow.Step(false, 3d);
+        Assert.True(glow.Step(false, 3d + HudMotion.ReleaseSeconds) == 0, "빛이 다 빠지지 않습니다.");
     }
 
     private static void ParseBmsFromText_ParsesBasicNotesAndLengths()

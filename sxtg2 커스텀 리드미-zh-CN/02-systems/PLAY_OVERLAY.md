@@ -51,6 +51,7 @@ RG_PS_Judgement.TryJudgeShortNote(judgeTime, note)
 - 判定条总宽：按 REDSTAR 边界（= 可判定的最大误差）自动缩放
 - 文本：`+32.4 ms · BLUESTAR (FAST)` 格式（保留 1 位小数）
 - 刻度与文本在 1.5 秒内逐渐淡出。
+- 刚产生的判定会在 0.12 秒内更亮、更长，随后恢复为等级颜色（v1.7.0）。位置不会移动。
 - 布局：`JudgmentBarVertical=1` 时位于屏幕左侧竖条（`x=60`），`0` 时位于屏幕正中横条
 - 样式：可通过 `JudgmentBarShape` 在 `0`（矩形条）、`1`（胶囊）、`2`（三角/菱形）中选择。
   - 与旧版 `JudgmentBarCapsule=1` 配置保持 100% 向下兼容。
@@ -96,6 +97,7 @@ RG_PS_Judgement.TryJudgeShortNote(judgeTime, note)
 
 ### 显示规则与颜色自定义
 
+- 按下时立即点亮；松开时立即变暗，余光在 0.12 秒内消失（v1.7.0）。
 - 方框尺寸 `44×44`，间距 `6`，距屏幕底部 `56px`
 - 可在 `config.txt` 中自定义颜色：
   - `KeyViewerPressedColor`：普通音符键按下时的背景色（默认 `#26BFD9D9` / 青色）
