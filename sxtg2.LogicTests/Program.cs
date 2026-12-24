@@ -48,6 +48,9 @@ internal static class Program
             ("JudgmentLabel_ZeroIsNeitherFastNorSlow", JudgmentLabel_ZeroIsNeitherFastNorSlow),
             ("HudMotion_PopStartsFullAndEndsAtZero", HudMotion_PopStartsFullAndEndsAtZero),
             ("HudMotion_KeyPressIsInstantAndReleaseFades", HudMotion_KeyPressIsInstantAndReleaseFades),
+            ("ParseBmsFromText_IgnoresMalformedBpmAndStopKeys", ParseBmsFromText_IgnoresMalformedBpmAndStopKeys),
+            ("ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues", ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues),
+            ("ConfigValueParser_ToFileUri_EncodesPlusAndUnicode", ConfigValueParser_ToFileUri_EncodesPlusAndUnicode),
         };
 
         var failed = new List<string>();
@@ -677,6 +680,70 @@ internal static class Program
         Assert.NotNull(chart, "결과가 null입니다.");
         Assert.True(chart!.Notes.Count == 2, $"콜론 구분 3자리 WAV 차트 노트 수 2 기대, 실제 {chart.Notes.Count}");
         Assert.True(chart.Notes[0].OriginalNoteValue == "001", $"원본 값 001 기대, 실제 {chart.Notes[0].OriginalNoteValue}");
+    }
+
+    private static void ParseBmsFromText_IgnoresMalformedBpmAndStopKeys()
+    {
+        string bms = """
+#BPM 120
+#BPM:1 240
+#BPM-1 240
+#STOP:1 192
+#STOP-1 192
+#00108::1
+#00109::1
+#00211:01
+""";
+        var chart = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(chart, "결과가 null입니다.");
+        // 비-base36 키(:1, -1)는 무시되어 기본 BPM 120 기준으로 2마디 시작 = 4.0초여야 한다.
+        Assert.True(Math.Abs(chart!.Notes.Single().Time - 4.0f) < 0.0001f, $"잘못된 키가 적용됨: 실제 {chart.Notes.Single().Time}");
+
+        string validBms = """
+#BPM 120
+#BPM01 240
+#STOP01 192
+#00108:01
+#00109:01
+#00211:01
+""";
+        var validChart = BmsParser.ParseBmsFromText(validBms);
+        Assert.NotNull(validChart, "정상 키 차트 해석 실패");
+        // 0~1마디(4박) @120 = 2.0초, 1~2마디(4박) @240 = 1.0초, STOP01(192) @240 = 1.0초 → 4.0초
+        Assert.True(Math.Abs(validChart!.Notes.Single().Time - 4.0f) < 0.0001f, $"정상 확장 BPM/STOP 예상 4.0초, 실제 {validChart.Notes.Single().Time}");
+    }
+
+    private static void ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues()
+    {
+        string bms = """
+#BPM -120
+#BPM NaN
+#BPM Infinity
+#BPM 120
+#BPM01 -60
+#BPM02 NaN
+#BPM03 Infinity
+#STOP01 -192
+#STOP02 NaN
+#STOP03 Infinity
+#00002:-0.5
+#00002:NaN
+#00002:Infinity
+#00108:010203
+#00109:010203
+#00211:01
+""";
+        var chart = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(chart, "결과가 null입니다.");
+        Assert.True(chart!.BaseBpm == 120f, $"기본 BPM 120 기대, 실제 {chart.BaseBpm}");
+        Assert.True(Math.Abs(chart.Notes.Single().Time - 4.0f) < 0.0001f, $"음수/비유한 타이밍 값이 무시되어야 함: 실제 {chart.Notes.Single().Time}");
+    }
+
+    private static void ConfigValueParser_ToFileUri_EncodesPlusAndUnicode()
+    {
+        string uri = ConfigValueParser.ToFileUri(@"H:\hwa\a+b\곡명.ogg");
+        Assert.True(uri.StartsWith("file:///H:/hwa/a%2Bb/", StringComparison.Ordinal), $"+ 기호 인코딩 실패: {uri}");
+        Assert.True(uri.EndsWith("%EA%B3%A1%EB%AA%85.ogg", StringComparison.Ordinal), $"유니코드 UTF-8 인코딩 실패: {uri}");
     }
 
     private static void TryDelete(string path)

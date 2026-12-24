@@ -204,7 +204,7 @@ namespace sxtg2.Hooks.Audio
                             if (videoPlayer.canSetPlaybackSpeed && Mathf.Abs(videoPlayer.playbackSpeed - 1.0f) > 0.001f)
                             {
                                 videoPlayer.playbackSpeed = 1.0f;
-                                ModLog.Verbose($"[BGABGMSyncHook] 동기화 안정: 속도 1.0 복귀");
+                                ModLog.Verbose("[BGABGMSyncHook] 동기화 안정: 속도 1.0 복귀");
                             }
                         }
                     }
@@ -384,7 +384,15 @@ namespace sxtg2.Hooks.Audio
             int version = ++_requestVersion;
             _isLoading = true;
             _currentAudioSource = target;
-            GetRunner().StartCoroutine(LoadAudio(target, filePath, version));
+            try
+            {
+                GetRunner().StartCoroutine(LoadAudio(target, filePath, version));
+            }
+            catch (Exception ex)
+            {
+                FinishLoading(version);
+                MelonLogger.Warning($"[BGMPlayerHook] BGM 로더 코루틴 시작 실패: {ex.Message}");
+            }
         }
 
         private static IEnumerator LoadAudio(AudioSource target, string filePath, int version)

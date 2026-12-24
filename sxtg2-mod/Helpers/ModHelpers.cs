@@ -24,6 +24,11 @@ namespace sxtg2.Helpers
                     MelonLogger.Warning($"[SafeReflect] 필드를 찾지 못했습니다: {typeof(TInstance).FullName}.{fieldName}");
                     return null;
                 }
+                if (field.IsLiteral)
+                {
+                    MelonLogger.Warning($"[SafeReflect] 상수(literal) 필드는 FieldRef로 접근할 수 없습니다: {typeof(TInstance).FullName}.{fieldName}");
+                    return null;
+                }
                 if (typeof(TField).IsValueType ? field.FieldType != typeof(TField) : !typeof(TField).IsAssignableFrom(field.FieldType))
                 {
                     MelonLogger.Warning($"[SafeReflect] 필드 형식이 맞지 않습니다: {typeof(TInstance).FullName}.{fieldName} (기대 {typeof(TField).Name}, 실제 {field.FieldType.Name})");

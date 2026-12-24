@@ -2,12 +2,12 @@
 
 # sxtg2 핵심 훅 시그니처 및 주입 파이프라인
 
-> 기준 버전: `v1.7.0` (2026-12-24, Sixtar Gate STARTRAIL 레거시 Mono, Unity `2020.3.9f1`).
+> 기준 버전: `v1.7.1` (2026-12-24, Sixtar Gate STARTRAIL 레거시 Mono, Unity `2020.3.9f1`).
 
 ## 1. MelonLoader 특성
 
 - `[assembly: MelonGame("Lyrebird Studio", "Sixtar Gate STARTRAIL")]`
-- `[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.6.9", "화영왕")]`
+- `[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.7.1", "화영왕")]`
 - `[assembly: HarmonyDontPatchAll]` (`SafePatcher.PatchAll`이 `[HarmonyPatch]` 클래스를 하나씩 적용, 실패한 클래스만 빠짐)
 
 ## 2. 시작 순서 (`Main.OnInitializeMelon`)
@@ -47,12 +47,12 @@
 3. `CheckBGMStart` Prefix가 BGM 로드가 끝날 때까지 시작을 보류, `OnUpdate`의 `BGABGMSyncHook`가 BGA를 BGM 시간에 맞춤(`isPrepared` 확인, 루프 영상은 길이로 나눈 나머지, 루프가 아닌 영상이 BGM보다 짧으면 끝난 뒤 그대로 둠 — `Helpers\BgaSyncMath.cs`)
 4. 결과 화면: `ResultSaveBlockHook`가 서버 전송·하이스코어 저장 차단, 마라톤이면 다음 곡으로
 
-## 5. 모드 소스 파일 (`sxtg2-mod/`, C# 26개)
+## 5. 모드 소스 파일 (`sxtg2-mod/`, C# 28개)
 
 - **진입점·패치 관리:** `Main\Main.cs`, `Main\SafePatcher.cs`
 - **훅:** `Hooks\GameplayHooks.cs`, `Hooks\AudioHooks.cs`, `Hooks\JudgeAndScoreHooks.cs`, `Hooks\NoteVisualHooks.cs`, `Hooks\LaneCoverHook.cs`, `Hooks\LaneCoverHook.Debug.cs`
-- **기능 모듈:** `Features\MusicSelectFeature.cs`, `Features\JudgmentBarFeature.cs`, `Features\CustomMarathonFeature.cs`, `Features\CustomNoteSkinFeature.cs`, `Features\KeyViewerFeature.cs`
+- **기능 모듈:** `Features\MusicSelectFeature.cs`, `Features\JudgmentBarFeature.cs`, `Features\JudgmentLabel.cs`, `Features\HudMotion.cs`, `Features\CustomMarathonFeature.cs`, `Features\CustomNoteSkinFeature.cs`, `Features\KeyViewerFeature.cs`
 - **헬퍼:** `Helpers\ModHelpers.cs`, `Helpers\BgaSyncMath.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\LaneCoverBand.cs`, `Helpers\SaveCustomKeyConfig.cs`, `Helpers\SaveCustomKeyConfig.IO.cs`, `Helpers\SaveCustomKeyConfig.Parsing.cs`
 - **로더:** `Loaders\BmsParser.cs`, `Loaders\TrackInfoParser.cs`, `Loaders\CustomNoteLoaders.cs`
 - **프로세서·모델·메타:** `Processors\CustomChartInjector.cs`, `Models\CustomTrackData.cs`, `Properties\AssemblyInfo.cs`
-- 로직 테스트(`sxtg2.LogicTests`)는 `BmsParser.cs`, `LaneCoverBand.cs`, `ConfigValueParser.cs`, `BgaSyncMath.cs`를 그대로 링크해 검사한다.
+- 로직 테스트(`sxtg2.LogicTests`)는 `BmsParser.cs`, `LaneCoverBand.cs`, `HudMotion.cs`, `JudgmentLabel.cs`, `ConfigValueParser.cs`, `BgaSyncMath.cs`를 그대로 링크해 검사한다.

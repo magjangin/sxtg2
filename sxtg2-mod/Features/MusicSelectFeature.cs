@@ -176,6 +176,19 @@ namespace sxtg2.Features
     {
         private static int _previewRequestVersion;
         private static AudioClip _loadedPreviewClip;
+        // StopCoroutine은 코루틴 안 using/finally를 실행하지 않으므로, 빠른 곡 이동 시
+        // 진행 중인 UnityWebRequest를 직접 Dispose해 네이티브 누수를 막는다.
+        private static UnityWebRequest _activePreviewRequest;
+
+        private static void CancelActivePreviewRequest()
+        {
+            var req = _activePreviewRequest;
+            _activePreviewRequest = null;
+            if (req == null)
+                return;
+
+            try { req.Dispose(); } catch { }
+        }
 
         private static void ReleaseLoadedPreviewClip(AudioSource previewSource = null)
         {
@@ -200,6 +213,7 @@ namespace sxtg2.Features
             // 곡 선택 화면으로 돌아왔으면 직전 커스텀 플레이는 끝났다. 다음 공식 곡 결과는 정상 저장돼야 한다.
             CustomPlayState.IsCustomTrackPlay = false;
             _previewRequestVersion++;
+            CancelActivePreviewRequest();
             ReleaseLoadedPreviewClip();
 
             try
@@ -225,6 +239,7 @@ namespace sxtg2.Features
             ref Coroutine ___previewStopperCoroutine)
         {
             int requestVersion = ++_previewRequestVersion;
+            CancelActivePreviewRequest();
             if (!(t is CustomTrackData customTrack))
             {
                 ReleaseLoadedPreviewClip(___previewSource);
@@ -312,27 +327,34 @@ namespace sxtg2.Features
             }
 
             AudioClip clip;
-            using (var request = created)
+            _activePreviewRequest = created;
+            try
             {
-                yield return request.SendWebRequest();
+                yield return created.SendWebRequest();
 
                 if (requestVersion != _previewRequestVersion)
                     yield break;
 
-                if (request.result != UnityWebRequest.Result.Success)
+                if (created.result != UnityWebRequest.Result.Success)
                 {
                     MelonLogger.Warning(
-                        $"[ManagerMusicSelectHook] 프리뷰 로드 실패: {request.error}");
+                        $"[ManagerMusicSelectHook] 프리뷰 로드 실패: {created.error}");
                     RestoreMenuBgm(bgmSource);
                     yield break;
                 }
 
-                clip = DownloadHandlerAudioClip.GetContent(request);
+                clip = DownloadHandlerAudioClip.GetContent(created);
                 if (clip == null)
                 {
                     RestoreMenuBgm(bgmSource);
                     yield break;
                 }
+            }
+            finally
+            {
+                if (ReferenceEquals(_activePreviewRequest, created))
+                    _activePreviewRequest = null;
+                try { created.Dispose(); } catch { }
             }
 
             if (previewSource == null)

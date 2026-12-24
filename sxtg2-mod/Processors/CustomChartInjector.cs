@@ -9,6 +9,9 @@ namespace sxtg2.Processors
     public static class CustomChartInjector
     {
         private const float DefaultBpm = 150f;
+        private const float MinBpm = 1f;
+        // 비정상 STOP·극단 길이 롱노트가 HoldNote.FinishHoldNote에서 수억 개 틱 배열을 할당(OOM)하지 않게 막는 상한.
+        private const int MaxHoldTicks = 100000;
         private static BmsParser.ParseResult _parsedChart;
 
         public static void SetParsedChart(BmsParser.ParseResult chart)
@@ -36,7 +39,11 @@ namespace sxtg2.Processors
 
                 int totalNotes = 0;
                 int totalNoteWithTicks = 0;
-                float bpm = _parsedChart.BaseBpm > 0f ? _parsedChart.BaseBpm : DefaultBpm;
+                float bpm = _parsedChart.BaseBpm >= MinBpm &&
+                            !float.IsNaN(_parsedChart.BaseBpm) &&
+                            !float.IsInfinity(_parsedChart.BaseBpm)
+                    ? _parsedChart.BaseBpm
+                    : DefaultBpm;
 
                 foreach (var parsedNote in _parsedChart.Notes)
                 {
@@ -113,8 +120,10 @@ namespace sxtg2.Processors
                     };
 
                 case BmsParser.NoteType.Long:
-                    if (parsedNote.Length <= 0f)
+                    if (parsedNote.Length <= 0f || !IsSafeHoldDuration(parsedNote.Length, bpm))
                     {
+                        if (parsedNote.Length > 0f)
+                            MelonLogger.Warning($"[CustomChartInjector] 비정상 롱노트 길이({parsedNote.Length}, BPM {bpm})를 감지해 일반 노트로 변환합니다 (OOM 방지).");
                         return new ShortNote(parsedNote.Time, parsedNote.Lane)
                         {
                             nColor = ResolveColor(parsedNote)
@@ -130,8 +139,12 @@ namespace sxtg2.Processors
                     return holdNote;
 
                 case BmsParser.NoteType.Open:
-                    if (parsedNote.Length <= 0f)
+                    if (parsedNote.Length <= 0f || !IsSafeHoldDuration(parsedNote.Length, bpm))
+                    {
+                        if (parsedNote.Length > 0f)
+                            MelonLogger.Warning($"[CustomChartInjector] 비정상 Open 노트 길이({parsedNote.Length}, BPM {bpm})를 건너뜁니다 (OOM 방지).");
                         return null;
+                    }
 
                     var openNote = new HoldNote(parsedNote.Time, parsedNote.Lane)
                     {
@@ -144,6 +157,18 @@ namespace sxtg2.Processors
                 default:
                     return null;
             }
+        }
+
+        private static bool IsSafeHoldDuration(float dur, float bpm)
+        {
+            if (float.IsNaN(dur) || float.IsInfinity(dur) || dur <= 0f)
+                return false;
+            if (float.IsNaN(bpm) || float.IsInfinity(bpm) || bpm < MinBpm)
+                return false;
+
+            double step = 60.0 / bpm / 4.0;
+            double estimatedTicks = (dur - 3.0 * step) / step;
+            return !double.IsNaN(estimatedTicks) && !double.IsInfinity(estimatedTicks) && estimatedTicks <= MaxHoldTicks;
         }
 
         private static NoteColor ResolveColor(BmsParser.ParsedNote note)

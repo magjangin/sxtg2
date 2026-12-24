@@ -80,7 +80,14 @@ namespace sxtg2.Features
         [HarmonyPrefix]
         private static void OnInitializePrefix()
         {
-            EnsureItem();
+            try
+            {
+                EnsureItem();
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[CustomNoteSkin] 인벤토리 커스텀 항목 준비 실패: {ex.Message}");
+            }
             _setterInitializing = true;
         }
 

@@ -3,6 +3,20 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.7.1] - 2026-12-24
+
+### 수정 / 개선 (10회차 풀코스 감사 — 리소스 누수·OOM·파서 키 검증·내성·문서)
+- **프리뷰 `UnityWebRequest` 네이티브 누수 수정 (`MusicSelectFeature.ManagerMusicSelectHook`)**: Unity Mono의 `StopCoroutine`은 코루틴 내부 `using`/`finally`를 실행하지 않으므로, 곡 목록을 빠르게 이동할 때 진행 중인 프리뷰 요청이 `Dispose`되지 않던 문제를 막기 위해 `_activePreviewRequest` 추적 및 `CancelActivePreviewRequest()`를 추가했습니다(`AwakePostfix`/`PlayPreviewPrefix`/`finally`에서 해제).
+- **비정상 롱노트 OOM 방지 (`CustomChartInjector`)**: 극단 `#STOP`·길이·`BPM`으로 인해 `HoldNote.FinishHoldNote`가 과도한 틱 배열을 할당하지 않도록 `MaxHoldTicks = 100000` 및 유한 실수 가드를 추가했습니다(초과 시 `Long`은 일반 노트 변환, `Open`은 건너뜀).
+- **BMS 확장 키 검증 및 할당 정리 (`BmsParser.BmsTimeline`)**: `#BPMxx`/`#STOPxx` 정의 키가 base-36(`[0-9A-Za-z]`)인지 검사해 `#BPM:1 240`, `#STOP-1 192` 같은 오입력을 무시하도록 보강하고, `DefinitionTokenWidth`의 LINQ `.All()`을 무할당 루프로 교체했습니다.
+- **업데이트 내성·예외 격리·로깅**:
+  - `ModHelpers.SafeReflect.FieldRef`: `field.IsLiteral`(const) 필드를 `FieldRefAccess` 호출 전에 명시적으로 걸러 경고합니다.
+  - `NoteVisualHooks.NoteSpeedChaosHook`: `notePreGenerateTime` `FieldInfo`를 캐시하고 `!IsLiteral && !IsInitOnly` 검사를 추가했습니다.
+  - `AudioHooks.BGMPlayerHook`: `GetRunner().StartCoroutine(...)` 실패 시 `_isLoading`이 고착되지 않도록 `FinishLoading(version)` 복구를 추가하고, 불필요한 `$` 문자열 보간 1곳을 정리했습니다.
+  - `CustomNoteSkinFeature.OnInitializePrefix`: `EnsureItem()` 호출을 예외 격리했습니다.
+- **테스트 보강 (`sxtg2.LogicTests`)**: `ParseBmsFromText_IgnoresMalformedBpmAndStopKeys`, `ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues`, `ConfigValueParser_ToFileUri_EncodesPlusAndUnicode` 3건을 추가했습니다(총 41개).
+- **문서 동기화**: `AGENTS.md`, `README.md`, `docs/environment-and-architecture.md`, `docs/hooks-and-pipeline.md`의 버전(`v1.7.1`)·파일 수(C# 28개)·테스트 수(41개)·`MelonInfo` 표기를 최신화했습니다.
+
 ## [1.7.0] - 2026-12-24
 
 ### 추가 (판정바·키뷰어 반응)

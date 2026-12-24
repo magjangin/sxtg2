@@ -490,6 +490,7 @@ namespace sxtg2.Loaders
                         string[] split = line.Substring(4).Split(WhitespaceSeparators, 2, StringSplitOptions.RemoveEmptyEntries);
                         if (split.Length == 2 &&
                             (split[0].Length == 2 || split[0].Length == 3) &&
+                            IsAllBase36(split[0]) &&
                             double.TryParse(split[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double defined) &&
                             !double.IsNaN(defined) &&
                             !double.IsInfinity(defined) &&
@@ -504,6 +505,7 @@ namespace sxtg2.Loaders
                         string[] split = line.Substring(5).Split(WhitespaceSeparators, 2, StringSplitOptions.RemoveEmptyEntries);
                         if (split.Length == 2 &&
                             (split[0].Length == 2 || split[0].Length == 3) &&
+                            IsAllBase36(split[0]) &&
                             double.TryParse(split[1].Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out double stopVal) &&
                             !double.IsNaN(stopVal) &&
                             !double.IsInfinity(stopVal) &&
@@ -722,11 +724,35 @@ namespace sxtg2.Loaders
             /// 채널 08/09 데이터를 몇 글자씩 자를지 정한다. 3글자 정의만 있으면 3글자,
             /// 2글자와 섞였고 길이가 6의 배수라 애매하면 0이 아닌 토큰이 더 많이 정의와 맞는 쪽을 고른다.
             /// </summary>
+            private static bool IsAllBase36(string value)
+            {
+                if (string.IsNullOrEmpty(value))
+                    return false;
+                for (int i = 0; i < value.Length; i++)
+                {
+                    char c = value[i];
+                    bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+                    if (!ok)
+                        return false;
+                }
+                return true;
+            }
+
+            private static bool AreAllKeysLength3(Dictionary<string, double> definitions)
+            {
+                foreach (string key in definitions.Keys)
+                {
+                    if (key.Length != 3)
+                        return false;
+                }
+                return true;
+            }
+
             private static int DefinitionTokenWidth(string data, Dictionary<string, double> definitions, bool has3CharKey)
             {
                 if (!has3CharKey || data.Length % 3 != 0)
                     return 2;
-                if (data.Length % 2 != 0 || definitions.Keys.All(key => key.Length == 3))
+                if (data.Length % 2 != 0 || AreAllKeysLength3(definitions))
                     return 3;
 
                 return CountDefinedTokens(data, 3, definitions) > CountDefinedTokens(data, 2, definitions) ? 3 : 2;
