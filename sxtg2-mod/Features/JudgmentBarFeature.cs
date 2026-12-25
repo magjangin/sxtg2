@@ -26,6 +26,7 @@ namespace sxtg2.Features
         private static int _lastHitJudge = -1;
         private static string _lastHitText = string.Empty;
         private static OffsetTrend _trend;
+        private static SteadyGlow _glow;
 
         // EJudges 순서: BLUESTAR / WHITESTAR / YELLOWSTAR / REDSTAR
         private static readonly string[] JudgeNames = { "BLUESTAR", "WHITESTAR", "YELLOWSTAR", "REDSTAR" };
@@ -42,6 +43,7 @@ namespace sxtg2.Features
         {
             HitHistory.Clear();
             _trend = default;
+            _glow = default;
             _lastHitOffsetMs = 0f;
             _lastHitTime = -999f;
             _lastHitColor = Color.white;
@@ -124,7 +126,9 @@ namespace sxtg2.Features
                 _lastHitJudge = judgeIndex;
                 _lastHitText = JudgmentLabel.Format(offsetMs, (judgeIndex >= 0 && judgeIndex < JudgeNames.Length) ? JudgeNames[judgeIndex] : "?");
 
-                _trend.Add(offsetMs, HudMotion.Now());
+                double hitAt = HudMotion.Now();
+                _trend.Add(offsetMs, hitAt);
+                _glow.Add(judgeIndex == 0, hitAt);
 
                 if (HitHistory.Count >= 512)
                     HitHistory.RemoveRange(0, HitHistory.Count - 511);
@@ -202,6 +206,13 @@ namespace sxtg2.Features
                 DrawRangeBox(centerX, centerY, barW, barH, isVertical, RangeMs[2] * 2f * scale, new Color(0.65f, 0.55f, 0.12f, 0.18f), rangeShape); // YELLOWSTAR
                 DrawRangeBox(centerX, centerY, barW, barH, isVertical, RangeMs[1] * 2f * scale, new Color(0.75f, 0.75f, 0.75f, 0.20f), rangeShape); // WHITESTAR
                 DrawRangeBox(centerX, centerY, barW, barH, isVertical, RangeMs[0] * 2f * scale, new Color(0.20f, 0.50f, 0.85f, 0.32f), rangeShape); // BLUESTAR
+
+                // 정확한 판정이 이어지면 기준선 뒤가 은은하게 밝아진다
+                float glowAlpha = _glow.Step(HudMotion.Now());
+                if (glowAlpha > 0f)
+                    DrawColorRect(isVertical
+                        ? new Rect(centerX - barW / 2f, centerY - SteadyGlow.Width / 2f, barW, SteadyGlow.Width)
+                        : new Rect(centerX - SteadyGlow.Width / 2f, centerY - barH / 2f, SteadyGlow.Width, barH), Highlight(JudgeColor(0), glowAlpha, 0.5f));
 
                 // 4. Center Line (0ms)
                 if (isVertical)

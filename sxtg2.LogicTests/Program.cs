@@ -49,6 +49,7 @@ internal static class Program
             ("HudMotion_PopStartsFullAndEndsAtZero", HudMotion_PopStartsFullAndEndsAtZero),
             ("HudMotion_KeyPressIsInstantAndReleaseFades", HudMotion_KeyPressIsInstantAndReleaseFades),
             ("OffsetTrend_FollowsTheMeanThenFades", OffsetTrend_FollowsTheMeanThenFades),
+            ("SteadyGlow_BrightensOnlyWhileExact", SteadyGlow_BrightensOnlyWhileExact),
             ("ParseBmsFromText_IgnoresMalformedBpmAndStopKeys", ParseBmsFromText_IgnoresMalformedBpmAndStopKeys),
             ("ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues", ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues),
             ("ConfigValueParser_ToFileUri_EncodesPlusAndUnicode", ConfigValueParser_ToFileUri_EncodesPlusAndUnicode),
@@ -147,6 +148,28 @@ internal static class Program
         }
         Assert.True(at < -29f, $"평균까지 가지 못함 {at}");
         Assert.True(trend.Step(10d + OffsetTrend.HoldSeconds + OffsetTrend.FadeSeconds, out _) == 0f, "판정이 끊겨도 사라지지 않습니다.");
+    }
+
+    private static void SteadyGlow_BrightensOnlyWhileExact()
+    {
+        var glow = new SteadyGlow();
+        double now = 10d;
+        float last = 0f;
+        for (int i = 0; i < 40; i++)
+        {
+            now += 0.1d;
+            glow.Add(true, now);
+            float alpha = glow.Step(now);
+            Assert.True(i >= 5 || alpha == 0f, "몇 개 맞은 것만으로 켜졌습니다.");
+            Assert.True(alpha >= last && alpha - last < 0.05f && alpha <= SteadyGlow.MaxAlpha, $"번쩍이거나 되돌아감 {last} → {alpha}");
+            last = alpha;
+        }
+        Assert.True(last > SteadyGlow.MaxAlpha * 0.95f, $"다 밝아지지 않음 {last}");
+        glow.Add(false, now);
+        Assert.True(glow.Step(now + 0.3d) < last * 0.4f, "빗나가도 줄지 않습니다.");
+        Assert.True(glow.Step(now + OffsetTrend.HoldSeconds + OffsetTrend.FadeSeconds) == 0f, "판정이 끊겨도 사라지지 않습니다.");
+        glow.Add(true, now + 60d);
+        Assert.True(glow.Step(now + 60d) == 0f, "쉬었다 치자마자 갑자기 켜졌습니다.");
     }
 
     private static void ParseBmsFromText_ParsesBasicNotesAndLengths()
