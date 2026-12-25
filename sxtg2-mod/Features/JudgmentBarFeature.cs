@@ -25,6 +25,7 @@ namespace sxtg2.Features
         private static Color _lastHitColor = Color.white;
         private static int _lastHitJudge = -1;
         private static string _lastHitText = string.Empty;
+        private static OffsetTrend _trend;
 
         // EJudges 순서: BLUESTAR / WHITESTAR / YELLOWSTAR / REDSTAR
         private static readonly string[] JudgeNames = { "BLUESTAR", "WHITESTAR", "YELLOWSTAR", "REDSTAR" };
@@ -40,6 +41,7 @@ namespace sxtg2.Features
         public static void Reset()
         {
             HitHistory.Clear();
+            _trend = default;
             _lastHitOffsetMs = 0f;
             _lastHitTime = -999f;
             _lastHitColor = Color.white;
@@ -121,6 +123,8 @@ namespace sxtg2.Features
                 _lastHitColor = tickColor;
                 _lastHitJudge = judgeIndex;
                 _lastHitText = JudgmentLabel.Format(offsetMs, (judgeIndex >= 0 && judgeIndex < JudgeNames.Length) ? JudgeNames[judgeIndex] : "?");
+
+                _trend.Add(offsetMs, HudMotion.Now());
 
                 if (HitHistory.Count >= 512)
                     HitHistory.RemoveRange(0, HitHistory.Count - 511);
@@ -230,7 +234,20 @@ namespace sxtg2.Features
                     }
                 }
 
-                // 6. 실시간 ms 오차 텍스트 출력
+                // 6. 최근 판정 평균: 라벨 반대쪽 가장자리에서 부드럽게 따라간다
+                float trendAlpha = _trend.Step(HudMotion.Now(), out float trendMs);
+                if (trendAlpha > 0f)
+                {
+                    float along = Mathf.Clamp(trendMs, -maxMsRange, maxMsRange) * scale;
+                    float outer = OffsetTrend.MarkGap + OffsetTrend.MarkLength;
+                    Rect mark = isVertical
+                        ? new Rect(isRight ? centerX + barW / 2f + OffsetTrend.MarkGap : centerX - barW / 2f - outer, centerY - along - OffsetTrend.MarkWidth / 2f, OffsetTrend.MarkLength, OffsetTrend.MarkWidth)
+                        : new Rect(centerX + along - OffsetTrend.MarkWidth / 2f, centerY + barH / 2f + OffsetTrend.MarkGap, OffsetTrend.MarkWidth, OffsetTrend.MarkLength);
+                    DrawColorRect(new Rect(mark.x - OffsetTrend.MarkEdge, mark.y - OffsetTrend.MarkEdge, mark.width + 2f * OffsetTrend.MarkEdge, mark.height + 2f * OffsetTrend.MarkEdge), new Color(0f, 0f, 0f, trendAlpha * 0.6f));
+                    DrawColorRect(mark, new Color(1f, 1f, 1f, trendAlpha * 0.9f));
+                }
+
+                // 7. 실시간 ms 오차 텍스트 출력
                 float textElapsed = now - _lastHitTime;
                 if (textElapsed < duration && !string.IsNullOrEmpty(_lastHitText))
                 {

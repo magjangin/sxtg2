@@ -720,10 +720,6 @@ namespace sxtg2.Loaders
                     stopPrefixSeconds);
             }
 
-            /// <summary>
-            /// 채널 08/09 데이터를 몇 글자씩 자를지 정한다. 3글자 정의만 있으면 3글자,
-            /// 2글자와 섞였고 길이가 6의 배수라 애매하면 0이 아닌 토큰이 더 많이 정의와 맞는 쪽을 고른다.
-            /// </summary>
             private static bool IsAllBase36(string value)
             {
                 if (string.IsNullOrEmpty(value))
@@ -748,6 +744,10 @@ namespace sxtg2.Loaders
                 return true;
             }
 
+            /// <summary>
+            /// 채널 08/09 데이터를 몇 글자씩 자를지 정한다. 3글자 정의만 있으면 3글자,
+            /// 2글자와 섞였고 길이가 6의 배수라 애매하면 0이 아닌 토큰이 더 많이 정의와 맞는 쪽을 고른다.
+            /// </summary>
             private static int DefinitionTokenWidth(string data, Dictionary<string, double> definitions, bool has3CharKey)
             {
                 if (!has3CharKey || data.Length % 3 != 0)

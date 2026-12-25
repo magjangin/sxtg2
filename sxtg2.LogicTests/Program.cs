@@ -48,6 +48,7 @@ internal static class Program
             ("JudgmentLabel_ZeroIsNeitherFastNorSlow", JudgmentLabel_ZeroIsNeitherFastNorSlow),
             ("HudMotion_PopStartsFullAndEndsAtZero", HudMotion_PopStartsFullAndEndsAtZero),
             ("HudMotion_KeyPressIsInstantAndReleaseFades", HudMotion_KeyPressIsInstantAndReleaseFades),
+            ("OffsetTrend_FollowsTheMeanThenFades", OffsetTrend_FollowsTheMeanThenFades),
             ("ParseBmsFromText_IgnoresMalformedBpmAndStopKeys", ParseBmsFromText_IgnoresMalformedBpmAndStopKeys),
             ("ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues", ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues),
             ("ConfigValueParser_ToFileUri_EncodesPlusAndUnicode", ConfigValueParser_ToFileUri_EncodesPlusAndUnicode),
@@ -125,6 +126,27 @@ internal static class Program
         Assert.True(glow.Step(true, 2.07d) == HudMotion.KeySteps, "다시 누른 순간 최대 밝기가 아닙니다.");
         glow.Step(false, 3d);
         Assert.True(glow.Step(false, 3d + HudMotion.ReleaseSeconds) == 0, "빛이 다 빠지지 않습니다.");
+    }
+
+    private static void OffsetTrend_FollowsTheMeanThenFades()
+    {
+        var trend = new OffsetTrend();
+        for (int i = 0; i < OffsetTrend.MinHits; i++)
+        {
+            Assert.True(trend.Step(10d, out _) == 0f, "판정이 모자란데 평균 표시가 보입니다.");
+            trend.Add(20f, 10d);
+        }
+        Assert.True(trend.Step(10d, out float at) == 1f && Math.Abs(at - 20f) < 0.001f, $"처음 자리 {at}");
+        trend.Add(float.NaN, 10d);
+        for (int i = 0; i < 200; i++) trend.Add(-30f, 10d);
+        float last = at;
+        for (int i = 1; i <= 120; i++)
+        {
+            Assert.True(trend.Step(10d + i / 120d, out at) == 1f && at <= last && at >= -30.001f, $"지나치거나 되돌아감 {last} → {at}");
+            last = at;
+        }
+        Assert.True(at < -29f, $"평균까지 가지 못함 {at}");
+        Assert.True(trend.Step(10d + OffsetTrend.HoldSeconds + OffsetTrend.FadeSeconds, out _) == 0f, "판정이 끊겨도 사라지지 않습니다.");
     }
 
     private static void ParseBmsFromText_ParsesBasicNotesAndLengths()

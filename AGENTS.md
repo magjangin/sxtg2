@@ -1,8 +1,8 @@
 # sxtg2 (AGENTS.md)
 
-Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.3.0 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.7.1`, 2026-12-24).
+Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.3.0 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.8.0`, 2026-12-25).
 2026-11-06 IL2CPP 전환 이후 현행 후속 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**이며, 이 저장소의 대상 게임 경로는 스팀 라이브러리 밖 수동 사본 `H:\Sixtar Gate STARTRAIL custom mode`(원본 버전 미확인, `Mods\sxtg2.dll`)다.
-타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 28개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 41개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
+타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 28개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 42개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
 
 ## 상시 불변식 (Invariants)
 
@@ -21,6 +21,9 @@ Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoa
 # 로직 테스트 & 아웃라인 도구
 dotnet run --project "sxtg2.LogicTests\sxtg2.LogicTests.csproj" --configuration Release
 dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
+
+# 게임을 켜서 시험 곡을 직접 치고 노트 시각 대조(약 2분, 소리·저장·서버 전송 없음, 끝나면 설정과 시험 곡을 되돌림)
+python "tools\playtest\run.py" --dll "sxtg2-mod\bin\Release\sxtg2.dll"
 ```
 
 - **배치 스크립트:** `build-release.bat`, `build.bat` (내부에서 `H:\Sixtar Gate STARTRAIL custom mode\Mods\` 배포 처리), `run-logic-tests.bat`
