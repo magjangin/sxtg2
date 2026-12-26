@@ -23,7 +23,7 @@ dotnet run --project "sxtg2.LogicTests\sxtg2.LogicTests.csproj" --configuration 
 dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
 
 # 게임을 켜서 시험 곡을 직접 치고 노트 시각 대조(약 2분, 소리·저장·서버 전송 없음, 끝나면 설정과 시험 곡을 되돌림)
-# v1.10.2: 2026-12-26 PASS(183노트, 최대 오차 0.003ms). 자켓 65개 이상(캐시 정리)은 게임에서 미확인
+# v1.10.3 게시본: 2026-12-26 PASS(183노트, 최대 오차 0.003ms). 자켓 65개 이상(캐시 정리)은 게임에서 미확인
 python "tools\playtest\run.py" --dll "sxtg2-mod\bin\Release\sxtg2.dll"
 ```
 
