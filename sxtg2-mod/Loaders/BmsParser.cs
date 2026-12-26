@@ -244,10 +244,12 @@ namespace sxtg2.Loaders
                     ? line.Substring(1, keyEnd - 1)
                     : line.Substring(1);
                 // #WAVCMD/#WAVVOL/#WAVPAN은 키음 정의가 아닌 명령이다. 3자리 이름으로 세면 2자리 차트의 노트 대부분이 사라진다.
+                // 또한 base-36이 아닌 비정상 키(#WAV-01 등)도 3자리로 오인하지 않는다.
                 if (key.Length == 6 &&
                     !key.Equals("WAVCMD", StringComparison.OrdinalIgnoreCase) &&
                     !key.Equals("WAVVOL", StringComparison.OrdinalIgnoreCase) &&
-                    !key.Equals("WAVPAN", StringComparison.OrdinalIgnoreCase))
+                    !key.Equals("WAVPAN", StringComparison.OrdinalIgnoreCase) &&
+                    BmsTimeline.IsAllBase36(key.Substring(3)))
                     return ExtendedNoteValueWidth;
             }
 
@@ -565,7 +567,7 @@ namespace sxtg2.Loaders
                             double bpm;
                             if (channel == "03")
                             {
-                                if (!int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexBpm) || hexBpm <= 0)
+                                if (!IsHexPair(value) || !int.TryParse(value, NumberStyles.HexNumber, CultureInfo.InvariantCulture, out int hexBpm) || hexBpm <= 0)
                                     continue;
                                 bpm = Math.Max(MinBpm, (double)hexBpm);
                             }
@@ -720,7 +722,7 @@ namespace sxtg2.Loaders
                     stopPrefixSeconds);
             }
 
-            private static bool IsAllBase36(string value)
+            internal static bool IsAllBase36(string value)
             {
                 if (string.IsNullOrEmpty(value))
                     return false;
@@ -728,6 +730,20 @@ namespace sxtg2.Loaders
                 {
                     char c = value[i];
                     bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') || (c >= 'a' && c <= 'z');
+                    if (!ok)
+                        return false;
+                }
+                return true;
+            }
+
+            private static bool IsHexPair(string value)
+            {
+                if (value == null || value.Length != 2)
+                    return false;
+                for (int i = 0; i < 2; i++)
+                {
+                    char c = value[i];
+                    bool ok = (c >= '0' && c <= '9') || (c >= 'A' && c <= 'F') || (c >= 'a' && c <= 'f');
                     if (!ok)
                         return false;
                 }

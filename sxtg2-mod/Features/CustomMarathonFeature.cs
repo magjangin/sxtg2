@@ -380,8 +380,10 @@ namespace sxtg2.Features
         // 곡 목록으로 돌아왔다는 건 마라톤이 끝났거나(완주/중단) 아직 시작 전이라는 뜻이다.
         [HarmonyPatch("Awake")]
         [HarmonyPostfix]
-        private static void AwakePostfix()
+        private static void AwakePostfix(ManagerMusicSelect __instance)
         {
+            if (__instance == null || (ManagerMusicSelect.Instance != null && ManagerMusicSelect.Instance != __instance))
+                return;
             CustomMarathon.Abort("곡 목록으로 돌아옴");
         }
 

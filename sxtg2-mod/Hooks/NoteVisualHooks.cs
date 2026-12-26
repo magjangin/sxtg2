@@ -177,9 +177,9 @@ namespace sxtg2.Hooks
                 var pos = state.Root.anchoredPosition;
                 state.Root.anchoredPosition = new Vector2(state.BaseX + offset, pos.y);
             }
-            catch
+            catch (Exception ex)
             {
-                // 플레이 중 프레임 예외 방지
+                ModLog.WarningOnChange("note-sway", $"[NoteSway] 흔들림 계산 오류: {ex.Message}");
             }
         }
 
@@ -298,9 +298,9 @@ namespace sxtg2.Hooks
                     tail.anchoredPosition = new Vector2(tail.anchoredPosition.x, headY + length);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // 플레이 중 프레임 예외 방지
+                ModLog.WarningOnChange("note-speed-chaos", $"[NoteSpeedChaos] 속도 배율 계산 오류: {ex.Message}");
             }
         }
 

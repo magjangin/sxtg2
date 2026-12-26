@@ -71,9 +71,9 @@ namespace sxtg2.Hooks
                     _autoPlayJudge(__instance, curTime, lane);
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // 플레이 중 프레임 예외 방지
+                ModLog.WarningOnChange("autoplay-update", $"[AutoPlay] 업데이트 후처리 오류: {ex.Message}");
             }
         }
 
@@ -119,7 +119,10 @@ namespace sxtg2.Hooks
                     }
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                ModLog.WarningOnChange("autoplay-lanecount", $"[AutoPlay] 레인 수 조회 실패: {ex.Message}");
+            }
 
             return 10;
         }
@@ -145,7 +148,10 @@ namespace sxtg2.Hooks
                         : Enum.ToObject(_eJudgesType, 0);
                 }
             }
-            catch { }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[AllPerfectJudge] EJudges 해석 실패: {ex.Message}");
+            }
         }
 
         private static IEnumerable<MethodBase> TargetMethods()
@@ -242,8 +248,9 @@ namespace sxtg2.Hooks
 
                 return _trackDataRef != null && _trackDataRef(result) is CustomTrackData;
             }
-            catch
+            catch (Exception ex)
             {
+                ModLog.WarningOnChange("result-save-block-track", $"[ResultSaveBlock] trackData 확인 실패: {ex.Message}");
                 return false;
             }
         }

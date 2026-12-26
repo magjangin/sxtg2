@@ -343,7 +343,8 @@ namespace sxtg2.Hooks
 
             Vector2 judge = RectTransformUtility.WorldToScreenPoint(cam, judgeWorld);
             Vector2 probe = RectTransformUtility.WorldToScreenPoint(cam, judgeWorld + upWorld * 10f) - judge;
-            if (Mathf.Abs(probe.y) <= Mathf.Abs(probe.x) || judge.y < 0f || judge.y > Screen.height)
+            if (float.IsNaN(judge.y) || float.IsInfinity(judge.y) || float.IsNaN(probe.y) || float.IsInfinity(probe.y) ||
+                Mathf.Abs(probe.y) <= Mathf.Abs(probe.x) || judge.y < 0f || judge.y > Screen.height)
             {
                 LogFailureOnce($"판정선을 화면에서 찾지 못해 가리지 않습니다 (판정선 화면 {judge}, 진행 방향 {probe}).");
                 return false;

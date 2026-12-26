@@ -3,6 +3,23 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.10.1] - 2026-12-26
+
+### 수정 / 개선 (10회차 심층 풀코스 감사)
+- **BMS 파서 경계값 보강 (`Loaders/BmsParser.cs`)**: `DetectNoteValueWidth`의 6글자 `#WAV` 키 판별에 base-36 검증(`BmsTimeline.IsAllBase36`)을 추가해 `#WAV-01` 같은 비정상 키가 2자리 차트를 3자리로 오인하지 않게 했습니다. 채널 `03` 16진 BPM 파싱에도 정확한 2글자 16진 검증(`IsHexPair`)을 추가해 공백이 낀 토큰(`"00 C8"`) 오파싱을 차단했습니다.
+- **문화권·확장 경로 URI 안전성 (`Features/MusicSelectFeature.cs`, `Helpers/ConfigValueParser.cs`)**: `BuildLevelArray`의 `D2` 포맷에 `CultureInfo.InvariantCulture`를 적용하고, `ToFileUri`가 Windows 확장 길이 경로 접두사(`\\?\`)를 벗기도록 보강했습니다.
+- **커스텀 자켓 VRAM 누수 차단 및 캐싱 (`Helpers/ModHelpers.cs`)**: `ManagerMusicSelect.Awake()`마다 `trackDatas`가 재생성되며 자켓 `Texture2D`/`Sprite`가 해제 없이 누적되던 문제를 `ThumbnailLoader`의 경로·수정시각·크기 기반 캐시(상한 64, 초과/변경 시 `Destroy`)로 해결했습니다.
+- **`UnityWebRequest` 중단·중복 `Awake` 가드·비유한 투영 방어 (`Hooks/AudioHooks.cs`, `Features/MusicSelectFeature.cs`, `Features/CustomMarathonFeature.cs`, `Hooks/LaneCoverHook.cs`, `Features/CustomNoteSkinFeature.cs`)**:
+  - `BGMPlayerHook`: `_activeRequest` 추적·`Abort()`+`Dispose()` 및 `finally` 예외 격리로 `_isLoading` 고착과 요청 잔류를 방지했습니다.
+  - `ManagerMusicSelectHook.CancelActivePreviewRequest`: `Dispose()` 전 `Abort()` 호출을 추가하고, 두 `AwakePostfix`에 중복 인스턴스 조기 반환 가드를 추가했습니다.
+  - `LaneCoverHook.TryGetLaneDistances`: `judge.y`/`probe.y` 비유한(`NaN`/`Infinity`) 가드를 추가했습니다.
+  - `CustomNoteSkin.ConfirmWindowRefreshItemInfoPostfix`: `__instance == null` 조기 반환 가드를 추가했습니다.
+- **빈 `catch` 제거 및 스로틀링 경고 (`Hooks/NoteVisualHooks.cs`, `Hooks/JudgeAndScoreHooks.cs`, `Hooks/LaneCoverHook.Debug.cs`, `Main/Main.cs`)**: 프레임/초기화 경로의 무음 `catch`를 `ModLog.WarningOnChange` 또는 1회 `MelonLogger.Warning`으로 교체했습니다.
+- **테스트 추가 (`sxtg2.LogicTests`)**: `ParseBmsFromText_IgnoresMalformedWavKeyAndSpacedHexBpm`, `ConfigValueParser_ToFileUri_StripsExtendedPathPrefix` 2건을 추가했습니다(총 48개).
+
+### 검증
+- Release x64 빌드(경고 0), `sxtg2.LogicTests` 48개 통과. **게임 실행은 하지 않았습니다.**
+
 ## [1.10.0] - 2026-12-26
 
 ### 추가 / 개선 (10회차 풀코스: 마이크로 인터랙션 강화)

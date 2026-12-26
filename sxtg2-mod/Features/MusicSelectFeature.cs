@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using HarmonyLib;
@@ -155,7 +156,7 @@ namespace sxtg2.Features
                 if (hasCustomLevels)
                 {
                     int value = difficulties[Math.Min(i, difficulties.Count - 1)];
-                    levels[i] = value.ToString("D2");
+                    levels[i] = value.ToString("D2", CultureInfo.InvariantCulture);
                 }
                 else if (fallback != null && i < fallback.Length && !string.IsNullOrEmpty(fallback[i]))
                 {
@@ -187,6 +188,7 @@ namespace sxtg2.Features
             if (req == null)
                 return;
 
+            try { req.Abort(); } catch { }
             try { req.Dispose(); } catch { }
         }
 
@@ -210,6 +212,10 @@ namespace sxtg2.Features
         [HarmonyPostfix]
         private static void AwakePostfix(ManagerMusicSelect __instance)
         {
+            // 중복 ManagerMusicSelect 인스턴스가 Awake에서 즉시 Destroy될 때는 기존 상태를 건드리지 않는다.
+            if (__instance == null || (ManagerMusicSelect.Instance != null && ManagerMusicSelect.Instance != __instance))
+                return;
+
             // 곡 선택 화면으로 돌아왔으면 직전 커스텀 플레이는 끝났다. 다음 공식 곡 결과는 정상 저장돼야 한다.
             CustomPlayState.IsCustomTrackPlay = false;
             _previewRequestVersion++;
@@ -218,8 +224,6 @@ namespace sxtg2.Features
 
             try
             {
-                if (__instance == null)
-                    return;
                 TrackDataAnalyzer.InjectCustomTracks(__instance.trackDatas);
             }
             catch (Exception ex)

@@ -83,9 +83,9 @@ namespace sxtg2.Hooks
                 if (_debugHasFarFade)
                     DrawLine(cam, _debugFarFade, fadeColor, "페이드 인 끝");
             }
-            catch
+            catch (Exception ex)
             {
-                // OnGUI 프레임 예외 방지
+                ModLog.WarningOnChange("lanecover-debug-draw", $"[LaneCover] 디버그 선 그리기 오류: {ex.Message}");
             }
         }
 

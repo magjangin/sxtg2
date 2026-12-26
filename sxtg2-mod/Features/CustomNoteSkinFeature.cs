@@ -253,7 +253,7 @@ namespace sxtg2.Features
         [HarmonyPostfix]
         private static void ConfirmWindowRefreshItemInfoPostfix(ConfirmWindow __instance)
         {
-            if (!IsSelected || UserAccountModule.Instance == null)
+            if (__instance == null || !IsSelected || UserAccountModule.Instance == null)
                 return;
 
             try

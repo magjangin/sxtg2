@@ -79,6 +79,9 @@ namespace sxtg2.Helpers
                 return string.Empty;
 
             string normalized = fullPath.Replace('\\', '/');
+            // Windows 확장 길이 경로 접두사(\\?\C:\...)는 호스트가 '?'로 해석되지 않도록 벗긴다.
+            if (normalized.StartsWith("//?/", StringComparison.Ordinal))
+                normalized = normalized.Substring(4);
             var builder = new StringBuilder("file://", normalized.Length + 16);
             int restStart;
             if (normalized.StartsWith("//", StringComparison.Ordinal))

@@ -170,6 +170,19 @@ namespace sxtg2.Helpers.Track
 {
     public static class ThumbnailLoader
     {
+        private const int MaxCacheEntries = 64;
+
+        private struct CachedJacket
+        {
+            public long Ticks;
+            public long Length;
+            public Sprite Sprite;
+            public Texture2D Texture;
+        }
+
+        private static readonly Dictionary<string, CachedJacket> Cache =
+            new Dictionary<string, CachedJacket>(StringComparer.OrdinalIgnoreCase);
+
         private static readonly string[] DefaultNames =
         {
             "thumb.png",
@@ -190,7 +203,7 @@ namespace sxtg2.Helpers.Track
                 {
                     string path = Path.Combine(albumFolder, fileName);
                     if (File.Exists(path))
-                        return LoadSprite(path);
+                        return LoadSpriteCached(path);
                 }
             }
             catch (Exception ex)
@@ -215,13 +228,65 @@ namespace sxtg2.Helpers.Track
             yield return trackId + ".png";
         }
 
-        private static Sprite LoadSprite(string path)
+        private static Sprite LoadSpriteCached(string path)
+        {
+            string fullPath = Path.GetFullPath(path);
+            var info = new FileInfo(fullPath);
+            if (!info.Exists)
+                return null;
+
+            long ticks = info.LastWriteTimeUtc.Ticks;
+            long length = info.Length;
+            if (Cache.TryGetValue(fullPath, out var cached))
+            {
+                if (cached.Sprite != null && cached.Ticks == ticks && cached.Length == length)
+                    return cached.Sprite;
+
+                DestroyCached(cached);
+                Cache.Remove(fullPath);
+            }
+
+            Sprite loaded = LoadSprite(fullPath, out Texture2D texture);
+            if (loaded == null)
+                return null;
+
+            // 곡 선택 화면 재진입마다 새 Texture2D/Sprite가 누적(VRAM 누수)되지 않도록 경로 기준으로 재사용한다.
+            if (Cache.Count >= MaxCacheEntries)
+                ClearCache();
+
+            Cache[fullPath] = new CachedJacket
+            {
+                Ticks = ticks,
+                Length = length,
+                Sprite = loaded,
+                Texture = texture
+            };
+            return loaded;
+        }
+
+        private static void ClearCache()
+        {
+            foreach (var entry in Cache.Values)
+                DestroyCached(entry);
+            Cache.Clear();
+        }
+
+        private static void DestroyCached(CachedJacket entry)
+        {
+            if (entry.Sprite != null)
+                UnityEngine.Object.Destroy(entry.Sprite);
+            if (entry.Texture != null)
+                UnityEngine.Object.Destroy(entry.Texture);
+        }
+
+        private static Sprite LoadSprite(string path, out Texture2D texture)
         {
             byte[] bytes = File.ReadAllBytes(path);
-            var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             if (!texture.LoadImage(bytes))
             {
                 UnityEngine.Object.Destroy(texture);
+                texture = null;
                 return null;
             }
 

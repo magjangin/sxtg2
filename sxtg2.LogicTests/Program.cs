@@ -56,6 +56,8 @@ internal static class Program
             ("ParseBmsFromText_IgnoresMalformedBpmAndStopKeys", ParseBmsFromText_IgnoresMalformedBpmAndStopKeys),
             ("ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues", ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues),
             ("ConfigValueParser_ToFileUri_EncodesPlusAndUnicode", ConfigValueParser_ToFileUri_EncodesPlusAndUnicode),
+            ("ParseBmsFromText_IgnoresMalformedWavKeyAndSpacedHexBpm", ParseBmsFromText_IgnoresMalformedWavKeyAndSpacedHexBpm),
+            ("ConfigValueParser_ToFileUri_StripsExtendedPathPrefix", ConfigValueParser_ToFileUri_StripsExtendedPathPrefix),
         };
 
         var failed = new List<string>();
@@ -839,6 +841,27 @@ internal static class Program
         string uri = ConfigValueParser.ToFileUri(@"H:\hwa\a+b\곡명.ogg");
         Assert.True(uri.StartsWith("file:///H:/hwa/a%2Bb/", StringComparison.Ordinal), $"+ 기호 인코딩 실패: {uri}");
         Assert.True(uri.EndsWith("%EA%B3%A1%EB%AA%85.ogg", StringComparison.Ordinal), $"유니코드 UTF-8 인코딩 실패: {uri}");
+    }
+
+    private static void ParseBmsFromText_IgnoresMalformedWavKeyAndSpacedHexBpm()
+    {
+        // 비-base36 6글자 #WAV-01은 3자리 키음으로 오인되지 않아야 하며, 공백이 낀 #00103:00 C8은 무시되어야 한다.
+        string bms = """
+#BPM 120
+#WAV-01 bad.wav
+#00103:00 C8
+#00211:0100
+""";
+        var chart = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(chart, "결과가 null입니다.");
+        Assert.True(chart!.Notes.Count == 1, $"잘못된 #WAV-01 때문에 노트 수가 어긋남: 실제 {chart.Notes.Count}");
+        Assert.True(Math.Abs(chart.Notes[0].Time - 4.0f) < 0.0001f, $"공백 낀 16진 BPM이 적용됨: 실제 {chart.Notes[0].Time}");
+    }
+
+    private static void ConfigValueParser_ToFileUri_StripsExtendedPathPrefix()
+    {
+        string uri = ConfigValueParser.ToFileUri(@"\\?\H:\hwa\song #1\music.ogg");
+        Assert.True(uri == "file:///H:/hwa/song%20%231/music.ogg", $"확장 길이 경로 URI 변환 실패: {uri}");
     }
 
     private static void TryDelete(string path)

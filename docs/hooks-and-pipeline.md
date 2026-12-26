@@ -2,12 +2,12 @@
 
 # sxtg2 핵심 훅 시그니처 및 주입 파이프라인
 
-> 기준 버전: `v1.10.0` (2026-12-26, Sixtar Gate STARTRAIL 레거시 Mono, Unity `2020.3.9f1`).
+> 기준 버전: `v1.10.1` (2026-12-26, Sixtar Gate STARTRAIL 레거시 Mono, Unity `2020.3.9f1`).
 
 ## 1. MelonLoader 특성
 
 - `[assembly: MelonGame("Lyrebird Studio", "Sixtar Gate STARTRAIL")]`
-- `[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.10.0", "화영왕")]`
+- `[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.10.1", "화영왕")]`
 - `[assembly: HarmonyDontPatchAll]` (`SafePatcher.PatchAll`이 `[HarmonyPatch]` 클래스를 하나씩 적용, 실패한 클래스만 빠짐)
 
 ## 2. 시작 순서 (`Main.OnInitializeMelon`)

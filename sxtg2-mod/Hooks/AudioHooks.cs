@@ -336,6 +336,7 @@ namespace sxtg2.Hooks.Audio
         private static int _requestVersion;
         private static AudioSource _currentAudioSource;
         private static AudioClip _loadedCustomClip;
+        private static UnityWebRequest _activeRequest;
         private static CoroutineRunner _coroutineRunner;
 
         public static bool IsLoading()
@@ -352,8 +353,20 @@ namespace sxtg2.Hooks.Audio
         {
             _requestVersion++;
             _isLoading = false;
+            CancelActiveRequest();
             ReleaseLoadedCustomClip();
             _currentAudioSource = null;
+        }
+
+        private static void CancelActiveRequest()
+        {
+            var req = _activeRequest;
+            _activeRequest = null;
+            if (req == null)
+                return;
+
+            try { req.Abort(); } catch { }
+            try { req.Dispose(); } catch { }
         }
 
         private static void ReleaseLoadedCustomClip()
@@ -384,6 +397,7 @@ namespace sxtg2.Hooks.Audio
             int version = ++_requestVersion;
             _isLoading = true;
             _currentAudioSource = target;
+            CancelActiveRequest();
             try
             {
                 GetRunner().StartCoroutine(LoadAudio(target, filePath, version));
@@ -405,6 +419,7 @@ namespace sxtg2.Hooks.Audio
                 yield break;
             }
 
+            _activeRequest = request;
             try
             {
                 yield return request.SendWebRequest();
@@ -439,7 +454,9 @@ namespace sxtg2.Hooks.Audio
             }
             finally
             {
-                request.Dispose();
+                if (ReferenceEquals(_activeRequest, request))
+                    _activeRequest = null;
+                try { request.Dispose(); } catch { }
                 FinishLoading(version);
             }
         }
