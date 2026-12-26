@@ -51,6 +51,9 @@
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:159` — `AllPerfectJudgeHook.targetTypes`에서 `FastSlowMeter`를 제외해야 `AllPerfect=1`에서도 게임 기본 Fast/Slow(ms) 위젯이 `judge > BLUESTAR` 조건을 통과한다.
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:175` — 상속받은 `PlayWidget.OnGetJudge`가 하위 타입마다 다시 잡히므로 같은 메서드는 한 번만 돌려준다.
 
+### 자켓 캐시
+- `sxtg2-mod\Helpers\ModHelpers.cs` `ThumbnailLoader` — 자켓을 읽는 도중 "캐시가 찼으니 비운다"를 넣지 말 것. 곡 목록은 자켓을 한 장씩 차례로 요청하므로 65번째에서 화면에 보이는 자켓이 모두 파괴된다(v1.10.1에서 발생, v1.10.2에서 `TrimCache`로 옮김).
+
 ### 빌드·설치·경로 제약
 - 구형 csproj라 `dotnet build`가 아닌 VS MSBuild + `/p:Platform=x64`가 필요하다. Git Bash에서 MSBuild를 부르면 `/p:` 인자가 경로로 바뀌어 `MSB1008`이 나므로 PowerShell에서 부른다.
 - `{게임 설치 폴더}\hwa\`가 없으면 BMS/미디어 탐색이 실패한다(`Main.OnInitializeMelon`이 시작 시 만든다).

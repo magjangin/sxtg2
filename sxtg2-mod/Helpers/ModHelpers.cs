@@ -251,9 +251,7 @@ namespace sxtg2.Helpers.Track
                 return null;
 
             // 곡 선택 화면 재진입마다 새 Texture2D/Sprite가 누적(VRAM 누수)되지 않도록 경로 기준으로 재사용한다.
-            if (Cache.Count >= MaxCacheEntries)
-                ClearCache();
-
+            // 여기서 한도를 넘겼다고 비우면 안 된다. 지금 목록에 보이는 자켓까지 파괴돼 기본 자켓으로 바뀐다(v1.10.1). 정리는 TrimCache가 한다.
             Cache[fullPath] = new CachedJacket
             {
                 Ticks = ticks,
@@ -264,8 +262,12 @@ namespace sxtg2.Helpers.Track
             return loaded;
         }
 
-        private static void ClearCache()
+        /// <summary>곡 선택 화면에 새로 들어올 때(목록이 아직 자켓을 쓰지 않을 때)만 부른다. 한도를 넘게 쌓였으면 비운다.</summary>
+        internal static void TrimCache()
         {
+            if (Cache.Count <= MaxCacheEntries)
+                return;
+
             foreach (var entry in Cache.Values)
                 DestroyCached(entry);
             Cache.Clear();

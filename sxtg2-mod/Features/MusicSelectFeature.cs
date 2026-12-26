@@ -10,6 +10,7 @@ using RhythmGame.MusicSelect;
 using UnityEngine;
 using UnityEngine.Networking;
 using sxtg2.Helpers;
+using sxtg2.Helpers.Track;
 using sxtg2.Hooks.Audio;
 using sxtg2.Loaders;
 using sxtg2.Models;
@@ -224,6 +225,7 @@ namespace sxtg2.Features
 
             try
             {
+                ThumbnailLoader.TrimCache();
                 TrackDataAnalyzer.InjectCustomTracks(__instance.trackDatas);
             }
             catch (Exception ex)

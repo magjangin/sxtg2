@@ -172,7 +172,9 @@ namespace sxtg2.Hooks
 
             // 곡 선택 화면은 커서가 움직일 때마다 자켓을 다시 묻는다. 없는 자켓을 매번 디스크에서 찾고
             // 경고를 찍지 않도록, 한 번 찾아본 결과(없음 포함)를 트랙에 기억한다.
-            if (customTrack.CustomJacket == null && !customTrack.JacketLookupDone)
+            // 단, 찾아 둔 자켓이 캐시 정리로 파괴됐으면(참조는 남고 Unity 객체만 사라짐) 기본 자켓으로 굳지 않게 다시 읽는다.
+            bool destroyed = !ReferenceEquals(customTrack.CustomJacket, null) && customTrack.CustomJacket == null;
+            if (destroyed || (customTrack.CustomJacket == null && !customTrack.JacketLookupDone))
             {
                 customTrack.JacketLookupDone = true;
                 customTrack.CustomJacket = ThumbnailLoader.LoadThumbnail(
