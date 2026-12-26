@@ -42,8 +42,8 @@ namespace sxtg2.Features
         public static void Reset()
         {
             HitHistory.Clear();
-            _trend = default;
-            _glow = default;
+            _trend.Reset();
+            _glow.Reset();
             _lastHitOffsetMs = 0f;
             _lastHitTime = -999f;
             _lastHitColor = Color.white;
@@ -85,7 +85,7 @@ namespace sxtg2.Features
                 for (int i = 0; i < RangeMs.Length; i++)
                 {
                     float ms = ranges[i] * 1000f;
-                    if (ms > 0f)
+                    if (ms > 0f && !float.IsInfinity(ms))
                         RangeMs[i] = ms;
                 }
             }
@@ -117,7 +117,11 @@ namespace sxtg2.Features
         {
             try
             {
+                if (float.IsNaN(gapInSeconds) || float.IsInfinity(gapInSeconds))
+                    return;
                 float offsetMs = gapInSeconds * 1000f;
+                if (float.IsNaN(offsetMs) || float.IsInfinity(offsetMs))
+                    return;
                 Color tickColor = JudgeColor(judgeIndex);
 
                 _lastHitOffsetMs = offsetMs;
@@ -254,8 +258,9 @@ namespace sxtg2.Features
                     Rect mark = isVertical
                         ? new Rect(isRight ? centerX + barW / 2f + OffsetTrend.MarkGap : centerX - barW / 2f - outer, centerY - along - OffsetTrend.MarkWidth / 2f, OffsetTrend.MarkLength, OffsetTrend.MarkWidth)
                         : new Rect(centerX + along - OffsetTrend.MarkWidth / 2f, centerY + barH / 2f + OffsetTrend.MarkGap, OffsetTrend.MarkWidth, OffsetTrend.MarkLength);
+                    float markAlpha = trendAlpha * (0.72f + 0.28f * _trend.Tightness);
                     DrawColorRect(new Rect(mark.x - OffsetTrend.MarkEdge, mark.y - OffsetTrend.MarkEdge, mark.width + 2f * OffsetTrend.MarkEdge, mark.height + 2f * OffsetTrend.MarkEdge), new Color(0f, 0f, 0f, trendAlpha * 0.6f));
-                    DrawColorRect(mark, new Color(1f, 1f, 1f, trendAlpha * 0.9f));
+                    DrawColorRect(mark, new Color(1f, 1f, 1f, markAlpha));
                 }
 
                 // 7. 실시간 ms 오차 텍스트 출력

@@ -38,7 +38,7 @@ namespace sxtg2.Features
                 Keys[i] = KeyCode.None;
                 Labels[i] = "-";
                 Pressed[i] = false;
-                Glow[i] = default;
+                Glow[i].Reset();
             }
         }
 

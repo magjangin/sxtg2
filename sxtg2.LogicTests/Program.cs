@@ -50,6 +50,9 @@ internal static class Program
             ("HudMotion_KeyPressIsInstantAndReleaseFades", HudMotion_KeyPressIsInstantAndReleaseFades),
             ("OffsetTrend_FollowsTheMeanThenFades", OffsetTrend_FollowsTheMeanThenFades),
             ("SteadyGlow_BrightensOnlyWhileExact", SteadyGlow_BrightensOnlyWhileExact),
+            ("HudMotion_TapStepsAndKeyMixAccent", HudMotion_TapStepsAndKeyMixAccent),
+            ("OffsetTrend_TightnessAndReset", OffsetTrend_TightnessAndReset),
+            ("SteadyGlowAndKeyGlow_ResetClearsState", SteadyGlowAndKeyGlow_ResetClearsState),
             ("ParseBmsFromText_IgnoresMalformedBpmAndStopKeys", ParseBmsFromText_IgnoresMalformedBpmAndStopKeys),
             ("ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues", ParseBmsFromText_IgnoresNegativeAndNonFiniteTimingValues),
             ("ConfigValueParser_ToFileUri_EncodesPlusAndUnicode", ConfigValueParser_ToFileUri_EncodesPlusAndUnicode),
@@ -120,13 +123,60 @@ internal static class Program
     {
         var glow = new KeyGlow();
         Assert.True(glow.Step(false, 1d) == 0, "누르지 않은 키가 켜져 있습니다.");
-        Assert.True(glow.Step(true, 1.01d) == HudMotion.KeySteps, "누른 순간 최대 밝기가 아닙니다.");
+        Assert.True(glow.Step(true, 1.01d) == HudMotion.TapSteps, "누른 순간 TapSteps가 아닙니다.");
+        Assert.True(glow.Step(true, 1.01d + HudMotion.TapSeconds) == HudMotion.KeySteps, "TapSeconds 뒤 KeySteps로 가라앉지 않습니다.");
         Assert.True(glow.Step(false, 2d) == HudMotion.ReleaseStep && HudMotion.ReleaseStep < HudMotion.KeySteps, "뗀 순간 바로 어두워지지 않습니다.");
         int middle = glow.Step(false, 2d + HudMotion.ReleaseSeconds / 2);
         Assert.True(middle > 0 && middle < HudMotion.ReleaseStep, $"빠지는 중간 단계 {middle}");
-        Assert.True(glow.Step(true, 2.07d) == HudMotion.KeySteps, "다시 누른 순간 최대 밝기가 아닙니다.");
+        Assert.True(glow.Step(true, 2.07d) == HudMotion.TapSteps, "다시 누른 순간 TapSteps가 아닙니다.");
         glow.Step(false, 3d);
         Assert.True(glow.Step(false, 3d + HudMotion.ReleaseSeconds) == 0, "빛이 다 빠지지 않습니다.");
+    }
+
+    private static void HudMotion_TapStepsAndKeyMixAccent()
+    {
+        Assert.True(HudMotion.StepWhileHeld(0d) == HudMotion.TapSteps, "0초에는 TapSteps여야 합니다.");
+        Assert.True(HudMotion.StepWhileHeld(-0.01d) == HudMotion.KeySteps, "음수는 KeySteps여야 합니다.");
+        Assert.True(HudMotion.StepWhileHeld(double.NaN) == HudMotion.KeySteps, "NaN은 KeySteps여야 합니다.");
+        Assert.True(HudMotion.StepWhileHeld(HudMotion.TapSeconds) == HudMotion.KeySteps, "TapSeconds 이상은 KeySteps여야 합니다.");
+        int mid = HudMotion.StepWhileHeld(HudMotion.TapSeconds * 0.5d);
+        Assert.True(mid >= HudMotion.KeySteps && mid <= HudMotion.TapSteps, $"중간 단계 범위 오류 {mid}");
+
+        float normal = 0.2f, pressed = 0.9f;
+        Assert.True(HudMotion.KeyMix(normal, pressed, 0) == normal, "0단계는 평소 색이어야 합니다.");
+        Assert.True(HudMotion.KeyMix(normal, pressed, HudMotion.KeySteps) == pressed, "KeySteps는 눌린 색이어야 합니다.");
+        float expectedTap = pressed + (1f - pressed) * 0.35f;
+        Assert.True(Math.Abs(HudMotion.KeyMix(normal, pressed, HudMotion.TapSteps) - expectedTap) < 0.0001f, "TapSteps 흰빛 강조 오류.");
+        Assert.True(Math.Abs(HudMotion.KeyMix(normal, pressed, HudMotion.TapSteps + 5) - expectedTap) < 0.0001f, "TapSteps 상한 오류.");
+    }
+
+    private static void OffsetTrend_TightnessAndReset()
+    {
+        var trend = new OffsetTrend();
+        Assert.True(trend.Tightness == 0f, "초기 Tightness는 0이어야 합니다.");
+        for (int i = 0; i < OffsetTrend.MinHits; i++)
+            trend.Add(5f, 1d);
+        Assert.True(trend.Tightness >= 0.95f && trend.Tightness <= 1f, $"고른 판정 Tightness 오류 {trend.Tightness}");
+
+        for (int i = 0; i < 40; i++)
+            trend.Add(i % 2 == 0 ? 40f : -40f, 2d);
+        Assert.True(trend.Tightness >= 0f && trend.Tightness <= 0.2f, $"흔들리는 판정 Tightness 오류 {trend.Tightness}");
+
+        trend.Reset();
+        Assert.True(trend.Tightness == 0f && trend.Step(2d, out _) == 0f && trend.Equals(default(OffsetTrend)), "Reset 후 상태가 남았습니다.");
+    }
+
+    private static void SteadyGlowAndKeyGlow_ResetClearsState()
+    {
+        var sGlow = new SteadyGlow();
+        for (int i = 0; i < 30; i++) sGlow.Add(true, 1d);
+        sGlow.Reset();
+        Assert.True(sGlow.Equals(default(SteadyGlow)) && sGlow.Step(1d) == 0f, "SteadyGlow.Reset 실패.");
+
+        var kGlow = new KeyGlow();
+        Assert.True(kGlow.Step(true, 1d) == HudMotion.TapSteps, "누른 직후 TapSteps 실패.");
+        kGlow.Reset();
+        Assert.True(kGlow.Equals(default(KeyGlow)) && kGlow.Step(false, 1.01d) == 0, "KeyGlow.Reset 실패.");
     }
 
     private static void OffsetTrend_FollowsTheMeanThenFades()

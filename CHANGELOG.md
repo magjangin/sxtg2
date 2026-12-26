@@ -3,6 +3,18 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.10.0] - 2026-12-26
+
+### 추가 / 개선 (10회차 풀코스: 마이크로 인터랙션 강화)
+- **키뷰어 탭 하이라이트 (`Features/HudMotion.cs`):** 키를 누른 첫 순간을 홀드 유지 단계(`KeySteps = 8`)보다 선명한 `TapSteps = 10`(흰빛 강조)으로 띄운 뒤 `TapSeconds = 0.05s` 동안 `KeySteps`로 가라앉힙니다. (`StepWhileHeld` 추가, `KeyMix` 확장, `KeyGlow.Step` 갱신)
+- **판정바 평균 마커 선명도 (`Features/HudMotion.cs`, `Features/JudgmentBarFeature.cs`):** 최근 판정 오차의 흔들림(MAD) 기반 `OffsetTrend.Tightness`(0..1)를 추가해 평균 마커의 밝기에 은은하게 반영합니다(`0.72 + 0.28 * Tightness`). 틱 위치는 움직이지 않습니다.
+- **명시적 초기화 (`Reset()`):** `OffsetTrend`·`SteadyGlow`·`KeyGlow`에 `Reset()` 메서드를 추가하고 `JudgmentBar.Reset()`·`KeyViewer.Reset()`에서 명시적으로 호출합니다.
+- **방어 보강 (`Features/JudgmentBarFeature.cs`):** `RegisterHit`의 비유한(`NaN`/`Infinity`) 오차와 `RefreshJudgeRange`의 `Infinity` 판정 범위를 무시하도록 가드했습니다.
+- **5개 레포 공통 `HudMotion.cs` 해시 일치:** `GRC2`·`STARTRAIL`과 `namespace` 외 바이트 단위 동일 구현.
+
+### 검증
+- Release x64 빌드(경고 0), `sxtg2.LogicTests` 46개 통과(신규 3개 추가).
+
 ## [1.9.0] - 2026-12-25
 
 ### 추가
