@@ -84,11 +84,9 @@ namespace sxtg2.Helpers
                     Directory.CreateDirectory(Path.GetDirectoryName(filePath));
                     if (File.Exists(filePath))
                     {
-                        byte[] raw = File.ReadAllBytes(filePath);
-                        bool hasBom = raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF;
-                        string text = new UTF8Encoding(false).GetString(raw, hasBom ? 3 : 0, raw.Length - (hasBom ? 3 : 0));
+                        string text = ReadConfigTextWithEncoding(File.ReadAllBytes(filePath), out Encoding encoding);
                         string updated = text + Environment.NewLine + "CustomNotes=" + value + Environment.NewLine;
-                        AtomicFile.WriteAllText(filePath, updated, new UTF8Encoding(hasBom));
+                        AtomicFile.WriteAllText(filePath, updated, encoding);
                     }
                     else
                     {
@@ -114,20 +112,50 @@ namespace sxtg2.Helpers
             if (!File.Exists(filePath))
                 return false;
 
-            byte[] raw = File.ReadAllBytes(filePath);
-            bool hasBom = raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF;
-            string text = new UTF8Encoding(false).GetString(raw, hasBom ? 3 : 0, raw.Length - (hasBom ? 3 : 0));
+            string text = ReadConfigTextWithEncoding(File.ReadAllBytes(filePath), out Encoding encoding);
 
             var pattern = new Regex(
                 @"^([ \t]*(?:" + string.Join("|", Array.ConvertAll(keys, Regex.Escape)) + @")[ \t]*=)[^\r\n]*",
-                RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+                RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
+                TimeSpan.FromSeconds(1));
             if (!pattern.IsMatch(text))
                 return false;
 
             string updated = pattern.Replace(text, "${1}" + value.Replace("$", "$$"));
             if (updated != text)
-                AtomicFile.WriteAllText(filePath, updated, new UTF8Encoding(hasBom));
+                AtomicFile.WriteAllText(filePath, updated, encoding);
             return true;
+        }
+
+        private static string ReadConfigTextWithEncoding(byte[] raw, out Encoding encoding)
+        {
+            if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
+            {
+                encoding = new UTF8Encoding(true);
+                return new UTF8Encoding(false).GetString(raw, 3, raw.Length - 3);
+            }
+            if (raw.Length >= 4 && raw[0] == 0xFF && raw[1] == 0xFE && raw[2] == 0x00 && raw[3] == 0x00)
+            {
+                encoding = new UTF32Encoding(false, true);
+                return Encoding.UTF32.GetString(raw, 4, raw.Length - 4);
+            }
+            if (raw.Length >= 4 && raw[0] == 0x00 && raw[1] == 0x00 && raw[2] == 0xFE && raw[3] == 0xFF)
+            {
+                encoding = new UTF32Encoding(true, true);
+                return new UTF32Encoding(true, false).GetString(raw, 4, raw.Length - 4);
+            }
+            if (raw.Length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
+            {
+                encoding = new UnicodeEncoding(false, true);
+                return Encoding.Unicode.GetString(raw, 2, raw.Length - 2);
+            }
+            if (raw.Length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
+            {
+                encoding = new UnicodeEncoding(true, true);
+                return Encoding.BigEndianUnicode.GetString(raw, 2, raw.Length - 2);
+            }
+            encoding = new UTF8Encoding(false);
+            return encoding.GetString(raw);
         }
 
         /// <summary>

@@ -337,6 +337,8 @@ namespace sxtg2.Hooks
                 }
 
                 float current = (float)field.GetValue(__instance);
+                if (current <= 0f || float.IsNaN(current) || float.IsInfinity(current))
+                    return;
                 float extended = current / slowest;
                 field.SetValue(__instance, extended);
                 ModLog.Msg($"[NoteSpeedChaos] 노트 선행 생성 시간을 {current:0.##}초 → {extended:0.##}초로 늘렸습니다 (최저 배율 {slowest:0.##}).");

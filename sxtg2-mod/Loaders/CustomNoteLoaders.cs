@@ -119,10 +119,19 @@ namespace sxtg2.Loaders
                     if (texture.LoadImage(bytes))
                     {
                         string noteName = Path.GetFileNameWithoutExtension(file);
-                        Sprite sprite = Sprite.Create(
-                            texture,
-                            new Rect(0, 0, texture.width, texture.height),
-                            new Vector2(0.5f, 0.5f));
+                        Sprite sprite;
+                        try
+                        {
+                            sprite = Sprite.Create(
+                                texture,
+                                new Rect(0, 0, texture.width, texture.height),
+                                new Vector2(0.5f, 0.5f));
+                        }
+                        catch
+                        {
+                            UnityEngine.Object.Destroy(texture);
+                            throw;
+                        }
 
                         if (noteName.Equals(ThumbnailName, StringComparison.OrdinalIgnoreCase))
                         {

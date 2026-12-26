@@ -267,6 +267,7 @@ namespace sxtg2.Features
                 string previewFile = BgmFileResolver.FindPreviewForAlbum(customTrack.AlbumFolder);
                 if (string.IsNullOrEmpty(previewFile))
                 {
+                    ReleaseLoadedPreviewClip(___previewSource);
                     RestoreMenuBgm(___bgmSource);
                     MelonLogger.Warning(
                         $"[ManagerMusicSelectHook] 프리뷰 파일을 찾지 못했습니다: {customTrack.DisplayName}");
@@ -378,7 +379,8 @@ namespace sxtg2.Features
             MelonLogger.Msg(
                 $"[ManagerMusicSelectHook] 프리뷰 재생: {Path.GetFileName(filePath)}");
 
-            yield return new WaitForSeconds(clip.length);
+            if (clip.length > 0f && !float.IsNaN(clip.length) && !float.IsInfinity(clip.length))
+                yield return new WaitForSeconds(clip.length);
 
             if (requestVersion == _previewRequestVersion)
             {

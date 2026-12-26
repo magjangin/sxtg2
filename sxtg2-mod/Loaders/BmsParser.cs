@@ -85,7 +85,7 @@ namespace sxtg2.Loaders
 
         private static readonly char[] WhitespaceSeparators = { ' ', '\t' };
         private static readonly char[] WavKeySeparators = { ' ', '\t', ':' };
-        private static readonly string[] LineSeparators = { "\r\n", "\n" };
+        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
 
         private const int MaxCacheEntries = 64;
         private const int DefaultNoteValueWidth = 2;
@@ -118,7 +118,7 @@ namespace sxtg2.Loaders
                     }
                 }
 
-                var result = ParseBmsFromLines(File.ReadAllLines(fullPath, Encoding.UTF8));
+                var result = ParseBmsFromLines(File.ReadAllText(fullPath, Encoding.UTF8).Split(LineSeparators, StringSplitOptions.None));
                 if (result != null)
                 {
                     lock (CacheLock)
@@ -779,7 +779,10 @@ namespace sxtg2.Loaders
                 int count = 0;
                 for (int i = 0; i + width <= data.Length; i += width)
                 {
-                    if (definitions.ContainsKey(data.Substring(i, width)))
+                    string token = data.Substring(i, width);
+                    if (IsAllZeros(token))
+                        continue;
+                    if (definitions.ContainsKey(token))
                         count++;
                 }
                 return count;

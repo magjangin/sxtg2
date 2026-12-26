@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Text;
 using MelonLoader;
 
 namespace sxtg2.Loaders
@@ -110,52 +111,95 @@ namespace sxtg2.Loaders
         /// <summary>
         /// txt 파일 내용을 파싱하여 TrackInfo에 저장합니다.
         /// </summary>
+        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
+
+        private static string[] ReadLinesWithFallback(string filePath)
+        {
+            byte[] raw = File.ReadAllBytes(filePath);
+            string text;
+            if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
+                text = new UTF8Encoding(false, false).GetString(raw, 3, raw.Length - 3);
+            else if (raw.Length >= 4 && raw[0] == 0xFF && raw[1] == 0xFE && raw[2] == 0x00 && raw[3] == 0x00)
+                text = Encoding.UTF32.GetString(raw, 4, raw.Length - 4);
+            else if (raw.Length >= 4 && raw[0] == 0x00 && raw[1] == 0x00 && raw[2] == 0xFE && raw[3] == 0xFF)
+                text = new UTF32Encoding(true, false, false).GetString(raw, 4, raw.Length - 4);
+            else if (raw.Length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
+                text = Encoding.Unicode.GetString(raw, 2, raw.Length - 2);
+            else if (raw.Length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
+                text = Encoding.BigEndianUnicode.GetString(raw, 2, raw.Length - 2);
+            else
+                text = DecodeWithoutBom(raw);
+
+            return text.Split(LineSeparators, StringSplitOptions.None);
+        }
+
+        private static string DecodeWithoutBom(byte[] raw)
+        {
+            try
+            {
+                return new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(raw);
+            }
+            catch (DecoderFallbackException)
+            {
+                foreach (int codePage in new[] { 949, 932 })
+                {
+                    try
+                    {
+                        var enc = Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+                        return enc.GetString(raw);
+                    }
+                    catch
+                    {
+                    }
+                }
+                return Encoding.UTF8.GetString(raw);
+            }
+        }
+
         private static void ParseTrackInfoFile(string filePath, TrackInfo trackInfo)
         {
             try
             {
-                using (var reader = new StreamReader(filePath, System.Text.Encoding.UTF8))
+                foreach (string rawLine in ReadLinesWithFallback(filePath))
                 {
-                    string line;
-                    while ((line = reader.ReadLine()) != null)
+                    string line = rawLine.Trim();
+                    if (string.IsNullOrEmpty(line))
+                        continue;
+
+                    // 주석 라인 무시
+                    if (line.StartsWith("#", StringComparison.Ordinal) || line.StartsWith("//", StringComparison.Ordinal))
+                        continue;
+
+                    // 키:값 형식 파싱
+                    int colonIndex = line.IndexOf(':');
+                    if (colonIndex < 0)
+                        continue;
+
+                    string key = line.Substring(0, colonIndex).Trim();
+                    string value = line.Substring(colonIndex + 1).Trim();
+
+                    if (string.IsNullOrEmpty(value))
+                        continue;
+
+                    // 키 이름 매칭 및 값 설정 (부제/원곡 아티스트가 대표 제목/아티스트를 덮어쓰지 않도록 제외)
+                    string keyLower = key.ToLowerInvariant();
+                    bool isSubtitle = keyLower.Contains("subtitle") || keyLower.Contains("sub title") || keyLower.Contains("sub-title") || keyLower.Contains("부제");
+                    bool isOtherArtist = keyLower.Contains("original") || keyLower.Contains("sub artist") || keyLower.Contains("sub-artist") || keyLower.Contains("artist url") || keyLower.Contains("url");
+
+                    if (!isSubtitle && (keyLower.Contains("곡 제목") || keyLower.Contains("title") || keyLower == "제목"))
                     {
-                        line = line.Trim();
-                        if (string.IsNullOrEmpty(line))
-                            continue;
-
-                        // 주석 라인 무시
-                        if (line.StartsWith("#", StringComparison.Ordinal) || line.StartsWith("//", StringComparison.Ordinal))
-                            continue;
-
-                        // 키:값 형식 파싱
-                        int colonIndex = line.IndexOf(':');
-                        if (colonIndex < 0)
-                            continue;
-
-                        string key = line.Substring(0, colonIndex).Trim();
-                        string value = line.Substring(colonIndex + 1).Trim();
-
-                        if (string.IsNullOrEmpty(value))
-                            continue;
-
-                        // 키 이름 매칭 및 값 설정
-                        string keyLower = key.ToLowerInvariant();
-                        
-                        if (keyLower.Contains("곡 제목") || keyLower.Contains("title") || keyLower == "제목")
-                        {
-                            trackInfo.Title = value;
-                            MelonLogger.Msg($"[TrackInfoParser] 제목: {value}");
-                        }
-                        else if (keyLower.Contains("아티스트") || keyLower.Contains("artist") || keyLower == "작곡가")
-                        {
-                            trackInfo.Artist = value;
-                            MelonLogger.Msg($"[TrackInfoParser] 아티스트: {value}");
-                        }
-                        else if (keyLower.Contains("난이도") || keyLower.Contains("difficulty") || keyLower.Contains("level"))
-                        {
-                            ParseDifficulties(value, trackInfo.Difficulties);
-                            MelonLogger.Msg($"[TrackInfoParser] 난이도: [{string.Join(", ", trackInfo.Difficulties)}]");
-                        }
+                        trackInfo.Title = value;
+                        MelonLogger.Msg($"[TrackInfoParser] 제목: {value}");
+                    }
+                    else if (!isOtherArtist && (keyLower.Contains("아티스트") || keyLower.Contains("artist") || keyLower == "작곡가"))
+                    {
+                        trackInfo.Artist = value;
+                        MelonLogger.Msg($"[TrackInfoParser] 아티스트: {value}");
+                    }
+                    else if (keyLower.Contains("난이도") || keyLower.Contains("difficulty") || keyLower.Contains("level"))
+                    {
+                        ParseDifficulties(value, trackInfo.Difficulties);
+                        MelonLogger.Msg($"[TrackInfoParser] 난이도: [{string.Join(", ", trackInfo.Difficulties)}]");
                     }
                 }
             }
@@ -181,7 +225,7 @@ namespace sxtg2.Loaders
                 foreach (var part in parts)
                 {
                     string trimmed = part.Trim();
-                    if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int difficulty))
+                    if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int difficulty) && difficulty >= 0)
                     {
                         difficulties.Add(difficulty);
                     }

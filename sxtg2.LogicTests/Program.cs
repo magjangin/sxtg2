@@ -58,6 +58,9 @@ internal static class Program
             ("ConfigValueParser_ToFileUri_EncodesPlusAndUnicode", ConfigValueParser_ToFileUri_EncodesPlusAndUnicode),
             ("ParseBmsFromText_IgnoresMalformedWavKeyAndSpacedHexBpm", ParseBmsFromText_IgnoresMalformedWavKeyAndSpacedHexBpm),
             ("ConfigValueParser_ToFileUri_StripsExtendedPathPrefix", ConfigValueParser_ToFileUri_StripsExtendedPathPrefix),
+            ("ConfigValueParser_ToFileUri_HandlesExtendedUncPrefix", ConfigValueParser_ToFileUri_HandlesExtendedUncPrefix),
+            ("ParseBmsFromText_SupportsStandaloneCarriageReturn", ParseBmsFromText_SupportsStandaloneCarriageReturn),
+            ("ParseBmsFromText_IgnoresZeroTokensWhenChoosingDefinitionTokenWidth", ParseBmsFromText_IgnoresZeroTokensWhenChoosingDefinitionTokenWidth),
         };
 
         var failed = new List<string>();
@@ -862,6 +865,34 @@ internal static class Program
     {
         string uri = ConfigValueParser.ToFileUri(@"\\?\H:\hwa\song #1\music.ogg");
         Assert.True(uri == "file:///H:/hwa/song%20%231/music.ogg", $"확장 길이 경로 URI 변환 실패: {uri}");
+    }
+
+    private static void ConfigValueParser_ToFileUri_HandlesExtendedUncPrefix()
+    {
+        string uri = ConfigValueParser.ToFileUri(@"\\?\UNC\server\share\song #1\music.ogg");
+        Assert.True(uri == "file://server/share/song%20%231/music.ogg", $"확장 UNC 경로 URI 변환 실패: {uri}");
+    }
+
+    private static void ParseBmsFromText_SupportsStandaloneCarriageReturn()
+    {
+        var chart = BmsParser.ParseBmsFromText("#BPM 120\r#00111:0100\r#00211:01");
+        Assert.NotNull(chart, "단독 CR 줄바꿈 차트 해석 실패");
+        Assert.True(chart!.Notes.Count == 2, $"단독 CR 줄바꿈 노트 수 2 기대, 실제 {chart.Notes.Count}");
+    }
+
+    private static void ParseBmsFromText_IgnoresZeroTokensWhenChoosingDefinitionTokenWidth()
+    {
+        string bms = """
+#BPM 120
+#BPM00 999
+#BPM001 240
+#00108:001000
+#00211:01
+""";
+        var chart = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(chart, "결과가 null입니다.");
+        // 0~1마디(4박) @120 = 2.0초, 1~2마디(4박) @240 = 1.0초 → 3.0초
+        Assert.True(Math.Abs(chart!.Notes.Single().Time - 3.0f) < 0.0001f, $"00 휴지 토큰 때문에 3자리 BPM 폭이 왜곡됨: 실제 {chart.Notes.Single().Time}");
     }
 
     private static void TryDelete(string path)

@@ -295,10 +295,19 @@ namespace sxtg2.Helpers.Track
             MelonLogger.Msg(
                 $"[ThumbnailLoader] 자켓 로드: {Path.GetFileName(path)} " +
                 $"({texture.width}x{texture.height})");
-            return Sprite.Create(
-                texture,
-                new Rect(0, 0, texture.width, texture.height),
-                new Vector2(0.5f, 0.5f));
+            try
+            {
+                return Sprite.Create(
+                    texture,
+                    new Rect(0, 0, texture.width, texture.height),
+                    new Vector2(0.5f, 0.5f));
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(texture);
+                texture = null;
+                throw;
+            }
         }
     }
 }

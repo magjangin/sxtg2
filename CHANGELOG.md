@@ -3,6 +3,22 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.10.3] - 2026-12-26
+
+### 수정 / 개선 (10회차 심층 풀코스 감사)
+- **확장 UNC 경로 URI 변환 수정 (`Helpers/ConfigValueParser.cs`):** `ToFileUri`가 `\\?\UNC\server\share\...` 경로를 `file:///UNC/server/...`로 깨뜨리던 문제를 `//?/UNC/` 우선 처리로 수정해 `file://server/share/...`로 변환되도록 보강했습니다.
+- **BMS 파서 줄바꿈·토큰폭 판별 보강 (`Loaders/BmsParser.cs`):** 단독 `\r` 줄바꿈(`LineSeparators`)을 파일/텍스트 양쪽 모두에서 분리하도록 통일하고, `CountDefinedTokens`에서 휴지 토큰(`00`/`000`)을 제외해 `#BPM00`/`#STOP00`가 있어도 2자리/3자리 토큰폭을 정확히 고르게 했습니다.
+- **곡 정보 파서 오매칭·음수 난이도·인코딩 폴백 (`Loaders/TrackInfoParser.cs`):** `Subtitle`/`Sub Title`/`부제`가 `Title`을, `Original Artist`/`Sub Artist`/`Artist URL`이 `Artist`를 덮어쓰던 오매칭을 차단하고 음수 난이도(`-5` → `"-05"`)를 무시하도록 수정했습니다. 또한 BOM 5종 감지 및 엄격 UTF-8 → CP949 → Shift-JIS → UTF-8 폴백 디코딩(`ReadLinesWithFallback`)을 추가했습니다.
+- **설정 파일 인코딩 보존·정규식 타임아웃 (`Helpers/SaveCustomKeyConfig.IO.cs`):** `RewriteConfigValues` 정규식에 1초 타임아웃을 추가하고, `ReadConfigTextWithEncoding`으로 UTF-8/UTF-16/UTF-32 BOM을 감지해 동일 인코딩으로 다시 저장하도록 보강했습니다.
+- **프리뷰 클립 누수·대기 경계·텍스처 예외 안전 (`Features/MusicSelectFeature.cs`, `Helpers/ModHelpers.cs`, `Loaders/CustomNoteLoaders.cs`, `Hooks/NoteVisualHooks.cs`):**
+  - 프리뷰 파일이 없는 커스텀 곡으로 옮겨도 이전 `_loadedPreviewClip`을 해제하고, `WaitForSeconds(clip.length)`에 양수·유한 가드를 추가했습니다.
+  - `ThumbnailLoader.LoadSprite`와 `CustomNoteSpriteLoader.LoadCustomSpritesFromFolder`에서 `Sprite.Create` 예외 시 직전에 만든 `Texture2D`를 파괴해 VRAM 누수를 막았습니다.
+  - `NoteSpeedChaosHook.NoteGeneratorStartPostfix`에서 `notePreGenerateTime`의 양수·유한 가드를 추가했습니다.
+- **테스트 추가 (`sxtg2.LogicTests`):** `ConfigValueParser_ToFileUri_HandlesExtendedUncPrefix`, `ParseBmsFromText_SupportsStandaloneCarriageReturn`, `ParseBmsFromText_IgnoresZeroTokensWhenChoosingDefinitionTokenWidth` 3건을 추가했습니다(총 51개).
+
+### 검증
+- Release x64 빌드(경고 0), `sxtg2.LogicTests` 51개 통과. **게임 실행은 하지 않았습니다.**
+
 ## [1.10.2] - 2026-12-26
 
 ### 수정
