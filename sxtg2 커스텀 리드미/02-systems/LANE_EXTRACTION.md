@@ -115,7 +115,7 @@ var noteList = itemProp.GetValue(laneData, new object[] { 0 });
 
 ## 3) 레인별 "추출" (읽기/분석) - NoteDataExtractor
 
-**파일**: [`sxtg2-mod/Processors/NoteDataExtractor.cs`](../sxtg2-mod/Processors/NoteDataExtractor.cs)
+**파일**: `sxtg2-mod/Processors/NoteDataExtractor.cs`
 
 ### 목적
 

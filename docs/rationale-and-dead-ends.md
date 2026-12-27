@@ -27,6 +27,11 @@
 - `sxtg2-mod\Hooks\AudioHooks.cs:296` — `VideoPlayer.url`에는 `Uri.AbsoluteUri` 대신 `Path.GetFullPath(bgaFilePath)` 원본 경로를 넘긴다. Unity `2020.3.9f1`의 `WindowsMediaFoundation`은 `%20`·UTF-8 퍼센트 인코딩을 디코딩하지 않고 문자 그대로 열어 `received empty file`과 검은 화면을 낸다(2026-12-19 실게임 확인). `Prepare()` 전 `activeSelf`를 켜고 `BGABGMSyncHook`에서 `isPrepared`를 확인한다. (`UnityWebRequest`용 BGM/프리뷰는 `AbsoluteUri`를 유지.) 같은 증상은 다른 Unity 버전에서 다르다: `2022.3.62f2`(PUMP IT UP RISE·DEFLATE)는 퍼센트 인코딩 URI도 디코딩해 재생된다(2026-12-18 PIU 로그 `VideoPlayer 준비 완료`). 원본 경로는 2020.3·2022.3·Unity 6 모두에서 재생이 확인된 형태다.
 - `sxtg2-mod\Hooks\AudioHooks.cs:145` — `BGABGMSyncHook`은 루프가 아닌 영상이 BGM보다 짧아 이미 끝났으면(`BgaSyncMath.IsPastEnd`) 손대지 않는다. 끝난 영상은 `isPlaying=false`라 예전 코드는 곡 끝까지 매 프레임 `time = BGM`·`Play()`를 다시 불렀다. 루프 영상은 BGM 시간을 길이로 나눈 나머지와 비교한다(v1.6.6, 뮤즈대시2 이식본 `BgaSyncRules`에서 되가져옴).
 
+### BMS 해석: 줄 순서가 뜻을 바꾸면 안 된다 (v1.10.4)
+- 게이트(`04`/`05`)는 채널을 가리지 않고 레인 9 하나로 모인다. 시각으로만 정렬하면 같은 시각의 시작과 끝은 파일 줄 순서대로 남아, 앞 게이트가 닫히는 순간 다른 채널에서 다음 게이트를 열면 길이가 0이 됐다(`Loaders/BmsParser.cs`의 `MoveSameTimeEndFirst`).
+- "끝을 항상 시작보다 앞에" 정렬하면 안 된다. 앞에 열린 게이트가 없을 때는 끝이 짝 없는 표시가 되고, 시작과 끝이 같은 시각인 게이트의 결과도 바뀐다. **열린 게이트가 있을 때만** 끝을 앞으로 옮긴다.
+- 확인 방법: 같은 채보를 줄 섞기·줄바꿈 종류·주석·빈 줄·값 폭으로 바꿔 쓰고 결과가 같은지 본다.
+
 ## 2. 시도했다가 실패한 것들 (Dead Ends)
 
 같은 방법을 다시 시도하기 전에 반드시 해당 위치를 읽을 것.

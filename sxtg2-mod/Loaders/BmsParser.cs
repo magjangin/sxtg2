@@ -366,7 +366,7 @@ namespace sxtg2.Loaders
                 .Select(group => new
                 {
                     Lane = group.Key,
-                    Notes = group.OrderBy(note => note.Time)
+                    Notes = group.OrderBy(note => note.Time).ToList()
                 }))
             {
                 NoteType startType = laneGroup.Lane == 9
@@ -377,8 +377,13 @@ namespace sxtg2.Loaders
                     : NoteType.HoldEnd;
                 ParsedNote pending = null;
 
-                foreach (var note in laneGroup.Notes)
+                List<ParsedNote> ordered = laneGroup.Notes;
+                for (int i = 0; i < ordered.Count; i++)
                 {
+                    if (pending != null && ordered[i].NoteType == startType)
+                        MoveSameTimeEndFirst(ordered, i, endType);
+
+                    ParsedNote note = ordered[i];
                     if (note.NoteType == startType)
                     {
                         if (pending != null)
@@ -401,6 +406,25 @@ namespace sxtg2.Loaders
 
                 if (pending != null)
                     AddUnpaired(statistics.MissingEndNotes, laneGroup.Lane, pending);
+            }
+        }
+
+        /// <summary>
+        /// 앞 홀드가 열려 있는데 같은 시각에 시작이 끝보다 먼저 놓였으면 끝을 앞으로 옮긴다.
+        /// OPEN 게이트는 여러 채널이 레인 9 하나로 모여, 게이트가 닫히는 시각에 다른 채널에서 다음 게이트를 열면
+        /// 파일 줄 순서에 따라 시작이 먼저 온다. 그대로 짝지으면 앞 게이트는 끝을 잃고 뒤 게이트는 길이가 0이 된다.
+        /// </summary>
+        private static void MoveSameTimeEndFirst(List<ParsedNote> notes, int start, NoteType endType)
+        {
+            for (int i = start + 1; i < notes.Count && notes[i].Time == notes[start].Time; i++)
+            {
+                if (notes[i].NoteType != endType)
+                    continue;
+
+                ParsedNote end = notes[i];
+                notes.RemoveAt(i);
+                notes.Insert(start, end);
+                return;
             }
         }
 

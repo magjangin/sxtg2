@@ -117,7 +117,7 @@ var noteList = itemProp.GetValue(laneData, new object[] { 0 });
 
 ## 3) 按轨道“提取”(读取/分析) - NoteDataExtractor
 
-**文件**: [`sxtg2-mod/Processors/NoteDataExtractor.cs`](../../sxtg2-mod/Processors/NoteDataExtractor.cs)
+**文件**: `sxtg2-mod/Processors/NoteDataExtractor.cs`
 
 ### 目的
 

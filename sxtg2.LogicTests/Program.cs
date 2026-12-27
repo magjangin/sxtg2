@@ -14,6 +14,7 @@ internal static class Program
             ("ParseBmsFromText_UsesThreeCharacterNoteValuesForExtendedWavKeys", ParseBmsFromText_UsesThreeCharacterNoteValuesForExtendedWavKeys),
             ("ParseBmsFromText_UsesBpmRegardlessOfHeaderOrder", ParseBmsFromText_UsesBpmRegardlessOfHeaderOrder),
             ("ParseBmsFromText_PairsOpenAndCloseNotes", ParseBmsFromText_PairsOpenAndCloseNotes),
+            ("ParseBmsFromText_PairsBackToBackGatesInAnyLineOrder", ParseBmsFromText_PairsBackToBackGatesInAnyLineOrder),
             ("ParseBmsFileWithStatistics_DetectsMissingAndOrphanEnd", ParseBmsFileWithStatistics_DetectsMissingAndOrphanEnd),
             ("ParseBmsFileWithStatistics_UsesCacheForSamePath", ParseBmsFileWithStatistics_UsesCacheForSamePath),
             ("ParseBmsFromText_AppliesHexBpmChange", ParseBmsFromText_AppliesHexBpmChange),
@@ -305,6 +306,29 @@ internal static class Program
         Assert.True(open.Length > 0f, "Open/Close 길이가 계산되지 않았습니다.");
         Assert.True(result.Statistics.CloseNotes == 1,
             $"예상 Close 통계 1, 실제 {result.Statistics.CloseNotes}");
+    }
+
+    private static void ParseBmsFromText_PairsBackToBackGatesInAnyLineOrder()
+    {
+        // 2마디 첫 박자에 앞 게이트가 닫히고(채널 13) 다른 채널(11)에서 다음 게이트가 열린다. 120 BPM이라 한 마디 2초.
+        foreach (string bms in new[]
+        {
+            "#BPM 120\n#00113:04\n#00211:04\n#00213:05\n#00311:05\n",
+            "#BPM 120\n#00113:04\n#00213:05\n#00211:04\n#00311:05\n",
+        })
+        {
+            var result = BmsParser.ParseBmsFromText(bms);
+            Assert.NotNull(result, "결과가 null입니다.");
+            float[] lengths = result!.Notes
+                .Where(note => note.NoteType == BmsParser.NoteType.Open)
+                .OrderBy(note => note.Time)
+                .Select(note => note.Length)
+                .ToArray();
+            Assert.True(lengths.Length == 2 && lengths.All(length => Math.Abs(length - 2f) < 0.0001f),
+                $"예상 게이트 길이 2, 2초, 실제 {string.Join(", ", lengths)}");
+            Assert.True(result.Statistics.MissingEndNotes.Count == 0 && result.Statistics.OrphanEndNotes.Count == 0,
+                "짝이 맞는 게이트를 짝 없음으로 셌습니다.");
+        }
     }
 
     private static void ParseBmsFileWithStatistics_DetectsMissingAndOrphanEnd()

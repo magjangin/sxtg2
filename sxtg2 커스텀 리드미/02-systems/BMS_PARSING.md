@@ -367,8 +367,8 @@ public class ParsedNote
 ## 관련 문서
 
 - [GAME_LOGIC.md](GAME_LOGIC.md): 게임 로직 분석 및 노트 생성 과정
-- [IMPLEMENTATION.md](IMPLEMENTATION.md): 구현 상세 및 후킹 과정
-- [DOCUMENTATION.md](DOCUMENTATION.md): 종합 참조 문서
+- [IMPLEMENTATION.md](../03-development/IMPLEMENTATION.md): 구현 상세 및 후킹 과정
+- [DOCUMENTATION.md](../00-overview/DOCUMENTATION.md): 종합 참조 문서
 
 
 

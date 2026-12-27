@@ -4,7 +4,7 @@
 
 ## 4) レーン別「型抽出」(実際の型/コンストラクタキャッシュ) - SXGTDataHook
 
-**ファイル**: [`sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs`](../../sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs)
+**ファイル**: `sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs`
 
 ### なぜ型抽出が必要か？
 
@@ -292,7 +292,7 @@ if (_holdNoteDurationConstructor != null)
 
 ## 5) レーン別「削除」(Clear/RemoveAt) - SXGTDataHook.ClearAllNotes
 
-**ファイル**: [`sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs`](../../sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs)
+**ファイル**: `sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs`
 
 ### 目的
 
@@ -528,8 +528,8 @@ for (int lane = 0; lane <= 9; lane++)
 ```
 
 **使用箇所**:
-- [`NoteDataExtractor.cs`](../../sxtg2-mod/Processors/NoteDataExtractor.cs) - `ExtractNoteData`
-- [`SXGTDataHook.cs`](../../sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs) - `ClearAllNotes`
+- `NoteDataExtractor.cs` - `ExtractNoteData`
+- `SXGTDataHook.cs` - `ClearAllNotes`
 - [`CustomChartInjector.cs`](../../sxtg2-mod/Processors/CustomChartInjector.cs) - ノーツ注入
 
 ### レーン範囲選択の根拠

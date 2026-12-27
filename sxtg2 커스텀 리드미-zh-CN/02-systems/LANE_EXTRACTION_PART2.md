@@ -4,7 +4,7 @@
 
 ## 4) 按轨道“类型提取”(实际类型/构造函数缓存) - SXGTDataHook
 
-**文件**: [`sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs`](../../sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs)
+**文件**: `sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs`
 
 ### 为什么需要类型提取？
 
@@ -292,7 +292,7 @@ if (_holdNoteDurationConstructor != null)
 
 ## 5) 按轨道“移除”(Clear/RemoveAt) - SXGTDataHook.ClearAllNotes
 
-**文件**: [`sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs`](../../sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs)
+**文件**: `sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs`
 
 ### 目的
 
@@ -528,8 +528,8 @@ for (int lane = 0; lane <= 9; lane++)
 ```
 
 **使用位置**:
-- [`NoteDataExtractor.cs`](../../sxtg2-mod/Processors/NoteDataExtractor.cs) - `ExtractNoteData`
-- [`SXGTDataHook.cs`](../../sxtg2-mod/Hooks/SXGT/SXGTDataHook.cs) - `ClearAllNotes`
+- `NoteDataExtractor.cs` - `ExtractNoteData`
+- `SXGTDataHook.cs` - `ClearAllNotes`
 - [`CustomChartInjector.cs`](../../sxtg2-mod/Processors/CustomChartInjector.cs) - 音符注入
 
 ### 轨道范围选择依据

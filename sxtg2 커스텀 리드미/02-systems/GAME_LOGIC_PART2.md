@@ -273,8 +273,8 @@ CreateGameNote(parsedNote, noteDataType)
 ## 관련 문서
 
 - [BMS_PARSING.md](BMS_PARSING.md): BMS 파일 파싱 상세
-- [IMPLEMENTATION.md](IMPLEMENTATION.md): 구현 상세 및 후킹 과정
-- [DOCUMENTATION.md](DOCUMENTATION.md): 종합 참조 문서
+- [IMPLEMENTATION.md](../03-development/IMPLEMENTATION.md): 구현 상세 및 후킹 과정
+- [DOCUMENTATION.md](../00-overview/DOCUMENTATION.md): 종합 참조 문서
 
 
 
