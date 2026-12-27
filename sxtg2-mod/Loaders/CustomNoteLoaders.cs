@@ -107,8 +107,7 @@ namespace sxtg2.Loaders
             if (!Directory.Exists(folderPath))
                 return;
 
-            string[] files = Directory.GetFiles(folderPath, "*.png", SearchOption.TopDirectoryOnly);
-            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            string[] files = SharedFile.ListSongFiles(folderPath, "*.png");
 
             foreach (string file in files)
             {

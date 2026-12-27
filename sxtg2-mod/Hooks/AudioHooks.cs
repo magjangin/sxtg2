@@ -38,11 +38,8 @@ namespace sxtg2.Hooks.Audio
                 return null;
             }
 
-            var files = Directory.GetFiles(folder, "*.mp4", SearchOption.TopDirectoryOnly);
-            if (files.Length == 0)
-                return null;
-            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
-            return files[0];
+            var files = SharedFile.ListSongFiles(folder, "*.mp4");
+            return files.Length > 0 ? files[0] : null;
         }
     }
 
@@ -103,12 +100,9 @@ namespace sxtg2.Hooks.Audio
 
             foreach (var pattern in AudioPatterns)
             {
-                var files = Directory.GetFiles(folder, pattern, SearchOption.TopDirectoryOnly);
+                var files = SharedFile.ListSongFiles(folder, pattern);
                 if (files.Length > 0)
-                {
-                    Array.Sort(files, StringComparer.OrdinalIgnoreCase);
                     return files[0];
-                }
             }
 
             return null;

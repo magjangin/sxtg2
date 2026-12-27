@@ -83,12 +83,11 @@ namespace sxtg2.Loaders
             try
             {
                 // txt 파일 목록 가져오기
-                var txtFiles = Directory.GetFiles(albumFolder, "*.txt", SearchOption.TopDirectoryOnly);
+                var txtFiles = SharedFile.ListSongFiles(albumFolder, "*.txt");
                 if (txtFiles.Length == 0)
                 {
                     return null;
                 }
-                Array.Sort(txtFiles, StringComparer.OrdinalIgnoreCase);
 
                 // 1. {searchKey}.txt 파일 찾기
                 if (!string.IsNullOrEmpty(searchKey))
@@ -145,7 +144,7 @@ namespace sxtg2.Loaders
             else
                 text = DecodeWithoutBom(raw);
 
-            return text.Split(LineSeparators, StringSplitOptions.None);
+            return SharedFile.Compose(text).Split(LineSeparators, StringSplitOptions.None);
         }
 
         private static string DecodeWithoutBom(byte[] raw)

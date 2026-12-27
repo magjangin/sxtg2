@@ -83,9 +83,7 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(val))
                 return defaultValue;
 
-            if (!float.TryParse(val.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out float parsed) ||
-                float.IsNaN(parsed) ||
-                float.IsInfinity(parsed))
+            if (!ConfigValueParser.TryParseNumber(val, out float parsed))
             {
                 MelonLogger.Warning($"[SaveCustomKey] {key} 값을 숫자로 읽지 못했습니다: \"{val}\" → 기본값 {defaultValue:0.###} 유지");
                 return defaultValue;
