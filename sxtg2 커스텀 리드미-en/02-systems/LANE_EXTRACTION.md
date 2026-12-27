@@ -12,12 +12,12 @@ This document explains the logic for **extracting, analyzing, and removing notes
 1. [What is `laneData`?](#1-what-is-lanedata)
 2. [Per-Lane Access — Common Reflection Pattern](#2-per-lane-access--common-reflection-pattern)
 3. [Per-Lane "Extraction" (Read/Analyze) — `NoteDataExtractor`](#3-per-lane-extraction-readanalyze--notedataextractor)
-4. [Per-Lane "Type Extraction" (Actual Type/Constructor Cache) — `SXGTDataHook`](#4-per-lane-type-extraction-actual-typeconstructor-cache--sxgtdatahook)
-5. [Per-Lane "Removal" (`Clear`/`RemoveAt`) — `SXGTDataHook.ClearAllNotes`](#5-per-lane-removal-clearremoveat--sxgtdatahookclearallnotes)
-6. [Why Is the Lane Range 0–9?](#6-why-is-the-lane-range-09)
-7. [Debugging Checklist](#7-debugging-checklist)
-8. [Performance Optimization Tips](#8-performance-optimization-tips)
-9. [Summary](#9-summary)
+4. [Per-Lane "Type Extraction" (Actual Type/Constructor Cache) — `SXGTDataHook`](LANE_EXTRACTION_PART2.md#4-per-lane-type-extraction-actual-typeconstructor-cache--sxgtdatahook)
+5. [Per-Lane "Removal" (`Clear`/`RemoveAt`) — `SXGTDataHook.ClearAllNotes`](LANE_EXTRACTION_PART2.md#5-per-lane-removal-clearremoveat--sxgtdatahookclearallnotes)
+6. [Why Is the Lane Range 0–9?](LANE_EXTRACTION_PART2.md#6-why-is-the-lane-range-09)
+7. [Debugging Checklist](LANE_EXTRACTION_PART3.md#7-debugging-checklist)
+8. [Performance Optimization Tips](LANE_EXTRACTION_PART3.md#8-performance-optimization-tips)
+9. [Summary](LANE_EXTRACTION_PART3.md#9-summary)
 
 ---
 

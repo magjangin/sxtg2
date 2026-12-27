@@ -12,8 +12,8 @@ This document analyzes the actual game logic of **Sixtar Gate: STARTRAIL**. It e
 2. [`laneData` Structure](#lanedata-structure)
 3. [Note Creation Process](#note-creation-process)
 4. [Type Extraction Process](#type-extraction-process)
-5. [Execution Timing](#execution-timing)
-6. [Key Method Call Sequence](#key-method-call-sequence)
+5. [Execution Timing](GAME_LOGIC_PART2.md#execution-timing)
+6. [Key Method Call Sequence](GAME_LOGIC_PART2.md#key-method-call-sequence)
 
 ---
 

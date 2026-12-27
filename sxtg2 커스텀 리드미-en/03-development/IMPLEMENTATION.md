@@ -13,7 +13,7 @@ This document explains the implementation details and hooking flow of the **`sxt
 3. [Note Injection Implementation](#note-injection-implementation)
 4. [Constructor Invocation Implementation](#constructor-invocation-implementation)
 5. [Field Assignment Implementation](#field-assignment-implementation)
-6. [BGA/BGM Replacement Implementation](#bgabgm-replacement-implementation)
+6. [BGA/BGM Replacement Implementation](IMPLEMENTATION_PART2.md#bgabgm-replacement-implementation)
 
 ---
 
