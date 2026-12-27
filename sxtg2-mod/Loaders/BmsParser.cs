@@ -5,6 +5,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using MelonLoader;
+using sxtg2.Helpers;
 
 namespace sxtg2.Loaders
 {
@@ -118,7 +119,7 @@ namespace sxtg2.Loaders
                     }
                 }
 
-                var result = ParseBmsFromLines(File.ReadAllText(fullPath, Encoding.UTF8).Split(LineSeparators, StringSplitOptions.None));
+                var result = ParseBmsFromLines(SharedFile.ReadAllText(fullPath).Split(LineSeparators, StringSplitOptions.None));
                 if (result != null)
                 {
                     lock (CacheLock)

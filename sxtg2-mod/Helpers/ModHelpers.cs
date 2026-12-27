@@ -283,7 +283,7 @@ namespace sxtg2.Helpers.Track
 
         private static Sprite LoadSprite(string path, out Texture2D texture)
         {
-            byte[] bytes = File.ReadAllBytes(path);
+            byte[] bytes = SharedFile.ReadAllBytes(path);
             texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             if (!texture.LoadImage(bytes))
             {

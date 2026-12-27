@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using MelonLoader;
+using sxtg2.Helpers;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -113,7 +114,7 @@ namespace sxtg2.Loaders
             {
                 try
                 {
-                    byte[] bytes = File.ReadAllBytes(file);
+                    byte[] bytes = SharedFile.ReadAllBytes(file);
                     var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
 
                     if (texture.LoadImage(bytes))

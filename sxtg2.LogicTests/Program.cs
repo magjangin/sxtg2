@@ -67,6 +67,8 @@ internal static class Program
             ("TrackInfo_ReadsFullWidthColonAndCjkKeys", TrackInfo_ReadsFullWidthColonAndCjkKeys),
             ("LegacyTextDecoder_ReadsKoreanAndJapaneseFiles", LegacyTextDecoder_ReadsKoreanAndJapaneseFiles),
             ("ConfigValueParser_TrySplitSetting_AcceptsColonAndTrailingComment", ConfigValueParser_TrySplitSetting_AcceptsColonAndTrailingComment),
+            ("ConfigFileText_KeepsKoreanInAnsiFile", ConfigFileText_KeepsKoreanInAnsiFile),
+            ("SongFiles_AreReadWhileAnotherProgramKeepsThemOpen", SongFiles_AreReadWhileAnotherProgramKeepsThemOpen),
         };
 
         var failed = new List<string>();
@@ -531,6 +533,37 @@ internal static class Program
         Assert.True(ConfigValueParser.TrySplitSetting("Name =", out _, out string empty) && empty == "", "빈 값");
         foreach (string line in new[] { null, "", "  ", "# AutoPlay=1", "// AutoPlay=1", "AutoPlay", "=1" })
             Assert.True(!ConfigValueParser.TrySplitSetting(line, out _, out _), $"'{line}'을 설정으로 봄");
+    }
+
+    private static void ConfigFileText_KeepsKoreanInAnsiFile()
+    {
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        const string text = "# 오토 플레이 (1 = 켜짐, 0 = 꺼짐)\r\nAutoPlay=켜짐\r\nCustomNotes=0\r\n";
+        foreach (var encoding in new[] { System.Text.Encoding.GetEncoding(949), new System.Text.UTF8Encoding(false), new System.Text.UTF8Encoding(true), System.Text.Encoding.Unicode, System.Text.Encoding.BigEndianUnicode, System.Text.Encoding.UTF32 })
+        {
+            byte[] raw = encoding.GetPreamble().Concat(encoding.GetBytes(text)).ToArray();
+            string got = ConfigFileText.Decode(raw, out var writeAs);
+            Assert.True(got == text, $"{encoding.WebName}: '{got}'");
+            string again = ConfigFileText.Decode(writeAs.GetPreamble().Concat(writeAs.GetBytes(got)).ToArray(), out _);
+            Assert.True(again == text, $"{encoding.WebName}로 읽어 고쳐 쓴 파일이 깨짐: '{again}'");
+        }
+        Assert.True(ConfigFileText.Decode(new byte[0], out _) == "", "빈 파일");
+    }
+
+    private static void SongFiles_AreReadWhileAnotherProgramKeepsThemOpen()
+    {
+        string path = Path.Combine(Path.GetTempPath(), "sxtg2-" + Guid.NewGuid().ToString("N") + ".bms");
+        try
+        {
+            File.WriteAllText(path, "#BPM 120\n#00111:01\n");
+            using var editor = new FileStream(path, FileMode.Open, FileAccess.ReadWrite, FileShare.ReadWrite);
+            Assert.True(SharedFile.ReadAllBytes(path).Length == new FileInfo(path).Length, "바이트 수가 다름");
+            Assert.True(BmsParser.ParseBmsFileWithStatistics(path)?.Notes.Count == 1, "열려 있는 채보를 읽지 못함");
+        }
+        finally
+        {
+            File.Delete(path);
+        }
     }
 
     private static void ParseFlexibleBool_SupportsComprehensiveTrueFalseKeywords()

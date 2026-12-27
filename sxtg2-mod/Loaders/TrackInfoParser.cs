@@ -4,6 +4,7 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using MelonLoader;
+using sxtg2.Helpers;
 
 namespace sxtg2.Loaders
 {
@@ -129,7 +130,7 @@ namespace sxtg2.Loaders
 
         private static string[] ReadLinesWithFallback(string filePath)
         {
-            byte[] raw = File.ReadAllBytes(filePath);
+            byte[] raw = SharedFile.ReadAllBytes(filePath);
             string text;
             if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
                 text = new UTF8Encoding(false, false).GetString(raw, 3, raw.Length - 3);
