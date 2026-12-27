@@ -28,10 +28,41 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(val))
                 return defaultValue;
 
-            var s = val.Trim();
+            var s = ToHalfWidth(val);
             if (TrueWords.Contains(s))
                 return true;
             return !FalseWords.Contains(s) && defaultValue;
+        }
+
+        /// <summary>한글·일본어 입력 상태에서 전각으로 들어간 영문·숫자·기호("１", "ｏｎ")를 보통 글자로 바꾸고 앞뒤 공백을 뗀다.</summary>
+        public static string ToHalfWidth(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return string.Empty;
+            char[] changed = null;
+            for (int i = 0; i < text.Length; i++)
+            {
+                char c = text[i];
+                char half = c >= '\uFF01' && c <= '\uFF5E' ? (char)(c - 0xFEE0) : c == '\u3000' ? ' ' : c == '\u2212' ? '-' : c;
+                if (half == c)
+                    continue;
+                changed = changed ?? text.ToCharArray();
+                changed[i] = half;
+            }
+            return (changed == null ? text : new string(changed)).Trim();
+        }
+
+        /// <summary>
+        /// 설정의 숫자. 전각 숫자를 읽고, 마침표 없이 쉼표가 하나뿐이면 소수점으로 본다(쉼표 소수점 지역의 "1,5"). 다른 커스텀 모드의 config.txt와 같은 규칙이다.
+        /// </summary>
+        public static bool TryParseNumber(string text, out float value)
+        {
+            string half = ToHalfWidth(text);
+            int comma = half.IndexOf(',');
+            if (comma >= 0 && comma == half.LastIndexOf(',') && half.IndexOf('.') < 0)
+                half = half.Replace(',', '.');
+            return float.TryParse(half, NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
+                   !float.IsNaN(value) && !float.IsInfinity(value);
         }
 
         private static readonly char[] KeyValueSeparators = { '=', ':', '＝', '：' };
@@ -73,7 +104,7 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(val))
                 return false;
 
-            var s = val.Trim().ToLowerInvariant();
+            var s = ToHalfWidth(val).ToLowerInvariant();
 
             if (s == "0" || s == "rect" || s == "rectangle" || s == "square" || s == "사각" || s == "사각형" || s == "false" || s == "off")
             {
@@ -230,6 +261,19 @@ namespace sxtg2.Helpers
     /// </summary>
     public static class SharedFile
     {
+        /// <summary>
+        /// 폴더 바로 아래에서 이름 규칙에 맞는 파일을 이름순으로 돌려준다. macOS가 USB·네트워크 폴더에 남기는 부속 파일(<c>._이름</c>)은 뺀다:
+        /// 확장자가 진짜와 같고 이름순 맨 앞이라, <c>._chart.bms</c>가 진짜 채보 대신 골라져 노트 없는 곡이 됐다.
+        /// </summary>
+        public static string[] ListSongFiles(string folder, string pattern)
+        {
+            string[] files = Array.FindAll(
+                Directory.GetFiles(folder, pattern, SearchOption.TopDirectoryOnly),
+                path => !Path.GetFileName(path).StartsWith("._", StringComparison.Ordinal));
+            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+            return files;
+        }
+
         public static byte[] ReadAllBytes(string path)
         {
             using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
@@ -237,6 +281,24 @@ namespace sxtg2.Helpers
             {
                 stream.CopyTo(buffer);
                 return buffer.Length == buffer.Capacity ? buffer.GetBuffer() : buffer.ToArray();
+            }
+        }
+
+        /// <summary>
+        /// 맥에서 만든 파일·폴더 이름의 풀어 쓴 한글(자모 분리)을 합친다. 합치지 않으면 "제목" 같은 이름표를 못 알아보고 화면 글자도 깨진다.
+        /// 게임 Mono의 Normalize는 정상 동작한다(IL2CPP 게임의 .NET에서는 동작하지 않으므로 그쪽에 옮기지 말 것).
+        /// </summary>
+        public static string Compose(string text)
+        {
+            if (string.IsNullOrEmpty(text))
+                return text;
+            try
+            {
+                return text.Normalize(NormalizationForm.FormC);
+            }
+            catch (ArgumentException)
+            {
+                return text;
             }
         }
 

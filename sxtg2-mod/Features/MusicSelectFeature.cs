@@ -87,12 +87,7 @@ namespace sxtg2.Features
         {
             foreach (string pattern in BmsPatterns)
             {
-                string match = Directory.EnumerateFiles(
-                    folder,
-                    pattern,
-                    SearchOption.TopDirectoryOnly)
-                    .OrderBy(path => path, StringComparer.OrdinalIgnoreCase)
-                    .FirstOrDefault();
+                string match = SharedFile.ListSongFiles(folder, pattern).FirstOrDefault();
                 if (match != null)
                     return match;
             }

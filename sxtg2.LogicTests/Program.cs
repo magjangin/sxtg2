@@ -69,6 +69,9 @@ internal static class Program
             ("ConfigValueParser_TrySplitSetting_AcceptsColonAndTrailingComment", ConfigValueParser_TrySplitSetting_AcceptsColonAndTrailingComment),
             ("ConfigFileText_KeepsKoreanInAnsiFile", ConfigFileText_KeepsKoreanInAnsiFile),
             ("SongFiles_AreReadWhileAnotherProgramKeepsThemOpen", SongFiles_AreReadWhileAnotherProgramKeepsThemOpen),
+            ("ListSongFiles_SkipsMacSidecarFiles", ListSongFiles_SkipsMacSidecarFiles),
+            ("Config_ReadsFullWidthAndCommaDecimal", Config_ReadsFullWidthAndCommaDecimal),
+            ("TrackInfo_FromMacJoinsHangul", TrackInfo_FromMacJoinsHangul),
         };
 
         var failed = new List<string>();
@@ -563,6 +566,53 @@ internal static class Program
         finally
         {
             File.Delete(path);
+        }
+    }
+
+    private static void Config_ReadsFullWidthAndCommaDecimal()
+    {
+        foreach (var (text, expected) in new[] { ("1.5", 1.5f), ("１．５", 1.5f), ("1,5", 1.5f), ("－３", -3f), ("\u22123", -3f), ("　30　", 30f) })
+            Assert.True(ConfigValueParser.TryParseNumber(text, out float value) && value == expected, $"'{text}' → {value}");
+        foreach (string text in new[] { "1,000.5", "1,2,3", "abc", "NaN", "", null })
+            Assert.True(!ConfigValueParser.TryParseNumber(text, out _), $"'{text}'을(를) 숫자로 읽음");
+        Assert.True(ConfigValueParser.ParseFlexibleBool("１", false) && !ConfigValueParser.ParseFlexibleBool("ＯＦＦ", true), "전각 켜기/끄기");
+        Assert.True(ConfigValueParser.TryParseShapeSetting("２", true, out int shape) && shape == 2, "전각 모양 번호");
+    }
+
+    private static void TrackInfo_FromMacJoinsHangul()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "sxtg2-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            File.WriteAllText(Path.Combine(folder, "info.txt"), "\u110C\u1166\u1106\u1169\u11A8 : \u1107\u1161\u1105\u1161\u11B7\n");
+            string title = TrackInfoParser.ParseTrackInfo(folder, null)?.Title;
+            Assert.True(title == "바람", $"제목 '{title}'");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
+        }
+    }
+
+    private static void ListSongFiles_SkipsMacSidecarFiles()
+    {
+        string folder = Path.Combine(Path.GetTempPath(), "sxtg2-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(folder);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(folder, "._chart.bms"), new byte[4096]);
+            File.WriteAllText(Path.Combine(folder, "chart.bms"), "#BPM 120\n");
+            File.WriteAllText(Path.Combine(folder, "b.bms"), "#BPM 120\n");
+            File.WriteAllBytes(Path.Combine(folder, "._info.txt"), new byte[4096]);
+            File.WriteAllText(Path.Combine(folder, "readme2.txt"), "곡 제목 : 진짜\n");
+            string[] names = Array.ConvertAll(SharedFile.ListSongFiles(folder, "*.bms"), Path.GetFileName);
+            Assert.True(string.Join("|", names) == "b.bms|chart.bms", "골라진 파일: " + string.Join("|", names));
+            Assert.True(TrackInfoParser.ParseTrackInfo(folder, null)?.Title == "진짜", "부속 파일을 곡 정보로 읽음");
+        }
+        finally
+        {
+            Directory.Delete(folder, recursive: true);
         }
     }
 
