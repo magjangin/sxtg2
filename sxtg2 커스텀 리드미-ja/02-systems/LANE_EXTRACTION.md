@@ -12,12 +12,12 @@
 1. [laneDataとは何か？](#1-lanedataとは何か)
 2. [レーン別アクセス - 共通リフレクションパターン](#2-レーン別アクセス---共通リフレクションパターン)
 3. [レーン別「抽出」(読取/分析) - NoteDataExtractor](#3-レーン別抽出読取分析---notedataextractor)
-4. [レーン別「型抽出」(コンストラクタキャッシュ) - SXGTDataHook](#4-レーン別型抽出実際の型コンストラクタキャッシュ---sxgtdatahook)
-5. [レーン別「削除」(Clear/RemoveAt) - SXGTDataHook.ClearAllNotes](#5-レーン別削除clearremoveat---sxgtdatahookclearallnotes)
-6. [なぜレーン範囲は0〜9なのか？](#6-なぜレーン範囲は09なのか)
-7. [デバッグチェックリスト](#7-デバッグチェックリスト)
-8. [パフォーマンス最適化のヒント](#8-パフォーマンス最適化のヒント)
-9. [要約](#9-要約)
+4. [レーン別「型抽出」(コンストラクタキャッシュ) - SXGTDataHook](LANE_EXTRACTION_PART2.md#4-レーン別型抽出実際の型コンストラクタキャッシュ---sxgtdatahook)
+5. [レーン別「削除」(Clear/RemoveAt) - SXGTDataHook.ClearAllNotes](LANE_EXTRACTION_PART2.md#5-レーン別削除clearremoveat---sxgtdatahookclearallnotes)
+6. [なぜレーン範囲は0〜9なのか？](LANE_EXTRACTION_PART2.md#6-なぜレーン範囲は09なのか)
+7. [デバッグチェックリスト](LANE_EXTRACTION_PART3.md#7-デバッグチェックリスト)
+8. [パフォーマンス最適化のヒント](LANE_EXTRACTION_PART3.md#8-パフォーマンス最適化のヒント)
+9. [要約](LANE_EXTRACTION_PART3.md#9-要約)
 
 ---
 

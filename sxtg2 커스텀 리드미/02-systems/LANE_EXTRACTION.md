@@ -10,12 +10,12 @@
 1. [laneData는 무엇인가?](#1-lanedata는-무엇인가)
 2. [레인별 접근 - 공통 리플렉션 패턴](#2-레인별-접근---공통-리플렉션-패턴)
 3. [레인별 "추출" (읽기/분석)](#3-레인별-추출-읽기분석---notedataextractor)
-4. [레인별 "타입 추출" (생성자 캐시)](#4-레인별-타입-추출-실제-타입생성자-캐시---sxgtdatahook)
-5. [레인별 "제거" (Clear/RemoveAt)](#5-레인별-제거-clearremoveat---sxgtdatahookclearallnotes)
-6. [레인 범위는 왜 0~9인가?](#6-레인-범위는-왜-09인가)
-7. [디버깅 체크리스트](#7-디버깅-체크리스트)
-8. [성능 최적화 팁](#8-성능-최적화-팁)
-9. [요약](#9-요약)
+4. [레인별 "타입 추출" (생성자 캐시)](LANE_EXTRACTION_PART2.md#4-레인별-타입-추출-실제-타입생성자-캐시---sxgtdatahook)
+5. [레인별 "제거" (Clear/RemoveAt)](LANE_EXTRACTION_PART2.md#5-레인별-제거-clearremoveat---sxgtdatahookclearallnotes)
+6. [레인 범위는 왜 0~9인가?](LANE_EXTRACTION_PART2.md#6-레인-범위는-왜-09인가)
+7. [디버깅 체크리스트](LANE_EXTRACTION_PART3.md#7-디버깅-체크리스트)
+8. [성능 최적화 팁](LANE_EXTRACTION_PART3.md#8-성능-최적화-팁)
+9. [요약](LANE_EXTRACTION_PART3.md#9-요약)
 
 ---
 

@@ -12,12 +12,12 @@
 1. [什么是 laneData？](#1-什么是-lanedata)
 2. [按轨道访问 - 通用反射模式](#2-按轨道访问---通用反射模式)
 3. [按轨道“提取”(读取/分析) - NoteDataExtractor](#3-按轨道提取读取分析---notedataextractor)
-4. [按轨道“类型提取”(构造函数缓存) - SXGTDataHook](#4-按轨道类型提取实际类型构造函数缓存---sxgtdatahook)
-5. [按轨道“移除”(Clear/RemoveAt) - SXGTDataHook.ClearAllNotes](#5-按轨道移除clearremoveat---sxgtdatahookclearallnotes)
-6. [为什么轨道范围是 0~9？](#6-为什么轨道范围是-09)
-7. [调试检查表](#7-调试检查表)
-8. [性能优化建议](#8-性能优化建议)
-9. [总结](#9-总结)
+4. [按轨道“类型提取”(构造函数缓存) - SXGTDataHook](LANE_EXTRACTION_PART2.md#4-按轨道类型提取实际类型构造函数缓存---sxgtdatahook)
+5. [按轨道“移除”(Clear/RemoveAt) - SXGTDataHook.ClearAllNotes](LANE_EXTRACTION_PART2.md#5-按轨道移除clearremoveat---sxgtdatahookclearallnotes)
+6. [为什么轨道范围是 0~9？](LANE_EXTRACTION_PART2.md#6-为什么轨道范围是-09)
+7. [调试检查表](LANE_EXTRACTION_PART3.md#7-调试检查表)
+8. [性能优化建议](LANE_EXTRACTION_PART3.md#8-性能优化建议)
+9. [总结](LANE_EXTRACTION_PART3.md#9-总结)
 
 ---
 
