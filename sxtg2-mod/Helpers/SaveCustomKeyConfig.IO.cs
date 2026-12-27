@@ -30,7 +30,6 @@ namespace sxtg2.Helpers
         private static string ConfigFilePath =>
             Path.Combine(Path.GetDirectoryName(Application.dataPath), "SaveCustomKey", "config.txt");
 
-        private static readonly char[] KeyValueSeparators = { '=' };
         private static readonly string[] LaneCoverKeys = { "Sudden", "SuddenPlus", "Hidden", "HiddenPlus", "FadeIn", "FadeOut" };
 
         private static readonly string[] CustomNotesKeys = { "CustomNotes", "EnableCustomNotes" };
@@ -115,7 +114,7 @@ namespace sxtg2.Helpers
             string text = ReadConfigTextWithEncoding(File.ReadAllBytes(filePath), out Encoding encoding);
 
             var pattern = new Regex(
-                @"^([ \t]*(?:" + string.Join("|", Array.ConvertAll(keys, Regex.Escape)) + @")[ \t]*=)[^\r\n]*",
+                @"^([ \t]*(?:" + string.Join("|", Array.ConvertAll(keys, Regex.Escape)) + @")[ \t]*[=:＝：])[^\r\n]*",
                 RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
                 TimeSpan.FromSeconds(1));
             if (!pattern.IsMatch(text))
@@ -263,22 +262,16 @@ namespace sxtg2.Helpers
                 var unknownKeys = new List<string>();
                 foreach (var line in lines)
                 {
-                    var trimmed = line.Trim();
-                    if (string.IsNullOrEmpty(trimmed) || trimmed.StartsWith("#", StringComparison.Ordinal) || trimmed.StartsWith("//", StringComparison.Ordinal))
+                    if (!ConfigValueParser.TrySplitSetting(line, out string key, out string value))
                         continue;
 
-                    var parts = trimmed.Split(KeyValueSeparators, 2);
-                    if (parts.Length != 2)
-                        continue;
-
-                    var key = parts[0].Trim();
                     if (!SettingsByName.TryGetValue(key, out var setting))
                     {
                         unknownKeys.Add(key);
                         continue;
                     }
 
-                    setting.Parse(parts[1].Trim());
+                    setting.Parse(value);
                     seenKeys.Add(setting.Key);
                 }
 

@@ -10,6 +10,8 @@
 
   <ItemGroup>
     <Compile Include="..\sxtg2-mod\Loaders\BmsParser.cs" Link="UnderTest\BmsParser.cs" />
+    <Compile Include="..\sxtg2-mod\Loaders\LegacyTextDecoder.cs" Link="UnderTest\LegacyTextDecoder.cs" />
+    <Compile Include="..\sxtg2-mod\Loaders\TrackInfoParser.cs" Link="UnderTest\TrackInfoParser.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\LaneCoverBand.cs" Link="UnderTest\LaneCoverBand.cs" />
     <Compile Include="..\sxtg2-mod\Features\HudMotion.cs" Link="UnderTest\HudMotion.cs" />
     <Compile Include="..\sxtg2-mod\Features\JudgmentLabel.cs" Link="UnderTest\JudgmentLabel.cs" />
