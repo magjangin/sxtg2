@@ -30,6 +30,8 @@ namespace sxtg2.Helpers
         private static string ConfigFilePath =>
             Path.Combine(Path.GetDirectoryName(Application.dataPath), "SaveCustomKey", "config.txt");
 
+        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
+
         private static readonly string[] LaneCoverKeys = { "Sudden", "SuddenPlus", "Hidden", "HiddenPlus", "FadeIn", "FadeOut" };
 
         private static readonly string[] CustomNotesKeys = { "CustomNotes", "EnableCustomNotes" };
@@ -83,7 +85,7 @@ namespace sxtg2.Helpers
                     Directory.CreateDirectory(Path.GetDirectoryName(filePath));
                     if (File.Exists(filePath))
                     {
-                        string text = ReadConfigTextWithEncoding(File.ReadAllBytes(filePath), out Encoding encoding);
+                        string text = ConfigFileText.Decode(File.ReadAllBytes(filePath), out Encoding encoding);
                         string updated = text + Environment.NewLine + "CustomNotes=" + value + Environment.NewLine;
                         AtomicFile.WriteAllText(filePath, updated, encoding);
                     }
@@ -111,7 +113,7 @@ namespace sxtg2.Helpers
             if (!File.Exists(filePath))
                 return false;
 
-            string text = ReadConfigTextWithEncoding(File.ReadAllBytes(filePath), out Encoding encoding);
+            string text = ConfigFileText.Decode(File.ReadAllBytes(filePath), out Encoding encoding);
 
             var pattern = new Regex(
                 @"^([ \t]*(?:" + string.Join("|", Array.ConvertAll(keys, Regex.Escape)) + @")[ \t]*[=:＝：])[^\r\n]*",
@@ -124,37 +126,6 @@ namespace sxtg2.Helpers
             if (updated != text)
                 AtomicFile.WriteAllText(filePath, updated, encoding);
             return true;
-        }
-
-        private static string ReadConfigTextWithEncoding(byte[] raw, out Encoding encoding)
-        {
-            if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
-            {
-                encoding = new UTF8Encoding(true);
-                return new UTF8Encoding(false).GetString(raw, 3, raw.Length - 3);
-            }
-            if (raw.Length >= 4 && raw[0] == 0xFF && raw[1] == 0xFE && raw[2] == 0x00 && raw[3] == 0x00)
-            {
-                encoding = new UTF32Encoding(false, true);
-                return Encoding.UTF32.GetString(raw, 4, raw.Length - 4);
-            }
-            if (raw.Length >= 4 && raw[0] == 0x00 && raw[1] == 0x00 && raw[2] == 0xFE && raw[3] == 0xFF)
-            {
-                encoding = new UTF32Encoding(true, true);
-                return new UTF32Encoding(true, false).GetString(raw, 4, raw.Length - 4);
-            }
-            if (raw.Length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
-            {
-                encoding = new UnicodeEncoding(false, true);
-                return Encoding.Unicode.GetString(raw, 2, raw.Length - 2);
-            }
-            if (raw.Length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
-            {
-                encoding = new UnicodeEncoding(true, true);
-                return Encoding.BigEndianUnicode.GetString(raw, 2, raw.Length - 2);
-            }
-            encoding = new UTF8Encoding(false);
-            return encoding.GetString(raw);
         }
 
         /// <summary>
@@ -241,7 +212,7 @@ namespace sxtg2.Helpers
             string[] lines;
             try
             {
-                lines = File.ReadAllLines(filePath, Encoding.UTF8);
+                lines = ConfigFileText.Decode(File.ReadAllBytes(filePath), out _).Split(LineSeparators, StringSplitOptions.None);
             }
             catch (Exception ex)
             {

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
+using sxtg2.Loaders;
 
 namespace sxtg2.Helpers
 {
@@ -170,6 +171,80 @@ namespace sxtg2.Helpers
 
             string s = sceneName.ToLowerInvariant();
             return !s.Contains("loading") && (s.Contains("play") || s.Contains("rhythm") || s.Contains("game"));
+        }
+    }
+
+    /// <summary>
+    /// config.txt의 글자를 읽는다. BOM이 없고 UTF-8도 아니면 메모장 ANSI(CP949)로 저장한 것으로 본다. 전에는 그런 파일도 UTF-8로 읽어
+    /// "켜짐" 같은 낱말이 기본값이 되고, 게임에서 노트 스킨을 바꾸면 깨진 글자가 그대로 저장돼 한국어 주석이 모두 사라졌다.
+    /// <para>encoding은 고쳐 쓸 때 쓴다. 게임 Mono에는 CP949로 쓰는 방법이 없으므로 옛 인코딩 파일은 UTF-8(BOM)로 바꿔 저장한다.</para>
+    /// </summary>
+    public static class ConfigFileText
+    {
+        public static string Decode(byte[] raw, out Encoding encoding)
+        {
+            if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
+            {
+                encoding = new UTF8Encoding(true);
+                return new UTF8Encoding(false).GetString(raw, 3, raw.Length - 3);
+            }
+            if (raw.Length >= 4 && raw[0] == 0xFF && raw[1] == 0xFE && raw[2] == 0x00 && raw[3] == 0x00)
+            {
+                encoding = new UTF32Encoding(false, true);
+                return Encoding.UTF32.GetString(raw, 4, raw.Length - 4);
+            }
+            if (raw.Length >= 4 && raw[0] == 0x00 && raw[1] == 0x00 && raw[2] == 0xFE && raw[3] == 0xFF)
+            {
+                encoding = new UTF32Encoding(true, true);
+                return new UTF32Encoding(true, false).GetString(raw, 4, raw.Length - 4);
+            }
+            if (raw.Length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
+            {
+                encoding = new UnicodeEncoding(false, true);
+                return Encoding.Unicode.GetString(raw, 2, raw.Length - 2);
+            }
+            if (raw.Length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
+            {
+                encoding = new UnicodeEncoding(true, true);
+                return Encoding.BigEndianUnicode.GetString(raw, 2, raw.Length - 2);
+            }
+            encoding = new UTF8Encoding(false);
+            try
+            {
+                return new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(raw);
+            }
+            catch (DecoderFallbackException)
+            {
+                string legacy = LegacyTextDecoder.Decode(raw, preferJapanese: false);
+                if (legacy == null)
+                    return encoding.GetString(raw);
+                encoding = new UTF8Encoding(true);
+                return legacy;
+            }
+        }
+    }
+
+    /// <summary>
+    /// 곡 파일(채보·이미지·info.txt)을 읽는다. File.ReadAllBytes는 쓰기 공유를 허용하지 않아, 편집기나 변환기가 파일을 열어 둔 동안
+    /// 곡을 고르면 "다른 프로세스에서 사용 중"으로 실패했다. 설정 파일에는 쓰지 말 것: 저장하는 중에 반쯤 읽으면 값이 기본값으로 돌아간다.
+    /// </summary>
+    public static class SharedFile
+    {
+        public static byte[] ReadAllBytes(string path)
+        {
+            using (var stream = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete))
+            using (var buffer = new MemoryStream((int)Math.Min(stream.Length, int.MaxValue)))
+            {
+                stream.CopyTo(buffer);
+                return buffer.Length == buffer.Capacity ? buffer.GetBuffer() : buffer.ToArray();
+            }
+        }
+
+        /// <summary>BOM이 있으면 그 인코딩, 없으면 UTF-8(File.ReadAllText와 같음).</summary>
+        public static string ReadAllText(string path)
+        {
+            using (var reader = new StreamReader(new MemoryStream(ReadAllBytes(path)), Encoding.UTF8))
+                return reader.ReadToEnd();
         }
     }
 
