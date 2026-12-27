@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
 using System.Text;
@@ -10,20 +11,59 @@ namespace sxtg2.Helpers
     /// </summary>
     public static class ConfigValueParser
     {
+        /// <summary>커스텀 모드들이 같은 뜻으로 읽는 낱말. 한 모드의 config.txt에서 되던 낱말이 다른 모드에서 "알 수 없는 값"이 되지 않게 목록을 맞춘다.</summary>
+        private static readonly HashSet<string> TrueWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "1", "true", "t", "on", "yes", "y", "enable", "enabled", "켜기", "켜짐", "켬", "사용", "활성", "활성화", "참", "트루", "예", "是", "开", "开启", "启用", "对", "オン", "有効"
+        };
+
+        private static readonly HashSet<string> FalseWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "0", "false", "f", "off", "no", "n", "disable", "disabled", "끄기", "꺼짐", "끔", "미사용", "사용안함", "사용 안함", "사용 안 함", "비활성", "비활성화", "거짓", "폴스", "아니오", "아니요", "否", "关", "关闭", "禁用", "错", "オフ", "無効"
+        };
+
         public static bool ParseFlexibleBool(string val, bool defaultValue)
         {
             if (string.IsNullOrEmpty(val))
                 return defaultValue;
 
-            var s = val.Trim().ToLowerInvariant();
-
-            if (s == "1" || s == "true" || s == "t" || s == "on" || s == "켜짐" || s == "사용" || s == "활성화" || s == "enable" || s == "enabled" || s == "yes" || s == "y" || s == "트루" || s == "참" || s == "켜기")
+            var s = val.Trim();
+            if (TrueWords.Contains(s))
                 return true;
+            return !FalseWords.Contains(s) && defaultValue;
+        }
 
-            if (s == "0" || s == "false" || s == "f" || s == "off" || s == "꺼짐" || s == "미사용" || s == "비활성화" || s == "disable" || s == "disabled" || s == "no" || s == "n" || s == "폴스" || s == "거짓" || s == "끄기")
+        private static readonly char[] KeyValueSeparators = { '=', ':', '＝', '：' };
+
+        /// <summary>
+        /// 설정 한 줄을 이름과 값으로 나눈다. 빈 줄·주석 줄·구분자가 없는 줄은 false.
+        /// 값 뒤의 주석(공백 + # 또는 //)은 뗀다. 전에는 "AutoPlay=1 # 켜기"의 값이 "1 # 켜기"가 되어 기본값(꺼짐)으로 돌아갔고,
+        /// "AutoPlay: 1"은 빠진 항목으로 보고 기본값으로 다시 써 버렸다.
+        /// </summary>
+        public static bool TrySplitSetting(string line, out string key, out string value)
+        {
+            key = value = null;
+            string trimmed = line == null ? string.Empty : line.Trim();
+            if (trimmed.Length == 0 || trimmed[0] == '#' || trimmed.StartsWith("//", StringComparison.Ordinal))
                 return false;
 
-            return defaultValue;
+            int separator = trimmed.IndexOfAny(KeyValueSeparators);
+            if (separator <= 0)
+                return false;
+
+            key = trimmed.Substring(0, separator).Trim();
+            value = trimmed.Substring(separator + 1);
+            for (int i = 1; i < value.Length; i++)
+            {
+                bool startsComment = value[i] == '#' || (value[i] == '/' && i + 1 < value.Length && value[i + 1] == '/');
+                if (startsComment && char.IsWhiteSpace(value[i - 1]) && value.Substring(0, i).Trim().Length > 0)
+                {
+                    value = value.Substring(0, i);
+                    break;
+                }
+            }
+            value = value.Trim();
+            return true;
         }
 
         public static bool TryParseShapeSetting(string val, bool allowFollow, out int shape)

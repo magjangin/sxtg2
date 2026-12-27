@@ -89,6 +89,7 @@
     <Compile Include="Hooks\NoteVisualHooks.cs" />
     <Compile Include="Loaders\BmsParser.cs" />
     <Compile Include="Loaders\CustomNoteLoaders.cs" />
+    <Compile Include="Loaders\LegacyTextDecoder.cs" />
     <Compile Include="Loaders\TrackInfoParser.cs" />
     <Compile Include="Main\Main.cs" />
     <Compile Include="Main\SafePatcher.cs" />

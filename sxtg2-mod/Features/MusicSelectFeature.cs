@@ -154,9 +154,11 @@ namespace sxtg2.Features
 
             for (int i = 0; i < levels.Length; i++)
             {
-                if (hasCustomLevels)
+                int value = hasCustomLevels
+                    ? difficulties[Math.Min(i, difficulties.Count - 1)]
+                    : TrackInfoParser.UnreadableLevel;
+                if (value >= 0)
                 {
-                    int value = difficulties[Math.Min(i, difficulties.Count - 1)];
                     levels[i] = value.ToString("D2", CultureInfo.InvariantCulture);
                 }
                 else if (fallback != null && i < fallback.Length && !string.IsNullOrEmpty(fallback[i]))

@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -19,7 +18,22 @@ namespace sxtg2.Loaders
 
         private static readonly string[] TRACK_INFO_FILE_NAMES = 
             { "trackinfo.txt", "info.txt" };
-        private static readonly char[] DifficultySeparators = { ',', ' ', '\t' };
+        // 자리를 나누는 구분자. 이것이 하나라도 있으면 읽지 못한 칸도 자리를 지킨다.
+        private static readonly char[] DifficultySlotSeparators = { ',', '，', '、', '/', '／', ';', '；' };
+        private static readonly char[] DifficultySpaces = { ' ', '\t', '　' };
+        private static readonly char[] KeyValueSeparators = { ':', '：' };
+
+        /// <summary>읽을 수 없는 난이도 칸. 그 칸만 바탕 곡의 값을 쓴다.</summary>
+        public const int UnreadableLevel = -1;
+
+        // 후속판(sxtg2-update)과 같은 키. 두 모드가 같은 곡 폴더를 쓴다.
+        private static readonly string[] TitleParts = { "곡 제목", "곡제목", "title", "曲名", "歌名", "标题", "標題", "タイトル" };
+        private static readonly string[] ArtistParts = { "아티스트", "artist", "作曲", "曲师", "曲師", "艺术家", "藝術家", "アーティスト" };
+        private static readonly string[] DifficultyParts = { "난이도", "difficulty", "level", "难度", "難度", "难易度", "難易度", "レベル" };
+
+        // 곡 제목이 아닌 제목(부제·원곡·앨범), 곡 아티스트가 아닌 크레딧(BGA·자켓·원곡·앨범 …)
+        private static readonly string[] OtherTitleParts = { "subtitle", "sub title", "sub-title", "sub_title", "부제", "副标题", "副標題", "サブタイトル", "original", "원곡", "原曲", "album", "앨범" };
+        private static readonly string[] OtherArtistParts = { "original", "원곡", "sub artist", "sub-artist", "sub_artist", "url", "bga", "영상", "video", "movie", "jacket", "자켓", "재킷", "illust", "일러스트", "album", "앨범", "chart", "채보", "原曲", "イラスト" };
 
         /// <summary>
         /// 앨범 폴더에서 txt 파일을 찾아 곡 정보를 파싱합니다.
@@ -141,18 +155,7 @@ namespace sxtg2.Loaders
             }
             catch (DecoderFallbackException)
             {
-                foreach (int codePage in new[] { 949, 932 })
-                {
-                    try
-                    {
-                        var enc = Encoding.GetEncoding(codePage, EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-                        return enc.GetString(raw);
-                    }
-                    catch
-                    {
-                    }
-                }
-                return Encoding.UTF8.GetString(raw);
+                return LegacyTextDecoder.Decode(raw, preferJapanese: false) ?? Encoding.UTF8.GetString(raw);
             }
         }
 
@@ -171,7 +174,7 @@ namespace sxtg2.Loaders
                         continue;
 
                     // 키:값 형식 파싱
-                    int colonIndex = line.IndexOf(':');
+                    int colonIndex = line.IndexOfAny(KeyValueSeparators);
                     if (colonIndex < 0)
                         continue;
 
@@ -183,20 +186,20 @@ namespace sxtg2.Loaders
 
                     // 키 이름 매칭 및 값 설정 (부제/원곡 아티스트가 대표 제목/아티스트를 덮어쓰지 않도록 제외)
                     string keyLower = key.ToLowerInvariant();
-                    bool isSubtitle = keyLower.Contains("subtitle") || keyLower.Contains("sub title") || keyLower.Contains("sub-title") || keyLower.Contains("부제");
-                    bool isOtherArtist = keyLower.Contains("original") || keyLower.Contains("sub artist") || keyLower.Contains("sub-artist") || keyLower.Contains("artist url") || keyLower.Contains("url");
+                    bool isSubtitle = ContainsAny(keyLower, OtherTitleParts);
+                    bool isOtherArtist = ContainsAny(keyLower, OtherArtistParts);
 
-                    if (!isSubtitle && (keyLower.Contains("곡 제목") || keyLower.Contains("title") || keyLower == "제목"))
+                    if (!isSubtitle && (ContainsAny(keyLower, TitleParts) || keyLower == "제목"))
                     {
                         trackInfo.Title = value;
                         MelonLogger.Msg($"[TrackInfoParser] 제목: {value}");
                     }
-                    else if (!isOtherArtist && (keyLower.Contains("아티스트") || keyLower.Contains("artist") || keyLower == "작곡가"))
+                    else if (!isOtherArtist && (ContainsAny(keyLower, ArtistParts) || keyLower == "작곡가"))
                     {
                         trackInfo.Artist = value;
                         MelonLogger.Msg($"[TrackInfoParser] 아티스트: {value}");
                     }
-                    else if (keyLower.Contains("난이도") || keyLower.Contains("difficulty") || keyLower.Contains("level"))
+                    else if (ContainsAny(keyLower, DifficultyParts))
                     {
                         ParseDifficulties(value, trackInfo.Difficulties);
                         MelonLogger.Msg($"[TrackInfoParser] 난이도: [{string.Join(", ", trackInfo.Difficulties)}]");
@@ -209,6 +212,44 @@ namespace sxtg2.Loaders
             }
         }
 
+        private static bool ContainsAny(string key, string[] parts)
+        {
+            foreach (string part in parts)
+            {
+                if (key.IndexOf(part, StringComparison.Ordinal) >= 0)
+                    return true;
+            }
+            return false;
+        }
+
+        /// <summary>조각 안의 첫 숫자("Lv.9", "9+", 전각 포함). 숫자가 없거나 음수·범위 밖이면 false.</summary>
+        private static bool TryReadLevel(string token, out int level)
+        {
+            level = 0;
+            int i = 0;
+            while (i < token.Length && DigitOf(token[i]) < 0)
+                i++;
+            if (i == token.Length || (i > 0 && (token[i - 1] == '-' || token[i - 1] == '－' || token[i - 1] == '−')))
+                return false;
+
+            long value = 0;
+            for (; i < token.Length && DigitOf(token[i]) >= 0; i++)
+            {
+                value = value * 10 + DigitOf(token[i]);
+                if (value > int.MaxValue)
+                    return false;
+            }
+            level = (int)value;
+            return true;
+        }
+
+        private static int DigitOf(char c)
+        {
+            if (c >= '0' && c <= '9')
+                return c - '0';
+            return c >= '０' && c <= '９' ? c - '０' : -1;
+        }
+
         /// <summary>
         /// 난이도 문자열을 파싱하여 정수 리스트로 변환합니다.
         /// 예: "1,2,3" 또는 "1 2 3" 또는 "1, 2, 3"
@@ -219,17 +260,26 @@ namespace sxtg2.Loaders
             {
                 difficulties.Clear();
 
-                // 쉼표 또는 공백으로 분리
-                var parts = value.Split(DifficultySeparators, StringSplitOptions.RemoveEmptyEntries);
-                
-                foreach (var part in parts)
+                // 구분자가 있으면 칸마다 하나씩(읽지 못한 칸은 UnreadableLevel), 없으면 공백으로 나눈 숫자를 차례로 읽는다.
+                // 전에는 읽지 못한 칸을 버려 "3, 6, 9+, 12"가 3/6/12/12로 앞으로 당겨졌다.
+                bool hasSlots = value.IndexOfAny(DifficultySlotSeparators) >= 0;
+                foreach (string slot in value.Split(hasSlots ? DifficultySlotSeparators : DifficultySpaces, StringSplitOptions.RemoveEmptyEntries))
                 {
-                    string trimmed = part.Trim();
-                    if (int.TryParse(trimmed, NumberStyles.Integer, CultureInfo.InvariantCulture, out int difficulty) && difficulty >= 0)
+                    if (string.IsNullOrWhiteSpace(slot))
+                        continue; // 겹친 구분자·줄 끝 쉼표
+
+                    int before = difficulties.Count;
+                    foreach (string token in slot.Split(DifficultySpaces, StringSplitOptions.RemoveEmptyEntries))
                     {
-                        difficulties.Add(difficulty);
+                        if (TryReadLevel(token, out int level))
+                            difficulties.Add(level);
                     }
+                    if (hasSlots && difficulties.Count == before)
+                        difficulties.Add(UnreadableLevel);
                 }
+
+                if (!difficulties.Exists(level => level >= 0))
+                    difficulties.Clear(); // 이름만 적은 줄("난이도 : comet, nova")
             }
             catch (Exception ex)
             {

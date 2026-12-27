@@ -62,6 +62,11 @@ internal static class Program
             ("ConfigValueParser_ToFileUri_HandlesExtendedUncPrefix", ConfigValueParser_ToFileUri_HandlesExtendedUncPrefix),
             ("ParseBmsFromText_SupportsStandaloneCarriageReturn", ParseBmsFromText_SupportsStandaloneCarriageReturn),
             ("ParseBmsFromText_IgnoresZeroTokensWhenChoosingDefinitionTokenWidth", ParseBmsFromText_IgnoresZeroTokensWhenChoosingDefinitionTokenWidth),
+            ("TrackInfo_OtherCreditsDoNotReplaceTitleAndArtist", TrackInfo_OtherCreditsDoNotReplaceTitleAndArtist),
+            ("TrackInfo_DifficultySlotsKeepTheirPlace", TrackInfo_DifficultySlotsKeepTheirPlace),
+            ("TrackInfo_ReadsFullWidthColonAndCjkKeys", TrackInfo_ReadsFullWidthColonAndCjkKeys),
+            ("LegacyTextDecoder_ReadsKoreanAndJapaneseFiles", LegacyTextDecoder_ReadsKoreanAndJapaneseFiles),
+            ("ConfigValueParser_TrySplitSetting_AcceptsColonAndTrailingComment", ConfigValueParser_TrySplitSetting_AcceptsColonAndTrailingComment),
         };
 
         var failed = new List<string>();
@@ -93,6 +98,83 @@ internal static class Program
         }
 
         return 0;
+    }
+
+    private static TrackInfoParser.TrackInfo ReadInfo(byte[] bytes)
+    {
+        string dir = Path.Combine(Path.GetTempPath(), "sxtg2-info-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(dir);
+        try
+        {
+            File.WriteAllBytes(Path.Combine(dir, "info.txt"), bytes);
+            return TrackInfoParser.ParseTrackInfo(dir, "info");
+        }
+        finally { Directory.Delete(dir, true); }
+    }
+
+    private static TrackInfoParser.TrackInfo ReadInfo(params string[] lines) => ReadInfo(System.Text.Encoding.UTF8.GetBytes(string.Join("\n", lines)));
+
+    /// <summary>같은 항목은 마지막 값을 쓰므로, 뒤에 적은 원곡·BGA·자켓·앨범 크레딧이 곡 제목·아티스트를 덮어썼다.</summary>
+    private static void TrackInfo_OtherCreditsDoNotReplaceTitleAndArtist()
+    {
+        foreach (string other in new[] { "BGA 아티스트", "BGA artist", "원곡 아티스트", "Original Artist", "자켓 아티스트", "Jacket Artist", "앨범 아티스트", "Album Artist", "원곡 제목", "Original Title", "Album Title", "부제" })
+        {
+            var info = ReadInfo("제목 : A", "아티스트 : B", other + " : C");
+            Assert.True(info.Title == "A" && info.Artist == "B", $"{other}: 제목={info.Title} 아티스트={info.Artist}");
+        }
+    }
+
+    /// <summary>읽지 못한 칸을 버리면 뒤 난이도가 앞으로 당겨졌다("3, 6, -, 12" → 3/6/12/12).</summary>
+    private static void TrackInfo_DifficultySlotsKeepTheirPlace()
+    {
+        foreach (var (text, expected) in new[]
+        {
+            ("3, 6, -, 12", "3 6 -1 12"), ("3, 6, 9+, 12", "3 6 9 12"), ("Lv.3, Lv.6", "3 6"), ("3/6/9/12", "3 6 9 12"),
+            ("３，６，９，１２", "3 6 9 12"), ("3 6 9 12", "3 6 9 12"), ("3, 6,, 9,", "3 6 9"), ("1, -5, 7", "1 -1 7"), ("0, 4", "0 4"),
+            ("comet, nova", ""), ("99999999999", ""),
+        })
+        {
+            string got = string.Join(" ", ReadInfo("난이도 : " + text).Difficulties);
+            Assert.True(got == expected, $"'{text}' → '{got}' (기대 '{expected}')");
+        }
+    }
+
+    private static void TrackInfo_ReadsFullWidthColonAndCjkKeys()
+    {
+        foreach (var lines in new[]
+        {
+            new[] { "제목：A", "아티스트：B", "난이도：1, 4" },
+            new[] { "歌名：A", "曲师：B", "难度：1, 4" },
+            new[] { "曲名: A", "作曲: B", "難易度: 1, 4" },
+        })
+        {
+            var info = ReadInfo(lines);
+            Assert.True(info.Title == "A" && info.Artist == "B" && string.Join(" ", info.Difficulties) == "1 4", $"{lines[0]}: {info.Title}/{info.Artist}/{string.Join(" ", info.Difficulties)}");
+        }
+    }
+
+    /// <summary>게임 Mono에는 한국어·일본어 코드 페이지가 없다. 두 인코딩은 서로의 바이트를 오류 없이 읽어 내므로 내용으로 고른다.</summary>
+    private static void LegacyTextDecoder_ReadsKoreanAndJapaneseFiles()
+    {
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        foreach (bool preferJapanese in new[] { false, true })
+        {
+            foreach (string title in new[] { "봄날", "하얀 그리움", "ㅋㅋㅋ 노래", "제목 : 별" })
+                Check(949, title, preferJapanese);
+            foreach (string title in new[] { "あ", "どりーむもーど", "桜の季節", "①②③のうた" })
+                Check(932, title, preferJapanese);
+        }
+        Assert.True(LegacyTextDecoder.Decode(null, true) == null && LegacyTextDecoder.Decode(new byte[0], false) == null, "빈 입력");
+
+        byte[] damaged = System.Text.Encoding.UTF8.GetBytes("제목 : 하얀 그리움과 봄날의 노래");
+        damaged[damaged.Length - 1] = 0x20;
+        Assert.True(LegacyTextDecoder.Decode(damaged, false) == null, "끝이 깨진 UTF-8을 옛 인코딩으로 읽음");
+
+        static void Check(int codePage, string text, bool preferJapanese)
+        {
+            string got = LegacyTextDecoder.Decode(System.Text.Encoding.GetEncoding(codePage).GetBytes(text), preferJapanese);
+            Assert.True(got == text, $"{codePage} '{text}' → '{got}'");
+        }
     }
 
     /// <summary>자동 재생처럼 오차가 0인 판정은 예전에 "+0.0 ms (FAST)"로 보였다.</summary>
@@ -438,18 +520,31 @@ internal static class Program
         Assert.True(Math.Abs(hold.Length - 2.8f) < 0.0001f, $"예상 길이 2.8초, 실제 {hold.Length}");
     }
 
+    private static void ConfigValueParser_TrySplitSetting_AcceptsColonAndTrailingComment()
+    {
+        foreach (string line in new[] { "AutoPlay=1", " AutoPlay = 1 # 켜기", "AutoPlay: 1 // 메모", "AutoPlay＝1", "AutoPlay：1" })
+        {
+            Assert.True(ConfigValueParser.TrySplitSetting(line, out string key, out string value), line);
+            Assert.True(key == "AutoPlay" && value == "1", $"'{line}' → '{key}'='{value}'");
+        }
+        Assert.True(ConfigValueParser.TrySplitSetting("Color=#26BFD9D9", out _, out string color) && color == "#26BFD9D9", "색 값이 주석으로 잘림");
+        Assert.True(ConfigValueParser.TrySplitSetting("Name =", out _, out string empty) && empty == "", "빈 값");
+        foreach (string line in new[] { null, "", "  ", "# AutoPlay=1", "// AutoPlay=1", "AutoPlay", "=1" })
+            Assert.True(!ConfigValueParser.TrySplitSetting(line, out _, out _), $"'{line}'을 설정으로 봄");
+    }
+
     private static void ParseFlexibleBool_SupportsComprehensiveTrueFalseKeywords()
     {
         var trueCases = new[]
         {
             "true", "TRUE", "True", "트루", "참", "켜기", "켜짐", "활성화", "사용",
-            "on", "ON", "1", "enable", "enabled", "y", "yes", "t"
+            "on", "ON", "1", "enable", "enabled", "y", "yes", "켬", "사용", "활성", "예", "开", "启用", "有効", "t"
         };
 
         var falseCases = new[]
         {
             "false", "FALSE", "False", "폴스", "거짓", "비활성화", "끄기", "꺼짐", "미사용",
-            "off", "OFF", "0", "disable", "disabled", "n", "no", "f"
+            "off", "OFF", "0", "disable", "disabled", "n", "no", "끔", "사용안함", "사용 안 함", "미사용", "아니오", "关", "禁用", "無効", "f"
         };
 
         foreach (var tc in trueCases)
