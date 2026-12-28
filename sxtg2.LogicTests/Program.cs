@@ -72,6 +72,7 @@ internal static class Program
             ("ListSongFiles_SkipsMacSidecarFiles", ListSongFiles_SkipsMacSidecarFiles),
             ("Config_ReadsFullWidthAndCommaDecimal", Config_ReadsFullWidthAndCommaDecimal),
             ("TrackInfo_FromMacJoinsHangul", TrackInfo_FromMacJoinsHangul),
+            ("Bms_ReadsOnlyOneBranch", Bms_ReadsOnlyOneBranch),
         };
 
         var failed = new List<string>();
@@ -577,6 +578,34 @@ internal static class Program
             Assert.True(!ConfigValueParser.TryParseNumber(text, out _), $"'{text}'을(를) 숫자로 읽음");
         Assert.True(ConfigValueParser.ParseFlexibleBool("１", false) && !ConfigValueParser.ParseFlexibleBool("ＯＦＦ", true), "전각 켜기/끄기");
         Assert.True(ConfigValueParser.TryParseShapeSetting("２", true, out int shape) && shape == 2, "전각 모양 번호");
+    }
+
+    private static void Bms_ReadsOnlyOneBranch()
+    {
+        // 예전에는 #RANDOM/#IF·#SWITCH의 모든 갈래 노트가 겹쳐 들어갔다(v1.10.8).
+        var chart = BmsParser.ParseBmsFromText(string.Join("\n",
+            "#BPM 120",
+            "#RANDOM 2",
+            "#IF 1",
+            "#00116:01",
+            "#ENDIF",
+            "#IF 2",
+            "#00111:01",
+            "#ENDIF",
+            "#ENDRANDOM",
+            "#SWITCH 2",
+            "#CASE 2",
+            "#00111:01",
+            "#SKIP",
+            "#CASE 1",
+            "#00112:01",
+            "#SKIP",
+            "#DEF",
+            "#00111:01",
+            "#ENDSW"));
+        Assert.NotNull(chart, "결과가 null입니다.");
+        string lanes = string.Join(",", chart!.Notes.Select(n => n.Lane).OrderBy(l => l));
+        Assert.True(lanes == "0,2", $"한 갈래만 읽어야 합니다(기대 레인 0,2): 실제 {lanes}");
     }
 
     private static void TrackInfo_FromMacJoinsHangul()

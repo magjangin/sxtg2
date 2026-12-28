@@ -55,6 +55,6 @@
 - **フック:** `Hooks\GameplayHooks.cs`、`Hooks\AudioHooks.cs`、`Hooks\JudgeAndScoreHooks.cs`、`Hooks\NoteVisualHooks.cs`、`Hooks\LaneCoverHook.cs`、`Hooks\LaneCoverHook.Debug.cs`
 - **機能モジュール:** `Features\MusicSelectFeature.cs`、`Features\JudgmentBarFeature.cs`、`Features\CustomMarathonFeature.cs`、`Features\CustomNoteSkinFeature.cs`、`Features\KeyViewerFeature.cs`
 - **ヘルパー:** `Helpers\ModHelpers.cs`、`Helpers\BgaSyncMath.cs`、`Helpers\ConfigValueParser.cs`、`Helpers\LaneCoverBand.cs`、`Helpers\SaveCustomKeyConfig.cs`、`Helpers\SaveCustomKeyConfig.IO.cs`、`Helpers\SaveCustomKeyConfig.Parsing.cs`
-- **ローダー:** `Loaders\BmsParser.cs`、`Loaders\TrackInfoParser.cs`、`Loaders\CustomNoteLoaders.cs`
+- **ローダー:** `Loaders\BmsParser.cs`(`.Notes`·`.Timeline`)、`Loaders\BmsControlFlow.cs`、`Loaders\TrackInfoParser.cs`、`Loaders\CustomNoteLoaders.cs`
 - **プロセッサ・モデル・メタ:** `Processors\CustomChartInjector.cs`、`Models\CustomTrackData.cs`、`Properties\AssemblyInfo.cs`
 - ロジックテスト（`sxtg2.LogicTests`）は `BmsParser.cs`、`LaneCoverBand.cs`、`ConfigValueParser.cs`、`BgaSyncMath.cs` をそのままリンクして検証します。

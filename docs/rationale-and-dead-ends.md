@@ -22,7 +22,8 @@
 
 ### 차트·오디오
 - `sxtg2-mod\Processors\CustomChartInjector.cs:107` — 짝이 맞지 않는 롱노트(`Length <= 0f`)는 일반 노트로 바꾼다. 미완성 `HoldNote`는 `RG_PS_Judgement.CheckHoldTick`에서 `NullReferenceException`을 반복한다.
-- `sxtg2-mod\Loaders\BmsParser.cs:88` — 최소 BPM `1`로 클램프. 0에 가까운 BPM은 `FinishHoldNote`에서 틱 수가 폭증해 OOM을 낸다.
+- `sxtg2-mod\Loaders\BmsParser.cs` (`FindBaseBpm`) — 최소 BPM `1`로 클램프. 0에 가까운 BPM은 `FinishHoldNote`에서 틱 수가 폭증해 OOM을 낸다.
+- `BmsControlFlow.cs`(분기 `#RANDOM`/`#IF`·`#SWITCH` 풀기)는 리듬게임 모드 여덟 곳이 namespace만 다른 같은 파일이다. 한 곳만 고치지 말고, 고치면 GRC2의 `AuditRound26Tests`·`AuditRound35Tests`로 먼저 확인할 것.
 - `sxtg2-mod\Hooks\AudioHooks.cs:389` — BGM 요청 생성 실패 시 즉시 `_isLoading`을 푼다. 남으면 `CheckBGMStart`가 영원히 BGM 시작을 막는다.
 - `sxtg2-mod\Hooks\AudioHooks.cs:296` — `VideoPlayer.url`에는 `Uri.AbsoluteUri` 대신 `Path.GetFullPath(bgaFilePath)` 원본 경로를 넘긴다. Unity `2020.3.9f1`의 `WindowsMediaFoundation`은 `%20`·UTF-8 퍼센트 인코딩을 디코딩하지 않고 문자 그대로 열어 `received empty file`과 검은 화면을 낸다(2026-12-19 실게임 확인). `Prepare()` 전 `activeSelf`를 켜고 `BGABGMSyncHook`에서 `isPrepared`를 확인한다. (`UnityWebRequest`용 BGM/프리뷰는 `AbsoluteUri`를 유지.) 같은 증상은 다른 Unity 버전에서 다르다: `2022.3.62f2`(PUMP IT UP RISE·DEFLATE)는 퍼센트 인코딩 URI도 디코딩해 재생된다(2026-12-18 PIU 로그 `VideoPlayer 준비 완료`). 원본 경로는 2020.3·2022.3·Unity 6 모두에서 재생이 확인된 형태다.
 - `sxtg2-mod\Hooks\AudioHooks.cs:145` — `BGABGMSyncHook`은 루프가 아닌 영상이 BGM보다 짧아 이미 끝났으면(`BgaSyncMath.IsPastEnd`) 손대지 않는다. 끝난 영상은 `isPlaying=false`라 예전 코드는 곡 끝까지 매 프레임 `time = BGM`·`Play()`를 다시 불렀다. 루프 영상은 BGM 시간을 길이로 나눈 나머지와 비교한다(v1.6.6, 뮤즈대시2 이식본 `BgaSyncRules`에서 되가져옴).
@@ -52,7 +53,7 @@
 - `sxtg2-mod\Helpers\SaveCustomKeyConfig.IO.cs:267` — 곡마다 하는 재로드 중 파일 전체를 다시 쓰면 반쯤 저장된 파일을 덮어쓸 수 있어 시작 시에만 정리한다.
 
 ### BMS 파싱
-- `sxtg2-mod\Loaders\BmsParser.cs:245` — 데이터 줄을 `#mmmcc:` 꼴로 제한하지 않으면 `#TITLE Vol.11: 0101` 같은 헤더 끝 두 글자가 채널로 읽혀 유령 노트가 생긴다(v1.6.0 수정).
+- `sxtg2-mod\Loaders\BmsParser.Notes.cs` (`ParseNoteData`) — 데이터 줄을 `#mmmcc:` 꼴로 제한하지 않으면 `#TITLE Vol.11: 0101` 같은 헤더 끝 두 글자가 채널로 읽혀 유령 노트가 생긴다(v1.6.0 수정).
 - 3글자 STOP/BPM 키를 2글자로 잘라 정지·변속이 사라지던 문제 — `BmsTimeline.DefinitionTokenWidth`가 정의와 맞는 토큰 수로 폭을 고른다(v1.6.0 수정).
 
 ### 패치 대상 수집

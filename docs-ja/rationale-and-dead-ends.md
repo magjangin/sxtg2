@@ -24,7 +24,7 @@
 
 ### 譜面・オーディオ
 - `sxtg2-mod\Processors\CustomChartInjector.cs:107` — 対になっていないロングノーツ（`Length <= 0f`）は通常ノーツへ変換します。未完成の `HoldNote` は `RG_PS_Judgement.CheckHoldTick` で `NullReferenceException` を繰り返し発生させます。
-- `sxtg2-mod\Loaders\BmsParser.cs:88` — 最小 BPM を `1` にクランプします。0 に近い BPM は `FinishHoldNote` でティック数が爆発し OOM を起こします。
+- `sxtg2-mod\Loaders\BmsParser.cs` (`FindBaseBpm`) — 最小 BPM を `1` にクランプします。0 に近い BPM は `FinishHoldNote` でティック数が爆発し OOM を起こします。
 - `sxtg2-mod\Hooks\AudioHooks.cs:340` — BGM リクエスト作成失敗時は即座に `_isLoading` を解除します。残ると `CheckBGMStart` が永続的に BGM 開始をブロックします。
 
 ## 2. 試して失敗したもの（Dead Ends）
@@ -42,7 +42,7 @@
 - `sxtg2-mod\Helpers\SaveCustomKeyConfig.IO.cs:267` — 曲ごとの再読み込み中にファイル全体を再書き込みすると保存途中のファイルを上書きし得るため、起動時にのみ整理します。
 
 ### BMS パース
-- `sxtg2-mod\Loaders\BmsParser.cs:245` — データ行を `#mmmcc:` 形式に制限しないと、`#TITLE Vol.11: 0101` のようなヘッダ行末尾 2 文字がチャンネルとして読まれゴーストノーツが発生しました（v1.6.0 で修正）。
+- `sxtg2-mod\Loaders\BmsParser.Notes.cs` (`ParseNoteData`) — データ行を `#mmmcc:` 形式に制限しないと、`#TITLE Vol.11: 0101` のようなヘッダ行末尾 2 文字がチャンネルとして読まれゴーストノーツが発生しました（v1.6.0 で修正）。
 - 3 文字の STOP/BPM キーを 2 文字に切り詰めて停止・変速が消えていた問題 — `BmsTimeline.DefinitionTokenWidth` が定義に合うトークン数で幅を選択するよう修正（v1.6.0 で修正）。
 
 ### パッチ対象収集

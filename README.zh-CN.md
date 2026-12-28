@@ -12,6 +12,7 @@
 ## 主要功能
 
 - 解析 BMS 谱面并将自定义音符注入游玩（支持 `#mmm02` 变拍、`#mmm03`/`#mmm08` BPM 变速、`#STOPxx`/`#mmm09` 停顿，以及 3 位数的 `#BPMxxx`）
+- 对于含有 `#RANDOM`/`#IF`、`#SWITCH` 分支的 BMS，只读取第 1 个分支（`#SETRANDOM n`、`#SETSWITCH n` 时为第 n 个），因此每次都是同一份谱面。
 - 在选曲流程中加入自定义 TrackData，并拦截自制曲目的排行榜提交和记录保存
 - 替换自定义曲目的 BGA、BGM、试听和缩略图，并同步 BGA/BGM 播放
 - 自定义音符皮肤（`CustomNotes/` + 背包中的“自定义音符”项）

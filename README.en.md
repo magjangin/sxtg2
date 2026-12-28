@@ -12,6 +12,7 @@
 ## Features
 
 - Parses BMS charts and injects custom notes into gameplay (supports `#mmm02` time signature changes, `#mmm03`/`#mmm08` BPM changes, `#STOPxx`/`#mmm09` stops, and 3-digit `#BPMxxx`)
+- For BMS charts with `#RANDOM`/`#IF` or `#SWITCH` branches, only branch 1 is read (branch n for `#SETRANDOM n`/`#SETSWITCH n`), so the chart is the same every time.
 - Adds custom TrackData to the song selection flow and blocks leaderboard submission and record saving for custom songs
 - Replaces the BGA, BGM, preview, and thumbnail of custom tracks, and keeps BGA/BGM playback in sync
 - Custom note skins (`CustomNotes/` + a "Custom Notes" entry in the inventory)

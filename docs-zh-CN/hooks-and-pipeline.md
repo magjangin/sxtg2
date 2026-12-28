@@ -55,6 +55,6 @@
 - **Hook：** `Hooks\GameplayHooks.cs`、`Hooks\AudioHooks.cs`、`Hooks\JudgeAndScoreHooks.cs`、`Hooks\NoteVisualHooks.cs`、`Hooks\LaneCoverHook.cs`、`Hooks\LaneCoverHook.Debug.cs`
 - **功能模块：** `Features\MusicSelectFeature.cs`、`Features\JudgmentBarFeature.cs`、`Features\CustomMarathonFeature.cs`、`Features\CustomNoteSkinFeature.cs`、`Features\KeyViewerFeature.cs`
 - **辅助工具：** `Helpers\ModHelpers.cs`、`Helpers\BgaSyncMath.cs`、`Helpers\ConfigValueParser.cs`、`Helpers\LaneCoverBand.cs`、`Helpers\SaveCustomKeyConfig.cs`、`Helpers\SaveCustomKeyConfig.IO.cs`、`Helpers\SaveCustomKeyConfig.Parsing.cs`
-- **加载器：** `Loaders\BmsParser.cs`、`Loaders\TrackInfoParser.cs`、`Loaders\CustomNoteLoaders.cs`
+- **加载器：** `Loaders\BmsParser.cs`(`.Notes`·`.Timeline`)、`Loaders\BmsControlFlow.cs`、`Loaders\TrackInfoParser.cs`、`Loaders\CustomNoteLoaders.cs`
 - **处理器、模型与元数据：** `Processors\CustomChartInjector.cs`、`Models\CustomTrackData.cs`、`Properties\AssemblyInfo.cs`
 - 逻辑测试（`sxtg2.LogicTests`）直接链接 `BmsParser.cs`、`LaneCoverBand.cs`、`ConfigValueParser.cs` 与 `BgaSyncMath.cs` 进行校验。
