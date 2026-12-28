@@ -55,6 +55,6 @@
 - **Hooks:** `Hooks\GameplayHooks.cs`, `Hooks\AudioHooks.cs`, `Hooks\JudgeAndScoreHooks.cs`, `Hooks\NoteVisualHooks.cs`, `Hooks\LaneCoverHook.cs`, `Hooks\LaneCoverHook.Debug.cs`
 - **Feature modules:** `Features\MusicSelectFeature.cs`, `Features\JudgmentBarFeature.cs`, `Features\CustomMarathonFeature.cs`, `Features\CustomNoteSkinFeature.cs`, `Features\KeyViewerFeature.cs`
 - **Helpers:** `Helpers\ModHelpers.cs`, `Helpers\BgaSyncMath.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\LaneCoverBand.cs`, `Helpers\SaveCustomKeyConfig.cs`, `Helpers\SaveCustomKeyConfig.IO.cs`, `Helpers\SaveCustomKeyConfig.Parsing.cs`
-- **Loaders:** `Loaders\BmsParser.cs`, `Loaders\TrackInfoParser.cs`, `Loaders\CustomNoteLoaders.cs`
+- **Loaders:** `Loaders\BmsParser.cs`(`.Notes`·`.Timeline`), `Loaders\BmsControlFlow.cs`, `Loaders\TrackInfoParser.cs`, `Loaders\CustomNoteLoaders.cs`
 - **Processors, models, meta:** `Processors\CustomChartInjector.cs`, `Models\CustomTrackData.cs`, `Properties\AssemblyInfo.cs`
 - Logic tests (`sxtg2.LogicTests`) link `BmsParser.cs`, `LaneCoverBand.cs`, `ConfigValueParser.cs`, and `BgaSyncMath.cs` directly.

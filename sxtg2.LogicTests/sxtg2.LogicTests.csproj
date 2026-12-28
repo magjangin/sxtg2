@@ -9,7 +9,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <Compile Include="..\sxtg2-mod\Loaders\BmsControlFlow.cs" Link="UnderTest\BmsControlFlow.cs" />
     <Compile Include="..\sxtg2-mod\Loaders\BmsParser.cs" Link="UnderTest\BmsParser.cs" />
+    <Compile Include="..\sxtg2-mod\Loaders\BmsParser.Notes.cs" Link="UnderTest\BmsParser.Notes.cs" />
+    <Compile Include="..\sxtg2-mod\Loaders\BmsParser.Timeline.cs" Link="UnderTest\BmsParser.Timeline.cs" />
     <Compile Include="..\sxtg2-mod\Loaders\LegacyTextDecoder.cs" Link="UnderTest\LegacyTextDecoder.cs" />
     <Compile Include="..\sxtg2-mod\Loaders\TrackInfoParser.cs" Link="UnderTest\TrackInfoParser.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\LaneCoverBand.cs" Link="UnderTest\LaneCoverBand.cs" />

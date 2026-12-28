@@ -24,7 +24,7 @@
 
 ### Charts and Audio
 - `sxtg2-mod\Processors\CustomChartInjector.cs:107` — Unpaired long notes (`Length <= 0f`) are downgraded to short notes. Incomplete `HoldNote` objects repeatedly throw `NullReferenceException` in `RG_PS_Judgement.CheckHoldTick`.
-- `sxtg2-mod\Loaders\BmsParser.cs:88` — Clamps minimum BPM to `1`. Near-zero BPM causes tick counts to explode in `FinishHoldNote`, leading to OOM.
+- `sxtg2-mod\Loaders\BmsParser.cs` (`FindBaseBpm`) — Clamps minimum BPM to `1`. Near-zero BPM causes tick counts to explode in `FinishHoldNote`, leading to OOM.
 - `sxtg2-mod\Hooks\AudioHooks.cs:340` — Clears `_isLoading` immediately if creating the BGM request fails. Leaving it set causes `CheckBGMStart` to block BGM startup forever.
 
 ## 2. Dead Ends (Failed Attempts)
@@ -42,7 +42,7 @@ Always check the referenced locations before trying these approaches again.
 - `sxtg2-mod\Helpers\SaveCustomKeyConfig.IO.cs:267` — Rewriting the entire file during per-song reloads could overwrite a half-saved file, so normalization is only performed at startup.
 
 ### BMS Parsing
-- `sxtg2-mod\Loaders\BmsParser.cs:245` — Without restricting data lines to `#mmmcc:`, header lines ending in two characters like `#TITLE Vol.11: 0101` were parsed as channels and spawned ghost notes (fixed in v1.6.0).
+- `sxtg2-mod\Loaders\BmsParser.Notes.cs` (`ParseNoteData`) — Without restricting data lines to `#mmmcc:`, header lines ending in two characters like `#TITLE Vol.11: 0101` were parsed as channels and spawned ghost notes (fixed in v1.6.0).
 - Truncating 3-character STOP/BPM keys to 2 characters dropped stops and BPM changes — `BmsTimeline.DefinitionTokenWidth` now selects token width matching the definitions (fixed in v1.6.0).
 
 ### Patch Target Collection

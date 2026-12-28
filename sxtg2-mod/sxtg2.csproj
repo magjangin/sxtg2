@@ -87,7 +87,10 @@
     <Compile Include="Hooks\LaneCoverHook.cs" />
     <Compile Include="Hooks\LaneCoverHook.Debug.cs" />
     <Compile Include="Hooks\NoteVisualHooks.cs" />
+    <Compile Include="Loaders\BmsControlFlow.cs" />
     <Compile Include="Loaders\BmsParser.cs" />
+    <Compile Include="Loaders\BmsParser.Notes.cs" />
+    <Compile Include="Loaders\BmsParser.Timeline.cs" />
     <Compile Include="Loaders\CustomNoteLoaders.cs" />
     <Compile Include="Loaders\LegacyTextDecoder.cs" />
     <Compile Include="Loaders\TrackInfoParser.cs" />

@@ -10,6 +10,7 @@
 ## 주요 기능
 
 - BMS 차트를 파싱하고 커스텀 노트를 플레이에 주입 (`#mmm02` 변박, `#mmm03`/`#mmm08` BPM 변속, `#STOPxx`/`#mmm09` 정지, 3자리 `#BPMxxx` 지원)
+- `#RANDOM`/`#IF`·`#SWITCH` 분기가 있는 BMS는 1번 분기(`#SETRANDOM n`·`#SETSWITCH n`이면 n번)만 읽습니다. 매번 같은 차트가 나옵니다.
 - 음악 선택 흐름에 커스텀 TrackData 추가 및 커스텀 곡 랭킹/기록 저장 차단
 - 커스텀 트랙의 BGA, BGM, 미리듣기, 썸네일 교체 및 BGA/BGM 재생 동기화
 - 커스텀 노트 스킨 (`CustomNotes/` + 인벤토리 "커스텀 노트" 항목)
@@ -19,8 +20,8 @@
 ## 저장소 구조
 
 ```text
-sxtg2-mod/              # 메인 MelonLoader 모드 프로젝트 (v1.10.7, C# 파일 29개)
-sxtg2.LogicTests/       # .NET 8 로직 테스트 실행 프로젝트 (62개 테스트)
+sxtg2-mod/              # 메인 MelonLoader 모드 프로젝트 (v1.10.8, C# 파일 32개)
+sxtg2.LogicTests/       # .NET 8 로직 테스트 실행 프로젝트 (63개 테스트)
 sxtg2 커스텀 리드미/    # 프로젝트, 시스템, 사용자 문서
 CHANGELOG.md            # 버전별 변경 이력 (v1.6.0 ~ )
 sxtg2.sln               # Visual Studio 솔루션

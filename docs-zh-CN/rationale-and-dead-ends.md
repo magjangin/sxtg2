@@ -24,7 +24,7 @@
 
 ### 谱面与音频
 - `sxtg2-mod\Processors\CustomChartInjector.cs:107` — 未配对的长条音符（`Length <= 0f`）降级为普通音符。未完成的 `HoldNote` 会在 `RG_PS_Judgement.CheckHoldTick` 中反复引发 `NullReferenceException`。
-- `sxtg2-mod\Loaders\BmsParser.cs:88` — 最小 BPM 钳位为 `1`。接近 0 的 BPM 会导致 `FinishHoldNote` 中的 tick 数量暴增从而引发 OOM。
+- `sxtg2-mod\Loaders\BmsParser.cs` (`FindBaseBpm`) — 最小 BPM 钳位为 `1`。接近 0 的 BPM 会导致 `FinishHoldNote` 中的 tick 数量暴增从而引发 OOM。
 - `sxtg2-mod\Hooks\AudioHooks.cs:340` — 创建 BGM 请求失败时立即清除 `_isLoading`。若残留该标志，`CheckBGMStart` 会永久阻塞 BGM 开始。
 
 ## 2. 尝试但失败的方案（Dead Ends）
@@ -42,7 +42,7 @@
 - `sxtg2-mod\Helpers\SaveCustomKeyConfig.IO.cs:267` — 每曲重载期间重写整个文件可能覆盖写入到一半的文件，因此仅在启动时整理文件。
 
 ### BMS 解析
-- `sxtg2-mod\Loaders\BmsParser.cs:245` — 若不限制数据行格式为 `#mmmcc:`，类似 `#TITLE Vol.11: 0101` 的头部行末尾两字符会被误读为通道并生成幽灵音符（v1.6.0 修复）。
+- `sxtg2-mod\Loaders\BmsParser.Notes.cs` (`ParseNoteData`) — 若不限制数据行格式为 `#mmmcc:`，类似 `#TITLE Vol.11: 0101` 的头部行末尾两字符会被误读为通道并生成幽灵音符（v1.6.0 修复）。
 - 将 3 字符 STOP/BPM 键截断为 2 字符导致停顿与变速丢失 — 改为由 `BmsTimeline.DefinitionTokenWidth` 根据定义选择匹配宽度的 token（v1.6.0 修复）。
 
 ### 补丁目标收集
