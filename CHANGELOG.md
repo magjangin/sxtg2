@@ -5,6 +5,16 @@
 
 ## [Unreleased]
 
+## [1.10.9] - 2026-12-29
+
+### 리팩토링
+- 판정바·키뷰어·레인 커버 디버그·마라톤 표시에 네 번 복사돼 있던 흰 텍스처 만들기를 `GuiTextures.White`(`Helpers/ModHelpers.cs`) 하나로 합쳤습니다. 화면은 같습니다.
+- 쓰지 않는 함수 두 개를 지웠습니다(`JudgmentBarFeature.JudgeIndexOf`, `BmsParser.HasVariableTiming`).
+
+### 검증
+- `sxtg2.LogicTests` 63개 통과.
+- **게임에서 확인(2026-12-29):** 시험 곡 자동 연주 PASS(183노트, 시각 오차 최대 0.003ms, 놓침 0). 판정바와 키뷰어를 켠 채로 예외 0건.
+
 ## [1.10.8] - 2026-12-28
 
 ### 수정

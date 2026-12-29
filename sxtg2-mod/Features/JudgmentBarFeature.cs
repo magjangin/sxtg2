@@ -95,12 +95,6 @@ namespace sxtg2.Features
             }
         }
 
-        /// <summary>EJudges 값 이름("BLUESTAR" 등)의 JudgeNames 위치. 없으면 -1.</summary>
-        internal static int JudgeIndexOf(string judgeName)
-        {
-            return Array.IndexOf(JudgeNames, judgeName);
-        }
-
         private static Color JudgeColor(int judgeIndex)
         {
             switch (judgeIndex)
@@ -170,11 +164,7 @@ namespace sxtg2.Features
                 }
 
                 if (_whiteTex == null)
-                {
-                    _whiteTex = new Texture2D(1, 1);
-                    _whiteTex.SetPixel(0, 0, Color.white);
-                    _whiteTex.Apply();
-                }
+                    _whiteTex = GuiTextures.White;
 
                 float screenWidth = Screen.width;
                 float screenHeight = Screen.height;

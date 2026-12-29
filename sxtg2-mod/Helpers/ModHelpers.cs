@@ -66,6 +66,27 @@ namespace sxtg2.Helpers
         Verbose = 2
     }
 
+    /// <summary>판정바·키뷰어·레인 커버 디버그·마라톤 표시가 함께 쓰는 1x1 흰 텍스처(색은 <c>GUI.color</c>로 입힌다).</summary>
+    internal static class GuiTextures
+    {
+        private static Texture2D _white;
+
+        /// <summary>메인 스레드(OnGUI)에서만 부른다. 게임이 지웠으면 다시 만든다.</summary>
+        public static Texture2D White
+        {
+            get
+            {
+                if (_white == null)
+                {
+                    _white = new Texture2D(1, 1);
+                    _white.SetPixel(0, 0, Color.white);
+                    _white.Apply();
+                }
+                return _white;
+            }
+        }
+    }
+
     public static class ModLog
     {
         private const string CategoryId = "sxtg2";
