@@ -91,6 +91,7 @@
     <Compile Include="Loaders\BmsParser.cs" />
     <Compile Include="Loaders\BmsParser.Notes.cs" />
     <Compile Include="Loaders\BmsParser.Timeline.cs" />
+    <Compile Include="Loaders\BmsParser.Timeline.Build.cs" />
     <Compile Include="Loaders\CustomNoteLoaders.cs" />
     <Compile Include="Loaders\LegacyTextDecoder.cs" />
     <Compile Include="Loaders\TrackInfoParser.cs" />
