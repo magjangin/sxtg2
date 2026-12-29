@@ -25,8 +25,6 @@ namespace sxtg2.Loaders
             private readonly double _baseBpm;
             private readonly double[] _measureStartBeats;
 
-            public bool HasVariableTiming => !_isConstantBpm;
-
             private BmsTimeline(
                 double baseBpm,
                 bool isConstantBpm,

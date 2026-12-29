@@ -96,11 +96,7 @@ namespace sxtg2.Features
             try
             {
                 if (_whiteTex == null)
-                {
-                    _whiteTex = new Texture2D(1, 1);
-                    _whiteTex.SetPixel(0, 0, Color.white);
-                    _whiteTex.Apply();
-                }
+                    _whiteTex = GuiTextures.White;
 
                 if (_keyStyle == null)
                 {
