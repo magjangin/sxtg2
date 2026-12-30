@@ -46,7 +46,7 @@ Always check the referenced locations before trying these approaches again.
 - Truncating 3-character STOP/BPM keys to 2 characters dropped stops and BPM changes — `BmsTimeline.DefinitionTokenWidth` now selects token width matching the definitions (fixed in v1.6.0).
 
 ### Patch Target Collection
-- `sxtg2-mod\Features\JudgmentBarFeature.cs:434` — `AccessTools.TypeByName("FastSlowMeter")` resolved short names to `RhythmGame.Play.FastSlowMeter` too, matching the same method twice. Without deduplication, each hit was recorded twice on the judgment bar.
+- `sxtg2-mod\Features\JudgmentBarFeature.cs` — `AccessTools.TypeByName("FastSlowMeter")` resolved short names to `RhythmGame.Play.FastSlowMeter` too, matching the same method twice. Without deduplication, each hit was recorded twice on the judgment bar.
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:170` — Inherited `PlayWidget.OnGetJudge` is matched once per subtype, so the target list yields each method at most once.
 
 ### Build, Install, and Path Constraints

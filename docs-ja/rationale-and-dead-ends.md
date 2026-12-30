@@ -46,7 +46,7 @@
 - 3 文字の STOP/BPM キーを 2 文字に切り詰めて停止・変速が消えていた問題 — `BmsTimeline.DefinitionTokenWidth` が定義に合うトークン数で幅を選択するよう修正（v1.6.0 で修正）。
 
 ### パッチ対象収集
-- `sxtg2-mod\Features\JudgmentBarFeature.cs:434` — `AccessTools.TypeByName("FastSlowMeter")` は短縮名でも `RhythmGame.Play.FastSlowMeter` として解決され、同一メソッドが 2 回取得されました。重複を除外しないと 1 回のヒットが判定バーに 2 回記録されます。
+- `sxtg2-mod\Features\JudgmentBarFeature.cs` — `AccessTools.TypeByName("FastSlowMeter")` は短縮名でも `RhythmGame.Play.FastSlowMeter` として解決され、同一メソッドが 2 回取得されました。重複を除外しないと 1 回のヒットが判定バーに 2 回記録されます。
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:170` — 継承された `PlayWidget.OnGetJudge` がサブタイプごとに再取得されるため、同一メソッドは 1 回のみ返します。
 
 ### ビルド・インストール・パス制約

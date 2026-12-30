@@ -34,7 +34,7 @@ namespace sxtg2.Features
         // 게임의 RG_PS_Judgement.JudgeRange(초)를 ms로 캐시. 초기값은 SuperNova/Quasar 기준 폴백.
         private static readonly float[] RangeMs = { 36f, 85f, 136f, 187f };
 
-        private static Texture2D _whiteTex;
+        private const float TickSeconds = 1.5f; // 틱과 ms 글자가 남아 있는 시간
         private static GUIStyle _labelStyle;
         private static readonly Dictionary<(int, int), Texture2D> CapsuleTexCache = new Dictionary<(int, int), Texture2D>();
         private static readonly Dictionary<(int, int), Texture2D> TriangleTexCache = new Dictionary<(int, int), Texture2D>();
@@ -151,149 +151,16 @@ namespace sxtg2.Features
 
             try
             {
-                float duration = 1.5f;
                 float now = Time.time;
-                int expiredCount = 0;
-                while (expiredCount < HitHistory.Count && now - HitHistory[expiredCount].timeAdded > duration)
-                {
-                    expiredCount++;
-                }
-                if (expiredCount > 0)
-                {
-                    HitHistory.RemoveRange(0, expiredCount);
-                }
+                RemoveExpiredHits(now);
 
-                if (_whiteTex == null)
-                    _whiteTex = GuiTextures.White;
-
-                float screenWidth = Screen.width;
-                float screenHeight = Screen.height;
-
-                bool isVertical = SaveCustomKeyConfig.JudgmentBarVertical;
-                int trackShape = SaveCustomKeyConfig.JudgmentBarShape;
-                int rangeShape = SaveCustomKeyConfig.JudgmentBarRangeShape == -1 ? trackShape : SaveCustomKeyConfig.JudgmentBarRangeShape;
-                string side = SaveCustomKeyConfig.JudgmentBarSide;
-                bool isLeft = side.Equals("Left", StringComparison.OrdinalIgnoreCase);
-                bool isRight = side.Equals("Right", StringComparison.OrdinalIgnoreCase);
-                float barW = isVertical ? 24f : 300f;
-                float barH = isVertical ? 300f : 24f;
-
-                const float edgeMargin = 60f;
-                float centerX;
-                if (isLeft)
-                    centerX = isVertical ? edgeMargin : edgeMargin + barW / 2f;
-                else if (isRight)
-                    centerX = isVertical ? (screenWidth - edgeMargin) : (screenWidth - edgeMargin - barW / 2f);
-                else // Center(기본값): 세로는 왼쪽 고정, 가로는 화면 정중앙 - 기존 동작 그대로
-                    centerX = isVertical ? edgeMargin : screenWidth / 2f;
-
-                float centerY = screenHeight / 2f;
-
-                // 눈금 범위는 게임의 최대 판정 폭(REDSTAR 경계)에 맞춘다.
-                float maxMsRange = RangeMs[3] > 0f ? RangeMs[3] : 187f;
-                float scale = (isVertical ? (barH / 2f) : (barW / 2f)) / maxMsRange;
-
-                // 1. 전체 배경 트랙 (±REDSTAR 범위)
-                DrawBarShape(trackShape, new Rect(centerX - barW / 2f, centerY - barH / 2f, barW, barH), new Color(0.08f, 0.08f, 0.08f, 0.65f));
-
-                // 2~4. 실제 판정 범위 박스 (넓은 등급부터 겹쳐 그림)
-                DrawRangeBox(centerX, centerY, barW, barH, isVertical, RangeMs[2] * 2f * scale, new Color(0.65f, 0.55f, 0.12f, 0.18f), rangeShape); // YELLOWSTAR
-                DrawRangeBox(centerX, centerY, barW, barH, isVertical, RangeMs[1] * 2f * scale, new Color(0.75f, 0.75f, 0.75f, 0.20f), rangeShape); // WHITESTAR
-                DrawRangeBox(centerX, centerY, barW, barH, isVertical, RangeMs[0] * 2f * scale, new Color(0.20f, 0.50f, 0.85f, 0.32f), rangeShape); // BLUESTAR
-
-                // 정확한 판정이 이어지면 기준선 뒤가 은은하게 밝아진다
-                float glowAlpha = _glow.Step(HudMotion.Now());
-                if (glowAlpha > 0f)
-                    DrawColorRect(isVertical
-                        ? new Rect(centerX - barW / 2f, centerY - SteadyGlow.Width / 2f, barW, SteadyGlow.Width)
-                        : new Rect(centerX - SteadyGlow.Width / 2f, centerY - barH / 2f, SteadyGlow.Width, barH), Highlight(JudgeColor(0), glowAlpha, 0.5f));
-
-                // 4. Center Line (0ms)
-                if (isVertical)
-                    DrawColorRect(new Rect(centerX - barW / 2f - 2f, centerY - 1f, barW + 4f, 2f), Color.white);
-                else
-                    DrawColorRect(new Rect(centerX - 1f, centerY - barH / 2f - 2f, 2f, barH + 4f), Color.white);
-
-                // 5. 히트 잔상 틱 렌더링
+                BarLayout bar = GetLayout();
+                DrawTrackAndRanges(bar);
+                DrawCenterLine(bar);
                 foreach (var tick in HitHistory)
-                {
-                    float ms = Mathf.Clamp(tick.offsetMs, -maxMsRange, maxMsRange);
-                    float elapsed = now - tick.timeAdded;
-                    float alpha = Mathf.Clamp01(1f - (elapsed / duration));
-                    // 방금 난 판정은 잠깐 밝고 길게 보인다. 위치(오차)는 그대로다.
-                    float pop = HudMotion.Pop(elapsed);
-                    float extend = 1f + HudMotion.PopLength * pop;
-                    Color finalColor = Highlight(tick.color, alpha * 0.9f, pop);
-
-                    if (isVertical)
-                    {
-                        // 세로 바: 위쪽 = +ms (FAST), 아래쪽 = -ms (SLOW)
-                        float tickY = centerY - (ms * scale);
-                        DrawColorRect(new Rect(centerX - barW / 2f - extend, tickY - 1f, barW + extend * 2f, 2f), finalColor);
-                    }
-                    else
-                    {
-                        // 가로 바: 오른쪽 = +ms (FAST), 왼쪽 = -ms (SLOW)
-                        float tickX = centerX + (ms * scale);
-                        DrawColorRect(new Rect(tickX - 1f, centerY - barH / 2f - extend, 2f, barH + extend * 2f), finalColor);
-                    }
-                }
-
-                // 6. 최근 판정 평균: 라벨 반대쪽 가장자리에서 부드럽게 따라간다
-                float trendAlpha = _trend.Step(HudMotion.Now(), out float trendMs);
-                if (trendAlpha > 0f)
-                {
-                    float along = Mathf.Clamp(trendMs, -maxMsRange, maxMsRange) * scale;
-                    float outer = OffsetTrend.MarkGap + OffsetTrend.MarkLength;
-                    Rect mark = isVertical
-                        ? new Rect(isRight ? centerX + barW / 2f + OffsetTrend.MarkGap : centerX - barW / 2f - outer, centerY - along - OffsetTrend.MarkWidth / 2f, OffsetTrend.MarkLength, OffsetTrend.MarkWidth)
-                        : new Rect(centerX + along - OffsetTrend.MarkWidth / 2f, centerY + barH / 2f + OffsetTrend.MarkGap, OffsetTrend.MarkWidth, OffsetTrend.MarkLength);
-                    float markAlpha = trendAlpha * (0.72f + 0.28f * _trend.Tightness);
-                    DrawColorRect(new Rect(mark.x - OffsetTrend.MarkEdge, mark.y - OffsetTrend.MarkEdge, mark.width + 2f * OffsetTrend.MarkEdge, mark.height + 2f * OffsetTrend.MarkEdge), new Color(0f, 0f, 0f, trendAlpha * 0.6f));
-                    DrawColorRect(mark, new Color(1f, 1f, 1f, markAlpha));
-                }
-
-                // 7. 실시간 ms 오차 텍스트 출력
-                float textElapsed = now - _lastHitTime;
-                if (textElapsed < duration && !string.IsNullOrEmpty(_lastHitText))
-                {
-                    string msText = _lastHitText;
-
-                    float alpha = Mathf.Clamp01(1f - (textElapsed / duration));
-
-                    if (_labelStyle == null)
-                    {
-                        _labelStyle = new GUIStyle(GUI.skin.label)
-                        {
-                            fontStyle = FontStyle.Bold,
-                            alignment = TextAnchor.MiddleLeft
-                        };
-                    }
-                    _labelStyle.fontSize = 16;
-
-                    // 세로 바가 화면 오른쪽에 있으면 라벨이 화면 밖으로 나가므로 바 왼쪽에 붙인다.
-                    bool labelOnLeftOfBar = isVertical && isRight;
-                    _labelStyle.alignment = labelOnLeftOfBar ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
-
-                    const float labelWidth = 260f;
-                    Rect labelRect = isVertical
-                        ? (labelOnLeftOfBar
-                            ? new Rect(centerX - barW / 2f - 10f - labelWidth, centerY - 12f, labelWidth, 24f)
-                            : new Rect(centerX + barW / 2f + 10f, centerY - 12f, labelWidth, 24f))
-                        : new Rect(centerX - 90f, centerY - barH / 2f - 28f, labelWidth, 24f);
-
-                    // 그림자
-                    _labelStyle.normal.textColor = new Color(0f, 0f, 0f, alpha * 0.8f);
-                    float offset = 1.5f;
-                    GUI.Label(new Rect(labelRect.x - offset, labelRect.y - offset, labelRect.width, labelRect.height), msText, _labelStyle);
-                    GUI.Label(new Rect(labelRect.x + offset, labelRect.y - offset, labelRect.width, labelRect.height), msText, _labelStyle);
-                    GUI.Label(new Rect(labelRect.x - offset, labelRect.y + offset, labelRect.width, labelRect.height), msText, _labelStyle);
-                    GUI.Label(new Rect(labelRect.x + offset, labelRect.y + offset, labelRect.width, labelRect.height), msText, _labelStyle);
-
-                    // 메인 텍스트
-                    _labelStyle.normal.textColor = Highlight(_lastHitColor, alpha, HudMotion.Pop(textElapsed));
-                    GUI.Label(labelRect, msText, _labelStyle);
-                }
+                    DrawHitTick(bar, tick, now);
+                DrawTrendMark(bar);
+                DrawLastHitText(bar, now - _lastHitTime);
             }
             catch (Exception ex)
             {
@@ -301,26 +168,170 @@ namespace sxtg2.Features
             }
         }
 
-        private static void DrawRangeBox(float centerX, float centerY, float barW, float barH, bool isVertical, float size, Color color, int shapeType)
+        private static void RemoveExpiredHits(float now)
         {
-            Rect rect = isVertical
-                ? new Rect(centerX - barW / 2f + 1f, centerY - size / 2f, barW - 2f, size)
-                : new Rect(centerX - size / 2f, centerY - barH / 2f + 1f, size, barH - 2f);
+            int expiredCount = 0;
+            while (expiredCount < HitHistory.Count && now - HitHistory[expiredCount].timeAdded > TickSeconds)
+                expiredCount++;
+            if (expiredCount > 0)
+                HitHistory.RemoveRange(0, expiredCount);
+        }
 
-            DrawBarShape(shapeType, rect, color);
+        /// <summary>설정과 화면 크기로 정한 막대의 자리. 막대 방향(along)은 ms, 막대를 가로지르는 방향(across)은 굵기다.</summary>
+        private struct BarLayout
+        {
+            public bool Vertical;
+            public bool RightSide;
+            public float CenterX, CenterY, Width, Height;
+            public float MaxMs; // 눈금 범위(REDSTAR 경계)
+            public float Scale; // 1ms당 픽셀
+
+            /// <summary>ms 위치의 화면 좌표. 세로는 위쪽, 가로는 오른쪽이 +ms(FAST)다.</summary>
+            public float PositionOf(float ms)
+            {
+                float offset = Mathf.Clamp(ms, -MaxMs, MaxMs) * Scale;
+                return Vertical ? CenterY - offset : CenterX + offset;
+            }
+
+            /// <summary>막대를 가로지르는 선. position은 막대 방향의 중심, extend는 막대 밖으로 나오는 길이.</summary>
+            public Rect CrossLine(float position, float thickness, float extend)
+            {
+                return Vertical
+                    ? new Rect(CenterX - Width / 2f - extend, position - thickness / 2f, Width + extend * 2f, thickness)
+                    : new Rect(position - thickness / 2f, CenterY - Height / 2f - extend, thickness, Height + extend * 2f);
+            }
+        }
+
+        private static BarLayout GetLayout()
+        {
+            const float edgeMargin = 60f;
+            bool vertical = SaveCustomKeyConfig.JudgmentBarVertical;
+            string side = SaveCustomKeyConfig.JudgmentBarSide;
+            bool left = side.Equals("Left", StringComparison.OrdinalIgnoreCase);
+            bool right = side.Equals("Right", StringComparison.OrdinalIgnoreCase);
+            var bar = new BarLayout
+            {
+                Vertical = vertical,
+                RightSide = right,
+                Width = vertical ? 24f : 300f,
+                Height = vertical ? 300f : 24f,
+                CenterY = (float)Screen.height / 2f,
+                // 눈금 범위는 게임의 최대 판정 폭(REDSTAR 경계)에 맞춘다.
+                MaxMs = RangeMs[3] > 0f ? RangeMs[3] : 187f
+            };
+            bar.Scale = (vertical ? bar.Height : bar.Width) / 2f / bar.MaxMs;
+
+            float inset = vertical ? edgeMargin : edgeMargin + bar.Width / 2f;
+            if (right)
+                bar.CenterX = Screen.width - inset;
+            else if (left || vertical) // Center(기본값): 세로는 왼쪽 고정, 가로는 화면 정중앙
+                bar.CenterX = inset;
+            else
+                bar.CenterX = Screen.width / 2f;
+            return bar;
+        }
+
+        private static void DrawTrackAndRanges(BarLayout bar)
+        {
+            int trackShape = SaveCustomKeyConfig.JudgmentBarShape;
+            int rangeShape = SaveCustomKeyConfig.JudgmentBarRangeShape == -1 ? trackShape : SaveCustomKeyConfig.JudgmentBarRangeShape;
+
+            // 전체 배경 트랙 (±REDSTAR 범위)
+            DrawBarShape(trackShape, new Rect(bar.CenterX - bar.Width / 2f, bar.CenterY - bar.Height / 2f, bar.Width, bar.Height), new Color(0.08f, 0.08f, 0.08f, 0.65f));
+
+            // 실제 판정 범위 박스 (넓은 등급부터 겹쳐 그림)
+            DrawRangeBox(bar, RangeMs[2], new Color(0.65f, 0.55f, 0.12f, 0.18f), rangeShape); // YELLOWSTAR
+            DrawRangeBox(bar, RangeMs[1], new Color(0.75f, 0.75f, 0.75f, 0.20f), rangeShape); // WHITESTAR
+            DrawRangeBox(bar, RangeMs[0], new Color(0.20f, 0.50f, 0.85f, 0.32f), rangeShape); // BLUESTAR
+        }
+
+        private static void DrawRangeBox(BarLayout bar, float rangeMs, Color color, int shapeType)
+        {
+            float middle = bar.Vertical ? bar.CenterY : bar.CenterX;
+            DrawBarShape(shapeType, bar.CrossLine(middle, rangeMs * 2f * bar.Scale, -1f), color);
+        }
+
+        private static void DrawCenterLine(BarLayout bar)
+        {
+            float middle = bar.Vertical ? bar.CenterY : bar.CenterX;
+
+            // 정확한 판정이 이어지면 기준선 뒤가 은은하게 밝아진다
+            float glowAlpha = _glow.Step(HudMotion.Now());
+            if (glowAlpha > 0f)
+                GuiTextures.Fill(bar.CrossLine(middle, SteadyGlow.Width, 0f), Highlight(JudgeColor(0), glowAlpha, 0.5f));
+
+            GuiTextures.Fill(bar.CrossLine(middle, 2f, 2f), Color.white);
+        }
+
+        private static void DrawHitTick(BarLayout bar, HitTick tick, float now)
+        {
+            float elapsed = now - tick.timeAdded;
+            float alpha = Mathf.Clamp01(1f - (elapsed / TickSeconds));
+            // 방금 난 판정은 잠깐 밝고 길게 보인다. 위치(오차)는 그대로다.
+            float pop = HudMotion.Pop(elapsed);
+            GuiTextures.Fill(bar.CrossLine(bar.PositionOf(tick.offsetMs), 2f, 1f + HudMotion.PopLength * pop), Highlight(tick.color, alpha * 0.9f, pop));
+        }
+
+        /// <summary>최근 판정 평균: 라벨 반대쪽 가장자리에서 부드럽게 따라간다.</summary>
+        private static void DrawTrendMark(BarLayout bar)
+        {
+            float trendAlpha = _trend.Step(HudMotion.Now(), out float trendMs);
+            if (trendAlpha <= 0f)
+                return;
+
+            float start = bar.PositionOf(trendMs) - OffsetTrend.MarkWidth / 2f;
+            Rect mark;
+            if (!bar.Vertical)
+                mark = new Rect(start, bar.CenterY + bar.Height / 2f + OffsetTrend.MarkGap, OffsetTrend.MarkWidth, OffsetTrend.MarkLength);
+            else if (bar.RightSide)
+                mark = new Rect(bar.CenterX + bar.Width / 2f + OffsetTrend.MarkGap, start, OffsetTrend.MarkLength, OffsetTrend.MarkWidth);
+            else
+                mark = new Rect(bar.CenterX - bar.Width / 2f - OffsetTrend.MarkGap - OffsetTrend.MarkLength, start, OffsetTrend.MarkLength, OffsetTrend.MarkWidth);
+
+            const float edge = OffsetTrend.MarkEdge;
+            GuiTextures.Fill(new Rect(mark.x - edge, mark.y - edge, mark.width + 2f * edge, mark.height + 2f * edge), new Color(0f, 0f, 0f, trendAlpha * 0.6f));
+            GuiTextures.Fill(mark, new Color(1f, 1f, 1f, trendAlpha * (0.72f + 0.28f * _trend.Tightness)));
+        }
+
+        private static void DrawLastHitText(BarLayout bar, float elapsed)
+        {
+            if (elapsed >= TickSeconds || string.IsNullOrEmpty(_lastHitText))
+                return;
+
+            if (_labelStyle == null)
+                _labelStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 16 };
+
+            // 세로 바가 화면 오른쪽에 있으면 라벨이 화면 밖으로 나가므로 바 왼쪽에 붙인다.
+            const float labelWidth = 260f;
+            bool leftOfBar = bar.Vertical && bar.RightSide;
+            _labelStyle.alignment = leftOfBar ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
+            float x, y = bar.CenterY - 12f;
+            if (leftOfBar)
+                x = bar.CenterX - bar.Width / 2f - 10f - labelWidth;
+            else if (bar.Vertical)
+                x = bar.CenterX + bar.Width / 2f + 10f;
+            else
+            {
+                x = bar.CenterX - 90f;
+                y = bar.CenterY - bar.Height / 2f - 28f;
+            }
+
+            float alpha = Mathf.Clamp01(1f - (elapsed / TickSeconds));
+            const float shadow = 1.5f;
+            _labelStyle.normal.textColor = new Color(0f, 0f, 0f, alpha * 0.8f);
+            GUI.Label(new Rect(x - shadow, y - shadow, labelWidth, 24f), _lastHitText, _labelStyle);
+            GUI.Label(new Rect(x + shadow, y - shadow, labelWidth, 24f), _lastHitText, _labelStyle);
+            GUI.Label(new Rect(x - shadow, y + shadow, labelWidth, 24f), _lastHitText, _labelStyle);
+            GUI.Label(new Rect(x + shadow, y + shadow, labelWidth, 24f), _lastHitText, _labelStyle);
+
+            _labelStyle.normal.textColor = Highlight(_lastHitColor, alpha, HudMotion.Pop(elapsed));
+            GUI.Label(new Rect(x, y, labelWidth, 24f), _lastHitText, _labelStyle);
         }
 
         /// <summary>등급 색에 pop(1 → 0)만큼 흰빛을 섞는다.</summary>
         private static Color Highlight(Color color, float alpha, float pop)
         {
             return new Color(HudMotion.Whiten(color.r, pop), HudMotion.Whiten(color.g, pop), HudMotion.Whiten(color.b, pop), alpha);
-        }
-
-        private static void DrawColorRect(Rect rect, Color color)
-        {
-            GUI.color = color;
-            GUI.DrawTexture(rect, _whiteTex);
-            GUI.color = Color.white;
         }
 
         /// <summary>shapeType(0=사각, 1=알약 캡슐, 2=삼각/다이아몬드)에 따라 판정 바를 그린다.</summary>
@@ -330,7 +341,7 @@ namespace sxtg2.Features
             int h = Mathf.RoundToInt(rect.height);
             if (w < 2 || h < 2 || shapeType == 0)
             {
-                DrawColorRect(rect, color);
+                GuiTextures.Fill(rect, color);
                 return;
             }
 
@@ -342,7 +353,7 @@ namespace sxtg2.Features
 
             if (tex == null)
             {
-                DrawColorRect(rect, color);
+                GuiTextures.Fill(rect, color);
                 return;
             }
 

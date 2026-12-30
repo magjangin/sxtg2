@@ -46,7 +46,7 @@
 - 将 3 字符 STOP/BPM 键截断为 2 字符导致停顿与变速丢失 — 改为由 `BmsTimeline.DefinitionTokenWidth` 根据定义选择匹配宽度的 token（v1.6.0 修复）。
 
 ### 补丁目标收集
-- `sxtg2-mod\Features\JudgmentBarFeature.cs:434` — `AccessTools.TypeByName("FastSlowMeter")` 也会把短名称解析为 `RhythmGame.Play.FastSlowMeter`，导致同一方法被匹配两次。若不去重，单次击打会在判定条上重复记录两次。
+- `sxtg2-mod\Features\JudgmentBarFeature.cs` — `AccessTools.TypeByName("FastSlowMeter")` 也会把短名称解析为 `RhythmGame.Play.FastSlowMeter`，导致同一方法被匹配两次。若不去重，单次击打会在判定条上重复记录两次。
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:170` — 继承自 `PlayWidget.OnGetJudge` 的方法会在每个子类上重复匹配，因此去重使同一方法只返回一次。
 
 ### 构建、安装与路径限制

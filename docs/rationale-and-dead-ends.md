@@ -57,8 +57,8 @@
 - 3글자 STOP/BPM 키를 2글자로 잘라 정지·변속이 사라지던 문제 — `BmsTimeline.DefinitionTokenWidth`가 정의와 맞는 토큰 수로 폭을 고른다(v1.6.0 수정).
 
 ### 패치 대상 수집
-- `sxtg2-mod\Features\JudgmentBarFeature.cs:433` — `FastSlowMeter.OnGetJudge`만 훅하면 위젯이 꺼지거나 미장착일 때 판정바 ms와 틱이 전혀 움직이지 않는다(2026-12-19 실게임 확인). `RG_PS_Judgement.TryJudgeShortNote(float, Note)` Postfix로 직접 받는다.
-- `sxtg2-mod\Features\JudgmentBarFeature.cs:439` — 원본 `TryJudgeShortNote`는 첫 줄에서 인자 자체를 바꾼다(`judgeTime -= adjustSync / 1000f`). Harmony Postfix의 `judgeTime`은 그 **바뀐 값**이라(HarmonyX 2.10 실험: Prefix 1.0 → Postfix 0.97), Postfix에서 보정값을 또 빼면 `adjustSync`가 0이 아닐 때 판정바가 그만큼 밀린다(v1.6.5까지). Prefix가 원래 값을 `__state`로 넘긴다(v1.6.6).
+- `sxtg2-mod\Features\JudgmentBarFeature.cs`의 `JudgmentBar_TryJudgeShortNote_Patch` — `FastSlowMeter.OnGetJudge`만 훅하면 위젯이 꺼지거나 미장착일 때 판정바 ms와 틱이 전혀 움직이지 않는다(2026-12-19 실게임 확인). `RG_PS_Judgement.TryJudgeShortNote(float, Note)` Postfix로 직접 받는다.
+- `sxtg2-mod\Features\JudgmentBarFeature.cs`의 `JudgmentBar_TryJudgeShortNote_Patch` — 원본 `TryJudgeShortNote`는 첫 줄에서 인자 자체를 바꾼다(`judgeTime -= adjustSync / 1000f`). Harmony Postfix의 `judgeTime`은 그 **바뀐 값**이라(HarmonyX 2.10 실험: Prefix 1.0 → Postfix 0.97), Postfix에서 보정값을 또 빼면 `adjustSync`가 0이 아닐 때 판정바가 그만큼 밀린다(v1.6.5까지). Prefix가 원래 값을 `__state`로 넘긴다(v1.6.6).
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:159` — `AllPerfectJudgeHook.targetTypes`에서 `FastSlowMeter`를 제외해야 `AllPerfect=1`에서도 게임 기본 Fast/Slow(ms) 위젯이 `judge > BLUESTAR` 조건을 통과한다.
 - `sxtg2-mod\Hooks\JudgeAndScoreHooks.cs:175` — 상속받은 `PlayWidget.OnGetJudge`가 하위 타입마다 다시 잡히므로 같은 메서드는 한 번만 돌려준다.
 

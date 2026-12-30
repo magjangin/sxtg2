@@ -26,7 +26,6 @@ namespace sxtg2.Features
 
         private static bool _bound;
 
-        private static Texture2D _whiteTex;
         private static GUIStyle _keyStyle;
 
         /// <summary>씬이 바뀌면 키 바인딩을 다시 읽는다.</summary>
@@ -95,9 +94,6 @@ namespace sxtg2.Features
 
             try
             {
-                if (_whiteTex == null)
-                    _whiteTex = GuiTextures.White;
-
                 if (_keyStyle == null)
                 {
                     _keyStyle = new GUIStyle(GUI.skin.label)
@@ -136,7 +132,7 @@ namespace sxtg2.Features
                     Color bg = unbound
                         ? new Color(normalBg.r, normalBg.g, normalBg.b, normalBg.a * 0.5f)
                         : KeyColor(normalBg, pressedBg, Glow[i].Step(pressed, now));
-                    DrawColorRect(box, bg);
+                    GuiTextures.Fill(box, bg);
 
                     // 테두리
                     Color border = pressed ? new Color(1f, 1f, 1f, 0.95f) : new Color(1f, 1f, 1f, 0.35f);
@@ -205,20 +201,13 @@ namespace sxtg2.Features
             return name.Length <= 4 ? name : name.Substring(0, 4);
         }
 
-        private static void DrawColorRect(Rect rect, Color color)
-        {
-            GUI.color = color;
-            GUI.DrawTexture(rect, _whiteTex);
-            GUI.color = Color.white;
-        }
-
         private static void DrawBorder(Rect rect, Color color)
         {
             const float t = 1.5f;
-            DrawColorRect(new Rect(rect.x, rect.y, rect.width, t), color);
-            DrawColorRect(new Rect(rect.x, rect.yMax - t, rect.width, t), color);
-            DrawColorRect(new Rect(rect.x, rect.y, t, rect.height), color);
-            DrawColorRect(new Rect(rect.xMax - t, rect.y, t, rect.height), color);
+            GuiTextures.Fill(new Rect(rect.x, rect.y, rect.width, t), color);
+            GuiTextures.Fill(new Rect(rect.x, rect.yMax - t, rect.width, t), color);
+            GuiTextures.Fill(new Rect(rect.x, rect.y, t, rect.height), color);
+            GuiTextures.Fill(new Rect(rect.xMax - t, rect.y, t, rect.height), color);
         }
     }
 }

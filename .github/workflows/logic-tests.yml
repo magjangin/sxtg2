@@ -4,11 +4,20 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: logic-tests-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   logic-tests:
     # 모드 본체는 게임 Managed DLL이 있어야 빌드되므로 여기서는 게임 없이 도는 순수 로직(BMS 파서·서든/히든 띠·설정 값 해석)만 검사한다.
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-dotnet@v6

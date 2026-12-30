@@ -85,6 +85,14 @@ namespace sxtg2.Helpers
                 return _white;
             }
         }
+
+        /// <summary>사각형을 한 색으로 채우고 GUI 색을 흰색으로 되돌린다.</summary>
+        public static void Fill(Rect rect, Color color)
+        {
+            GUI.color = color;
+            GUI.DrawTexture(rect, White);
+            GUI.color = Color.white;
+        }
     }
 
     public static class ModLog
