@@ -58,9 +58,6 @@ namespace sxtg2.Hooks
 
             try
             {
-                if (_whiteTex == null)
-                    _whiteTex = GuiTextures.White;
-
                 Canvas root = _debugCanvas.rootCanvas;
                 if (root == null)
                     return;
@@ -90,7 +87,7 @@ namespace sxtg2.Hooks
             Vector2 screen = RectTransformUtility.WorldToScreenPoint(cam, world);
             float y = Screen.height - screen.y;
             GUI.color = color;
-            GUI.DrawTexture(new Rect(0f, y - 1f, Screen.width, 3f), _whiteTex);
+            GUI.DrawTexture(new Rect(0f, y - 1f, Screen.width, 3f), GuiTextures.White);
             GUI.Label(new Rect(8f, y - 20f, 400f, 20f), $"{label}  (화면 y {y:0})");
             GUI.color = Color.white;
         }

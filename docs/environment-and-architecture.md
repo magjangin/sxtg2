@@ -2,16 +2,16 @@
 
 # sxtg2 환경, 프로젝트 구조 및 빌드·배포 가이드
 
-> 갱신일 2026-12-29 (`v1.10.10`).
+> 갱신일 2026-12-30 (`v1.10.11`).
 > **주의 — 레거시 Mono 전용 저장소:** 이 저장소(`magjangin/sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity `2020.3.9f1`)** 전용입니다.
 > 2026-11-06 게임의 IL2CPP 전환 이후 대응하는 현행 후속 저장소는 **[https://github.com/magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**입니다.
 
 ## 1. 프로젝트 개요
 
-- **무엇인가:** Sixtar Gate STARTRAIL 레거시 Mono 빌드용 커스텀 차트 모드(**v1.10.10**). 로컬 `hwa` 폴더의 BMS 차트·미디어를 불러와 노트 주입, 음악 선택 흐름에 커스텀 TrackData 추가, BGA/BGM/미리듣기/썸네일 교체, 인벤토리 커스텀 노트 스킨, 판정바·키뷰어·서든/히든/페이드·마라톤 제공.
+- **무엇인가:** Sixtar Gate STARTRAIL 레거시 Mono 빌드용 커스텀 차트 모드(**v1.10.11**). 로컬 `hwa` 폴더의 BMS 차트·미디어를 불러와 노트 주입, 음악 선택 흐름에 커스텀 TrackData 추가, BGA/BGM/미리듣기/썸네일 교체, 인벤토리 커스텀 노트 스킨, 판정바·키뷰어·서든/히든/페이드·마라톤 제공.
 - **종류:** 게임 모드 (레거시 Mono)
 - **현행 후속 저장소 (IL2CPP):** `https://github.com/magjangin/sxtg2-update`
-- **최근 수정일:** 2026-12-29 (`v1.10.10`)
+- **최근 수정일:** 2026-12-30 (`v1.10.11`)
 - **git 원격:**
   - `origin`: `https://github.com/magjangin/sxtg2.git`
   - `local`: `H:\local-repos\sxtg2.git`
@@ -41,7 +41,7 @@
 ## 3. 런타임 백엔드 및 디컴파일 경로
 
 - **Sixtar Gate STARTRAIL custom mode:** Unity / **Mono** / Unity `2020.3.9f1` / x64 (실측)
-  - 설치된 MelonLoader: `0.7.3.0 (net6)` (실측)
+  - 설치된 MelonLoader: `0.7.5 (net6)` (2026-12-30 실측)
   - 참조 어셈블리: `H:\Sixtar Gate STARTRAIL custom mode\Sixtar Gate STARTRAIL_Data\Managed\`
   - 현재 `Mods/` 내용: `sxtg2.dll`
 - **프로젝트별 타깃 프레임워크:**

@@ -93,7 +93,6 @@ namespace sxtg2.Hooks
         private static Vector3 _debugJudge, _debugAnchorJudge, _debugNear, _debugFar, _debugNearFade, _debugFarFade;
         private static bool _debugHasNear, _debugHasFar, _debugHasNearFade, _debugHasFarFade;
         private static Canvas _debugCanvas;
-        private static Texture2D _whiteTex;
 
         // softness 상한(캔버스 단위). 소실점 근처에서 서서히 구간이 터무니없이 길게 잡혀도 int로 안전하게 넣기 위함.
         private const float MaxSoftness = 20000f;

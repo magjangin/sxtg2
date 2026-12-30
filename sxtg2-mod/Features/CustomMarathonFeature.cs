@@ -61,7 +61,6 @@ namespace sxtg2.Features
         // 같은 결과창에서 Enter를 연타하거나 자동 진행과 겹쳐도 한 곡만 넘어가게 한다.
         private static int _advancedFromResult;
 
-        private static Texture2D _whiteTex;
         private static GUIStyle _titleStyle;
         private static GUIStyle _bodyStyle;
 
@@ -294,9 +293,9 @@ namespace sxtg2.Features
                 var box = new Rect((Screen.width - width) / 2f, 18f, width, height);
 
                 GUI.color = new Color(0.04f, 0.04f, 0.08f, 0.82f);
-                GUI.DrawTexture(box, _whiteTex);
+                GUI.DrawTexture(box, GuiTextures.White);
                 GUI.color = isLast ? new Color(1f, 0.82f, 0.3f, 1f) : new Color(0.45f, 0.8f, 1f, 1f);
-                GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3f), _whiteTex);
+                GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3f), GuiTextures.White);
                 GUI.color = Color.white;
 
                 GUI.Label(new Rect(box.x, box.y + 8f, box.width, 30f), title, _titleStyle);
@@ -335,18 +334,15 @@ namespace sxtg2.Features
             const float width = 520f;
             var box = new Rect((Screen.width - width) / 2f, 18f, width, 40f);
             GUI.color = new Color(0.04f, 0.04f, 0.08f, 0.82f);
-            GUI.DrawTexture(box, _whiteTex);
+            GUI.DrawTexture(box, GuiTextures.White);
             GUI.color = new Color(0.45f, 0.8f, 1f, 1f);
-            GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3f), _whiteTex);
+            GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3f), GuiTextures.White);
             GUI.color = Color.white;
             GUI.Label(new Rect(box.x, box.y + 4f, box.width, 36f), text, _titleStyle);
         }
 
         private static void EnsureStyles()
         {
-            if (_whiteTex == null)
-                _whiteTex = GuiTextures.White;
-
             if (_titleStyle == null)
             {
                 _titleStyle = new GUIStyle(GUI.skin.label)

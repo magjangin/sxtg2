@@ -20,7 +20,7 @@
 ## 저장소 구조
 
 ```text
-sxtg2-mod/              # 메인 MelonLoader 모드 프로젝트 (v1.10.10, C# 파일 33개)
+sxtg2-mod/              # 메인 MelonLoader 모드 프로젝트 (v1.10.11, C# 파일 33개)
 sxtg2.LogicTests/       # .NET 8 로직 테스트 실행 프로젝트 (63개 테스트)
 sxtg2 커스텀 리드미/    # 프로젝트, 시스템, 사용자 문서
 CHANGELOG.md            # 버전별 변경 이력 (v1.6.0 ~ )
