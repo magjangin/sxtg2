@@ -1,24 +1,15 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
-using System.Reflection.Emit;
 using HarmonyLib;
 using MelonLoader;
-using GameSetting;
 using RhythmGame;
 using RhythmGame.Play;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Video;
-using sxtg2.Features;
 using sxtg2.Helpers;
-using sxtg2.Helpers.Track;
 using sxtg2.Helpers.UI;
-using sxtg2.Hooks.Audio;
 using sxtg2.Loaders;
-using sxtg2.Models;
-using sxtg2.Processors;
 
 namespace sxtg2.Hooks
 {
@@ -26,7 +17,6 @@ namespace sxtg2.Hooks
     public static class NoteSpriteHook
     {
         private static bool _isInitialized = false;
-        private static bool _generateErrorLogged = false;
         private static bool _fieldsResolved;
         private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _shortNoteRef;
         private static AccessTools.FieldRef<RG_NoteObject, RectTransform> _tailNoteRef;
@@ -69,11 +59,7 @@ namespace sxtg2.Hooks
             catch (Exception ex)
             {
                 // 노트마다 불리는 경로라, 게임 업데이트로 필드가 바뀌면 같은 경고가 노트 수만큼 쌓인다. 한 번만 남긴다.
-                if (!_generateErrorLogged)
-                {
-                    _generateErrorLogged = true;
-                    MelonLogger.Warning($"[NoteSpriteHook] Generate 후처리 오류(이후 같은 오류는 생략): {ex}");
-                }
+                ModLog.WarningOnChange("notesprite-generate", "[NoteSpriteHook] Generate 후처리 오류", ex);
             }
         }
 
@@ -263,7 +249,7 @@ namespace sxtg2.Hooks
                     return;
 
                 float multiplier = GetMultiplier(__instance);
-                if (Mathf.Approximately(multiplier, 1f))
+                if (float.IsNaN(multiplier) || float.IsInfinity(multiplier) || Mathf.Approximately(multiplier, 1f))
                     return;
 
                 var head = _shortNoteRef(__instance);
@@ -271,6 +257,8 @@ namespace sxtg2.Hooks
                     return;
 
                 float headY = head.anchoredPosition.y * multiplier;
+                if (float.IsNaN(headY) || float.IsInfinity(headY))
+                    return;
                 head.anchoredPosition = new Vector2(head.anchoredPosition.x, headY);
 
                 if (__instance.Duration != 0f)
@@ -293,6 +281,8 @@ namespace sxtg2.Hooks
 
             // 원본이 방금 세팅한 sizeDelta.y가 (꼬리y - 헤드y)라서 길이만 배율을 걸면 된다.
             float length = mask.sizeDelta.y * multiplier;
+            if (float.IsNaN(length) || float.IsInfinity(length))
+                return;
             mask.sizeDelta = new Vector2(mask.sizeDelta.x, length);
             mask.anchoredPosition = new Vector2(mask.anchoredPosition.x, headY + length / 2f);
 

@@ -3,6 +3,25 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.10.13] - 2026-12-31
+
+플레이 동작은 그대로 유지하며, 2차 10회차 풀코스 감사·리팩토링·테스트 확충을 반영했습니다.
+
+### 리팩토링
+- **JudgmentBar 정리 (`Features/JudgmentBarFeature.cs`):** 캡슐·삼각 마스크 텍스처 생성/캐시를 `GetOrCreateMaskTexture`로 통합하고, 4회 반복되던 그림자 라벨을 `DrawShadowedLabel`로 추출했으며 기본 판정 범위·크기·캐시 한도 상수를 정리했습니다.
+- **설정 파싱·오디오·앨범 필터 정리:** `SaveCustomKeyConfig.Parsing.cs`의 `ParseSideSetting`·`ParseColorSetting`·`TryParseColorComponent`가 `ConfigValueParser.ToHalfWidth`·`TryParseNumber`를 재사용하도록 통합하고, `AudioHooks.cs`의 스트리밍 임계값 상수화·확장자 중복 조회 제거, `MusicSelectFeature.cs`의 `IsIgnoredAlbumDirectory`(`__MACOSX`·`._*` 제외) 분리를 적용했습니다.
+- **전수 정리:** `GameplayHooks.cs`, `JudgeAndScoreHooks.cs`, `LaneCoverHook.cs`, `LaneCoverHook.Debug.cs`, `NoteVisualHooks.cs`, `ModHelpers.cs`, `SaveCustomKeyConfig*.cs`, `BmsParser.cs`, `TrackInfoParser.cs`의 미사용 `using` 지시문을 제거하고, `NoteSpriteHook`의 반복 오류 억제를 `ModLog.WarningOnChange`로 일원화했습니다.
+
+### 감사·안전성·성능·경계 보강
+- **예외·Null·리소스 가드:** `SaveCustomKeyConfig.IO.cs`·`Main.cs`·`MusicSelectFeature.cs`·`CustomNoteLoaders.cs`의 `Application.dataPath` 상위 경로 null 가드, `CustomNoteLoaders.cs` 중복 스프라이트 교체 시 기존 텍스처 해제 및 자식 null 가드, `CustomMarathonFeature.cs`의 트랙/`ManagerResult` null 가드, `LaneCoverHook.TryExpandRootRect`의 root null 가드를 추가했습니다.
+- **업데이트 내성·호환성:** `Main.LogRuntimeVersion`이 모드 어셈블리 버전도 함께 기록하도록 보강하고, `NoteSpeedChaosHook`의 `NaN`/`Infinity` 가드, `AutoPlayHook.GetLaneCount` null 가드, `AllPerfectJudgeHook`의 `IsEnum`/빈 열거형 안전 처리, `CustomNoteSkin.SetTimingPostfix`의 `transform` null 가드를 추가했습니다.
+- **성능·할당 최적화:** `ConfigValueParser.TrySplitSetting`의 주석 앞 공백 판별을 할당 없는 `HasNonWhitespaceBefore`로 전환하고, `TrackInfoParser.FindTrackInfoFile`의 NFC 정규화 결과를 1회 캐싱·`ParseDifficulties`의 `Exists` 델리게이트 제거·`CustomMarathon.Prepare` 단일 패스 수집을 적용했습니다.
+- **플랫폼·인코딩·I/O 경계:** `SharedFile.IsReservedDeviceName`이 하위 경로 구분자(`/`, `\`)를 포함한 입력도 파일명 기준으로 판별하도록 보강하고, `SharedFile.ReadAllBytes`의 0바이트 빈 파일 즉시 반환(`Array.Empty<byte>()`), `AtomicFile.WriteAllText`의 빈 경로 차단·`Path.GetFullPath` 정규화를 추가했습니다.
+
+### 테스트·문서
+- `sxtg2.LogicTests` 단위 테스트 8건 추가(73개 → 81개).
+- `AGENTS.md`(MelonLoader 버전 표기 통일), `README.md`·`README.en.md`·`README.ja.md`·`README.zh-CN.md`, `docs/environment-and-architecture.md`, `docs/hooks-and-pipeline.md`의 수치·버전 설명을 동기화했습니다.
+
 ## [1.10.12] - 2026-12-31
 
 플레이 동작은 그대로 유지하며, 10회차 풀코스 감사·리팩토링·테스트 확충을 반영한 버전입니다.

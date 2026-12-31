@@ -74,20 +74,23 @@ namespace sxtg2.Features
             if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected) || string.IsNullOrEmpty(selected.ID))
                 return;
 
-            var tracks = new List<CustomTrackData>();
+            var rest = new List<CustomTrackData>();
             var seenIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var track in musicSelect.trackDatas.OfType<CustomTrackData>())
+            CustomTrackData firstTrack = null;
+            foreach (var raw in musicSelect.trackDatas)
             {
-                if (seenIds.Add(track.ID))
-                    tracks.Add(track);
+                if (!(raw is CustomTrackData track) || !seenIds.Add(track.ID))
+                    continue;
+                if (firstTrack == null && string.Equals(track.ID, selected.ID, StringComparison.Ordinal))
+                    firstTrack = track;
+                else
+                    rest.Add(track);
             }
 
-            int start = tracks.FindIndex(track => track.ID == selected.ID);
-            if (start < 0)
+            if (firstTrack == null)
                 return;
 
             // 고른 곡은 1번에 두고 나머지만 섞는다(Fisher–Yates). 한 곡이 두 번 나오는 일은 없다.
-            var rest = tracks.Where((track, index) => index != start).ToList();
             for (int i = rest.Count - 1; i > 0; i--)
             {
                 int j = Shuffler.Next(i + 1);
@@ -95,7 +98,7 @@ namespace sxtg2.Features
                 rest[i] = rest[j];
                 rest[j] = swap;
             }
-            rest.Insert(0, tracks[start]);
+            rest.Insert(0, firstTrack);
 
             _run = new Run
             {
@@ -157,10 +160,10 @@ namespace sxtg2.Features
         private static void StartTrack(CustomTrackData track, ELevels level, EPlayStyle style, ManagerResult result)
         {
             _result = null;
-            if (RG_SceneManager.Instance == null)
+            if (track == null || RG_SceneManager.Instance == null)
             {
-                MelonLogger.Warning("[CustomMarathon] RG_SceneManager.Instance가 없어 마라톤을 종료합니다.");
-                Abort("RG_SceneManager 없음");
+                MelonLogger.Warning("[CustomMarathon] 대상 트랙 또는 RG_SceneManager.Instance가 없어 마라톤을 종료합니다.");
+                Abort(track == null ? "트랙 없음" : "RG_SceneManager 없음");
                 return;
             }
 
@@ -302,7 +305,8 @@ namespace sxtg2.Features
                 return;
             }
 
-            body = $"다음 곡: {_run.Tracks[done].DisplayName}{UpcomingAfter(done)}\nEnter: 다음 곡    Esc: 그만하기";
+            var nextTrack = _run.Tracks[done];
+            body = $"다음 곡: {(nextTrack != null ? nextTrack.DisplayName : "(없음)")}{UpcomingAfter(done)}\nEnter: 다음 곡    Esc: 그만하기";
             float delay = SaveCustomKeyConfig.CustomMarathonAutoNext;
             if (delay > 0f)
             {
@@ -339,6 +343,8 @@ namespace sxtg2.Features
                 return;
 
             var track = _run.Tracks[_run.Current];
+            if (track == null)
+                return;
             string text = $"커스텀 마라톤  {_run.Current + 1} / {_run.Tracks.Count}  ·  {track.DisplayName}";
 
             const float width = 520f;
@@ -407,6 +413,8 @@ namespace sxtg2.Features
         [HarmonyPostfix]
         private static void StartPostfix(ManagerResult __instance)
         {
+            if (__instance == null)
+                return;
             CustomMarathon.OnResultStarted(__instance);
         }
 

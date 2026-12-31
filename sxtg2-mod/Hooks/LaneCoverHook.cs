@@ -1,24 +1,11 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Reflection;
-using System.Reflection.Emit;
 using HarmonyLib;
-using MelonLoader;
-using GameSetting;
 using RhythmGame;
 using RhythmGame.Play;
 using UnityEngine;
 using UnityEngine.UI;
-using UnityEngine.Video;
-using sxtg2.Features;
 using sxtg2.Helpers;
-using sxtg2.Helpers.Track;
-using sxtg2.Helpers.UI;
-using sxtg2.Hooks.Audio;
-using sxtg2.Loaders;
-using sxtg2.Models;
-using sxtg2.Processors;
 
 namespace sxtg2.Hooks
 {
@@ -412,6 +399,11 @@ namespace sxtg2.Hooks
         private static bool TryExpandRootRect(RectTransform root, out string reason)
         {
             reason = null;
+            if (root == null)
+            {
+                reason = "노트 루트 RectTransform이 없음";
+                return false;
+            }
             if (Mathf.Abs(root.anchorMin.y - root.anchorMax.y) > 0.0001f)
             {
                 // 세로로 늘어나는 앵커면 피벗을 옮길 때 루트 자체가 움직인다.

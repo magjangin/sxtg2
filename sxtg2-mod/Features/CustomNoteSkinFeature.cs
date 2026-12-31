@@ -201,7 +201,7 @@ namespace sxtg2.Features
             try
             {
                 // 플레이 노트는 NoteSpriteHook이 따로 처리한다. 여기서는 이 인벤토리 기어 아래에 생긴 미리보기 노트만.
-                if (popup.currentGear == null || !__instance.transform.IsChildOf(popup.currentGear.transform))
+                if (popup.currentGear == null || __instance.transform == null || !__instance.transform.IsChildOf(popup.currentGear.transform))
                     return;
 
                 NoteSpriteHook.ApplyCustomSkin(__instance);

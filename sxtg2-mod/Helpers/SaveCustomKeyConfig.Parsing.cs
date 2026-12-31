@@ -1,11 +1,6 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
-using System.Reflection;
-using System.Text;
-using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
 
@@ -102,7 +97,7 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(val))
                 return defaultValue;
 
-            var s = val.Trim().ToLowerInvariant();
+            var s = ConfigValueParser.ToHalfWidth(val).ToLowerInvariant();
 
             if (s == "left" || s == "l" || s == "왼쪽" || s == "좌" || s == "-1")
                 return "Left";
@@ -137,7 +132,7 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(val))
                 return defaultColor;
 
-            string s = val.Trim().ToLowerInvariant();
+            string s = ConfigValueParser.ToHalfWidth(val).ToLowerInvariant();
 
             if (TryParseColorKeyword(s, out Color keywordColor))
                 return keywordColor;
@@ -221,9 +216,7 @@ namespace sxtg2.Helpers
 
         private static bool TryParseColorComponent(string raw, out float value)
         {
-            return float.TryParse(raw.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&
-                   !float.IsNaN(value) &&
-                   !float.IsInfinity(value);
+            return ConfigValueParser.TryParseNumber(raw, out value);
         }
 
         public static bool ParseFlexibleBool(string val, bool defaultValue)

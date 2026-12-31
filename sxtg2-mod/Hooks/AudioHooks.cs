@@ -333,6 +333,7 @@ namespace sxtg2.Hooks.Audio
 
     public static class BGMPlayerHook
     {
+        private const long StreamAudioSizeThresholdBytes = 5 * 1024 * 1024;
         private static bool _isLoading;
         private static int _requestVersion;
         private static AudioSource _currentAudioSource;
@@ -382,14 +383,15 @@ namespace sxtg2.Hooks.Audio
             UnityWebRequest request = null;
             try
             {
+                string extension = Path.GetExtension(filePath);
                 string url = ConfigValueParser.ToFileUri(Path.GetFullPath(filePath));
-                AudioType audioType = GetAudioType(Path.GetExtension(filePath));
+                AudioType audioType = GetAudioType(extension);
                 request = UnityWebRequestMultimedia.GetAudioClip(url, audioType);
                 if (request.downloadHandler is DownloadHandlerAudioClip handler)
                 {
                     handler.streamAudio =
-                        Path.GetExtension(filePath).Equals(".wav", StringComparison.OrdinalIgnoreCase) ||
-                        new FileInfo(filePath).Length > 5 * 1024 * 1024;
+                        extension.Equals(".wav", StringComparison.OrdinalIgnoreCase) ||
+                        new FileInfo(filePath).Length > StreamAudioSizeThresholdBytes;
                 }
                 return request;
             }

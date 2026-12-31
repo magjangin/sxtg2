@@ -9,7 +9,7 @@ using sxtg2.Helpers;
 using sxtg2.Hooks;
 using sxtg2.Hooks.Audio;
 
-[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.10.11", "화영왕")]
+[assembly: MelonInfo(typeof(sxtg2.Main), "sxtg2", "1.10.13", "화영왕")]
 [assembly: MelonGame("Lyrebird Studio", "Sixtar Gate STARTRAIL")]
 [assembly: MelonColor(128, 0, 255, 255)]
 // 패치는 SafePatcher가 클래스마다 따로 건다(한 클래스 실패가 나머지를 막지 않도록). 이 줄을 지우면 모든 훅이 두 번 걸린다.
@@ -28,7 +28,8 @@ namespace sxtg2
                 ModLog.RegisterPreferences();
                 SaveCustomKeyConfig.Initialize();
                 string gamePath = Path.GetDirectoryName(Application.dataPath);
-                Directory.CreateDirectory(Path.Combine(gamePath, "hwa"));
+                if (!string.IsNullOrEmpty(gamePath))
+                    Directory.CreateDirectory(Path.Combine(gamePath, "hwa"));
 
                 NoteSpriteHook.Initialize();
             }
@@ -74,7 +75,8 @@ namespace sxtg2
             try
             {
                 string unityVersion = Application.unityVersion;
-                MelonLogger.Msg($"[Main] 게임 버전 {Application.version}, Unity {unityVersion}");
+                var modVersion = typeof(Main).Assembly.GetName().Version;
+                MelonLogger.Msg($"[Main] sxtg2 v{modVersion}, 게임 버전 {Application.version}, Unity {unityVersion}");
                 if (!string.Equals(unityVersion, ExpectedUnityVersion, StringComparison.Ordinal))
                 {
                     MelonLogger.Warning(

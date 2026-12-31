@@ -1,24 +1,13 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
 using System.Reflection;
 using System.Reflection.Emit;
 using HarmonyLib;
 using MelonLoader;
-using GameSetting;
 using RhythmGame;
 using RhythmGame.Play;
-using UnityEngine;
-using UnityEngine.UI;
-using UnityEngine.Video;
-using sxtg2.Features;
 using sxtg2.Helpers;
-using sxtg2.Helpers.Track;
-using sxtg2.Helpers.UI;
-using sxtg2.Hooks.Audio;
-using sxtg2.Loaders;
 using sxtg2.Models;
-using sxtg2.Processors;
 
 namespace sxtg2.Hooks
 {
@@ -91,6 +80,9 @@ namespace sxtg2.Hooks
 
         private static int GetLaneCount(RG_PS_Judgement instance)
         {
+            if (instance == null)
+                return 10;
+
             int instanceId = instance.GetInstanceID();
             if (instanceId == _cachedInstanceId && _cachedLaneCount > 0)
                 return _cachedLaneCount;
@@ -140,12 +132,19 @@ namespace sxtg2.Hooks
             try
             {
                 _eJudgesType = AccessTools.TypeByName("EJudges");
-                if (_eJudgesType != null)
+                if (_eJudgesType != null && _eJudgesType.IsEnum)
                 {
                     // 순서(0번)가 아니라 이름으로 찾는다. 게임이 판정 등급을 앞에 추가해도 엉뚱한 등급으로 바뀌지 않게.
-                    _bluestarValue = Enum.IsDefined(_eJudgesType, "BLUESTAR")
-                        ? Enum.Parse(_eJudgesType, "BLUESTAR")
-                        : Enum.ToObject(_eJudgesType, 0);
+                    if (Enum.IsDefined(_eJudgesType, "BLUESTAR"))
+                    {
+                        _bluestarValue = Enum.Parse(_eJudgesType, "BLUESTAR");
+                    }
+                    else
+                    {
+                        var values = Enum.GetValues(_eJudgesType);
+                        if (values.Length > 0)
+                            _bluestarValue = values.GetValue(0);
+                    }
                 }
             }
             catch (Exception ex)

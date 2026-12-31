@@ -1,12 +1,8 @@
 using System;
-using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
-using System.Reflection;
 using System.Text;
 using System.Text.RegularExpressions;
-using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
 
@@ -27,8 +23,16 @@ namespace sxtg2.Helpers
             ResetLaneCoverOnStart();
         }
 
-        private static string ConfigFilePath =>
-            Path.Combine(Path.GetDirectoryName(Application.dataPath), "SaveCustomKey", "config.txt");
+        private static string ConfigFilePath
+        {
+            get
+            {
+                string gamePath = Path.GetDirectoryName(Application.dataPath);
+                if (string.IsNullOrEmpty(gamePath))
+                    gamePath = AppDomain.CurrentDomain.BaseDirectory;
+                return Path.Combine(gamePath, "SaveCustomKey", "config.txt");
+            }
+        }
 
         private static readonly string[] LaneCoverKeys = { "Sudden", "SuddenPlus", "Hidden", "HiddenPlus", "FadeIn", "FadeOut" };
         private static readonly string[] CustomNotesKeys = { "CustomNotes", "EnableCustomNotes" };
@@ -86,7 +90,9 @@ namespace sxtg2.Helpers
                 if (!RewriteConfigValues(CustomNotesKeyRegex, value))
                 {
                     string filePath = ConfigFilePath;
-                    Directory.CreateDirectory(Path.GetDirectoryName(filePath));
+                    string dir = Path.GetDirectoryName(filePath);
+                    if (!string.IsNullOrEmpty(dir))
+                        Directory.CreateDirectory(dir);
                     if (File.Exists(filePath))
                     {
                         string text = ConfigFileText.Decode(File.ReadAllBytes(filePath), out Encoding encoding);
@@ -157,7 +163,9 @@ namespace sxtg2.Helpers
             try
             {
                 string configFilePath = ConfigFilePath;
-                Directory.CreateDirectory(Path.GetDirectoryName(configFilePath));
+                string configDir = Path.GetDirectoryName(configFilePath);
+                if (!string.IsNullOrEmpty(configDir))
+                    Directory.CreateDirectory(configDir);
 
                 if (!File.Exists(configFilePath))
                 {
