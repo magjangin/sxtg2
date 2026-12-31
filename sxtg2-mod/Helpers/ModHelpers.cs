@@ -108,6 +108,10 @@ namespace sxtg2.Helpers
         /// <summary>PNG/JPG 바이트에서 Sprite와 Texture2D를 만들고 실패 시 텍스처를 즉시 정리한다.</summary>
         public static Sprite LoadSpriteFromBytes(byte[] bytes, out Texture2D texture)
         {
+            texture = null;
+            if (bytes == null || bytes.Length == 0)
+                return null;
+
             texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             if (!texture.LoadImage(bytes))
             {

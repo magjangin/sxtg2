@@ -374,7 +374,7 @@ namespace sxtg2.Hooks.Audio
             if (loadedClip == null)
                 return;
 
-            if (source != null && source.clip == loadedClip)
+            if (source != null && source.gameObject != null && source.clip == loadedClip)
             {
                 if (source.isPlaying)
                     source.Stop();
@@ -484,7 +484,7 @@ namespace sxtg2.Hooks.Audio
 
         private static void ApplyLoadedClip(AudioSource target, AudioClip clip, string filePath)
         {
-            if (target == null)
+            if (target == null || target.gameObject == null)
             {
                 UnityEngine.Object.Destroy(clip);
                 return;
