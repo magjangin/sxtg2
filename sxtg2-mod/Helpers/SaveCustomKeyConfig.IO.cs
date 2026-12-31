@@ -229,32 +229,7 @@ namespace sxtg2.Helpers
                 if (isReload)
                     ResetToDefaults();
 
-                var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var unknownKeys = new List<string>();
-                foreach (var line in lines)
-                {
-                    if (!ConfigValueParser.TrySplitSetting(line, out string key, out string value))
-                        continue;
-
-                    if (!SettingsByName.TryGetValue(key, out var setting))
-                    {
-                        unknownKeys.Add(key);
-                        continue;
-                    }
-
-                    setting.Parse(value);
-                    seenKeys.Add(setting.Key);
-                }
-
-                if (unknownKeys.Count > 0)
-                {
-                    string message = $"[SaveCustomKey] 모르는 설정 이름이라 무시했습니다: {string.Join(", ", unknownKeys)}";
-                    if (isReload)
-                        ModLog.Verbose(message);
-                    else
-                        MelonLogger.Warning(message);
-                }
-
+                var seenKeys = ApplyConfigLines(lines, isReload);
                 Validate();
 
                 // 파일 전체를 다시 쓰는 건 게임을 켤 때만 한다. 곡마다 하는 재로드 중에 하면, 마침 에디터가 저장하던
@@ -276,6 +251,37 @@ namespace sxtg2.Helpers
             {
                 MelonLogger.Error($"[SaveCustomKey] 설정 파싱 실패: {ex.Message}");
             }
+        }
+
+        private static HashSet<string> ApplyConfigLines(string[] lines, bool isReload)
+        {
+            var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var unknownKeys = new List<string>();
+            foreach (var line in lines)
+            {
+                if (!ConfigValueParser.TrySplitSetting(line, out string key, out string value))
+                    continue;
+
+                if (!SettingsByName.TryGetValue(key, out var setting))
+                {
+                    unknownKeys.Add(key);
+                    continue;
+                }
+
+                setting.Parse(value);
+                seenKeys.Add(setting.Key);
+            }
+
+            if (unknownKeys.Count > 0)
+            {
+                string message = $"[SaveCustomKey] 모르는 설정 이름이라 무시했습니다: {string.Join(", ", unknownKeys)}";
+                if (isReload)
+                    ModLog.Verbose(message);
+                else
+                    MelonLogger.Warning(message);
+            }
+
+            return seenKeys;
         }
 
         /// <summary>서로 얽힌 값들을 맞춘다. 각 값의 범위 검사는 읽을 때 이미 끝났다.</summary>

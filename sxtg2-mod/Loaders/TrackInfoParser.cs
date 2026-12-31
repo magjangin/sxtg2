@@ -184,31 +184,36 @@ namespace sxtg2.Loaders
                     if (string.IsNullOrEmpty(value))
                         continue;
 
-                    // 키 이름 매칭 및 값 설정 (부제/원곡 아티스트가 대표 제목/아티스트를 덮어쓰지 않도록 제외)
-                    string keyLower = key.ToLowerInvariant();
-                    bool isSubtitle = ContainsAny(keyLower, OtherTitleParts);
-                    bool isOtherArtist = ContainsAny(keyLower, OtherArtistParts);
-
-                    if (!isSubtitle && (ContainsAny(keyLower, TitleParts) || keyLower == "제목"))
-                    {
-                        trackInfo.Title = value;
-                        MelonLogger.Msg($"[TrackInfoParser] 제목: {value}");
-                    }
-                    else if (!isOtherArtist && (ContainsAny(keyLower, ArtistParts) || keyLower == "작곡가"))
-                    {
-                        trackInfo.Artist = value;
-                        MelonLogger.Msg($"[TrackInfoParser] 아티스트: {value}");
-                    }
-                    else if (ContainsAny(keyLower, DifficultyParts))
-                    {
-                        ParseDifficulties(value, trackInfo.Difficulties);
-                        MelonLogger.Msg($"[TrackInfoParser] 난이도: [{string.Join(", ", trackInfo.Difficulties)}]");
-                    }
+                    ApplyTrackInfoEntry(key, value, trackInfo);
                 }
             }
             catch (Exception ex)
             {
                 MelonLogger.Error($"[TrackInfoParser] 파일 파싱 중 오류: {ex.Message}");
+            }
+        }
+
+        private static void ApplyTrackInfoEntry(string key, string value, TrackInfo trackInfo)
+        {
+            // 키 이름 매칭 및 값 설정 (부제/원곡 아티스트가 대표 제목/아티스트를 덮어쓰지 않도록 제외)
+            string keyLower = key.ToLowerInvariant();
+            bool isSubtitle = ContainsAny(keyLower, OtherTitleParts);
+            bool isOtherArtist = ContainsAny(keyLower, OtherArtistParts);
+
+            if (!isSubtitle && (ContainsAny(keyLower, TitleParts) || keyLower == "제목"))
+            {
+                trackInfo.Title = value;
+                MelonLogger.Msg($"[TrackInfoParser] 제목: {value}");
+            }
+            else if (!isOtherArtist && (ContainsAny(keyLower, ArtistParts) || keyLower == "작곡가"))
+            {
+                trackInfo.Artist = value;
+                MelonLogger.Msg($"[TrackInfoParser] 아티스트: {value}");
+            }
+            else if (ContainsAny(keyLower, DifficultyParts))
+            {
+                ParseDifficulties(value, trackInfo.Difficulties);
+                MelonLogger.Msg($"[TrackInfoParser] 난이도: [{string.Join(", ", trackInfo.Difficulties)}]");
             }
         }
 

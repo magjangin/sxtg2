@@ -128,8 +128,15 @@ namespace sxtg2.Loaders
             private static TimingEvents ReadEvents(string[] lines)
             {
                 // 1패스: 정의가 데이터보다 뒤에 적힌 파일도 있어 #BPMxx·#STOPxx를 먼저 모두 모은다.
-                var bpms = new Definitions();
-                var stops = new Definitions();
+                ReadTimingDefinitions(lines, out var bpms, out var stops);
+                // 2패스: 마디 길이(#mmm02), 변속(#mmm03/#mmm08), STOP(#mmm09).
+                return ReadTimingChannelEvents(lines, bpms, stops);
+            }
+
+            private static void ReadTimingDefinitions(string[] lines, out Definitions bpms, out Definitions stops)
+            {
+                bpms = new Definitions();
+                stops = new Definitions();
                 foreach (string rawLine in lines)
                 {
                     string line = rawLine?.Trim();
@@ -142,8 +149,10 @@ namespace sxtg2.Loaders
                     else if (HasDefinitionKey(line, "#STOP"))
                         stops.Add(line.Substring(5), 0.0);
                 }
+            }
 
-                // 2패스: 마디 길이(#mmm02), 변속(#mmm03/#mmm08), STOP(#mmm09).
+            private static TimingEvents ReadTimingChannelEvents(string[] lines, Definitions bpms, Definitions stops)
+            {
                 var events = new TimingEvents();
                 int order = 0;
                 foreach (string rawLine in lines)

@@ -140,71 +140,84 @@ namespace sxtg2.Helpers
 
             string s = val.Trim().ToLowerInvariant();
 
-            // 1. 한글 / 영문 색상 키워드 파싱
-            switch (s)
-            {
-                case "cyan": case "시안": case "청록": case "청록색": case "민트": case "민트색":
-                    return new Color(0.15f, 0.75f, 0.85f, 0.85f);
-                case "magenta": case "pink": case "마젠타": case "분홍": case "분홍색": case "핑": case "핫핑크":
-                    return new Color(1.0f, 0.25f, 0.5f, 0.9f);
-                case "yellow": case "노랑": case "노란색": case "황색":
-                    return new Color(1.0f, 0.85f, 0.20f, 0.9f);
-                case "red": case "빨강": case "빨간색": case "적색":
-                    return new Color(0.95f, 0.25f, 0.25f, 0.9f);
-                case "blue": case "파랑": case "파란색": case "청색":
-                    return new Color(0.20f, 0.50f, 0.85f, 0.9f);
-                case "green": case "초록": case "초록색": case "녹색":
-                    return new Color(0.25f, 0.85f, 0.35f, 0.9f);
-                case "white": case "흰색": case "하양": case "백색":
-                    return new Color(0.95f, 0.95f, 0.95f, 0.9f);
-                case "black": case "검정": case "검은색": case "흑색":
-                    return new Color(0.08f, 0.08f, 0.08f, 0.85f);
-                case "orange": case "주황": case "주황색":
-                    return new Color(1.0f, 0.55f, 0.15f, 0.9f);
-                case "purple": case "violet": case "보라": case "보라색": case "자색":
-                    return new Color(0.65f, 0.35f, 0.85f, 0.9f);
-                case "sky": case "skyblue": case "하늘": case "하늘색":
-                    return new Color(0.40f, 0.75f, 1.0f, 0.9f);
-            }
+            if (TryParseColorKeyword(s, out Color keywordColor))
+                return keywordColor;
 
-            // 2. HTML 헥스코드 파싱 (#RRGGBB, #RRGGBBAA, RRGGBB, RRGGBBAA)
             string hexCandidate = s.StartsWith("#", StringComparison.Ordinal) ? s : "#" + s;
             if (ColorUtility.TryParseHtmlString(hexCandidate, out Color parsedColor))
-            {
                 return parsedColor;
-            }
 
-            // 3. 쉼표 구분 RGBA 파싱 (예: 255,128,0 또는 0.15,0.75,0.85,0.85)
-            var parts = s.Split(',');
-            if (parts.Length == 3 || parts.Length == 4)
-            {
-                if (TryParseColorComponent(parts[0], out float r) &&
-                    TryParseColorComponent(parts[1], out float g) &&
-                    TryParseColorComponent(parts[2], out float b))
-                {
-                    float a = 1f;
-                    if (parts.Length != 4 || TryParseColorComponent(parts[3], out a))
-                    {
-                        if (r > 1f || g > 1f || b > 1f || a > 1f)
-                        {
-                            r /= 255f;
-                            g /= 255f;
-                            b /= 255f;
-                            if (a > 1f)
-                                a /= 255f;
-                        }
-
-                        return new Color(
-                            Mathf.Clamp01(r),
-                            Mathf.Clamp01(g),
-                            Mathf.Clamp01(b),
-                            Mathf.Clamp01(a));
-                    }
-                }
-            }
+            if (TryParseCommaSeparatedColor(s, out Color rgbaColor))
+                return rgbaColor;
 
             MelonLogger.Warning($"[SaveCustomKey] {key} 색상 값을 읽지 못했습니다: \"{val}\" → 기본값 유지");
             return defaultColor;
+        }
+
+        private static bool TryParseColorKeyword(string s, out Color color)
+        {
+            switch (s)
+            {
+                case "cyan": case "시안": case "청록": case "청록색": case "민트": case "민트색":
+                    color = new Color(0.15f, 0.75f, 0.85f, 0.85f); return true;
+                case "magenta": case "pink": case "마젠타": case "분홍": case "분홍색": case "핑": case "핫핑크":
+                    color = new Color(1.0f, 0.25f, 0.5f, 0.9f); return true;
+                case "yellow": case "노랑": case "노란색": case "황색":
+                    color = new Color(1.0f, 0.85f, 0.20f, 0.9f); return true;
+                case "red": case "빨강": case "빨간색": case "적색":
+                    color = new Color(0.95f, 0.25f, 0.25f, 0.9f); return true;
+                case "blue": case "파랑": case "파란색": case "청색":
+                    color = new Color(0.20f, 0.50f, 0.85f, 0.9f); return true;
+                case "green": case "초록": case "초록색": case "녹색":
+                    color = new Color(0.25f, 0.85f, 0.35f, 0.9f); return true;
+                case "white": case "흰색": case "하양": case "백색":
+                    color = new Color(0.95f, 0.95f, 0.95f, 0.9f); return true;
+                case "black": case "검정": case "검은색": case "흑색":
+                    color = new Color(0.08f, 0.08f, 0.08f, 0.85f); return true;
+                case "orange": case "주황": case "주황색":
+                    color = new Color(1.0f, 0.55f, 0.15f, 0.9f); return true;
+                case "purple": case "violet": case "보라": case "보라색": case "자색":
+                    color = new Color(0.65f, 0.35f, 0.85f, 0.9f); return true;
+                case "sky": case "skyblue": case "하늘": case "하늘색":
+                    color = new Color(0.40f, 0.75f, 1.0f, 0.9f); return true;
+                default:
+                    color = default; return false;
+            }
+        }
+
+        private static bool TryParseCommaSeparatedColor(string s, out Color color)
+        {
+            color = default;
+            var parts = s.Split(',');
+            if (parts.Length != 3 && parts.Length != 4)
+                return false;
+
+            if (!TryParseColorComponent(parts[0], out float r) ||
+                !TryParseColorComponent(parts[1], out float g) ||
+                !TryParseColorComponent(parts[2], out float b))
+            {
+                return false;
+            }
+
+            float a = 1f;
+            if (parts.Length == 4 && !TryParseColorComponent(parts[3], out a))
+                return false;
+
+            if (r > 1f || g > 1f || b > 1f || a > 1f)
+            {
+                r /= 255f;
+                g /= 255f;
+                b /= 255f;
+                if (a > 1f)
+                    a /= 255f;
+            }
+
+            color = new Color(
+                Mathf.Clamp01(r),
+                Mathf.Clamp01(g),
+                Mathf.Clamp01(b),
+                Mathf.Clamp01(a));
+            return true;
         }
 
         private static bool TryParseColorComponent(string raw, out float value)

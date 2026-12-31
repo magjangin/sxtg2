@@ -163,25 +163,7 @@ namespace sxtg2.Loaders
                 float bpm = FindBaseBpm(lines);
                 int valueWidth = DetectNoteValueWidth(lines);
                 var timeline = BmsTimeline.Build(lines, bpm);
-                var notes = new List<ParsedNote>();
-
-                foreach (string rawLine in lines)
-                {
-                    string line = rawLine?.Trim();
-                    if (string.IsNullOrEmpty(line) || line[0] != '#')
-                        continue;
-
-                    int colon = line.IndexOf(':');
-                    if (colon <= 1)
-                        continue;
-
-                    ParseNoteData(
-                        line.Substring(1, colon - 1),
-                        line.Substring(colon + 1),
-                        valueWidth,
-                        timeline,
-                        notes);
-                }
+                var notes = ParseNotesFromLines(lines, valueWidth, timeline);
 
                 var statistics = BuildStatistics(notes);
                 PairHoldNotes(notes, statistics);
@@ -202,6 +184,29 @@ namespace sxtg2.Loaders
                 MelonLogger.Error($"[BmsParser] 파싱 오류: {ex.Message}");
                 return null;
             }
+        }
+
+        private static List<ParsedNote> ParseNotesFromLines(string[] lines, int valueWidth, BmsTimeline timeline)
+        {
+            var notes = new List<ParsedNote>();
+            foreach (string rawLine in lines)
+            {
+                string line = rawLine?.Trim();
+                if (string.IsNullOrEmpty(line) || line[0] != '#')
+                    continue;
+
+                int colon = line.IndexOf(':');
+                if (colon <= 1)
+                    continue;
+
+                ParseNoteData(
+                    line.Substring(1, colon - 1),
+                    line.Substring(colon + 1),
+                    valueWidth,
+                    timeline,
+                    notes);
+            }
+            return notes;
         }
 
         private static float FindBaseBpm(IEnumerable<string> lines)
