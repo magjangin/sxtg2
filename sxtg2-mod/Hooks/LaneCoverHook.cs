@@ -254,23 +254,33 @@ namespace sxtg2.Hooks
             Vector3 farFadeWorld = judgeWorld + upWorld * lane.FarOpaque;
             bool hiddenFades = band.NearFades;
             bool suddenFades = band.FarFades;
-            float softness = ComputeSoftness(
-                canvasSpace, headWorld, nearY, farY, nearFadeWorld, farFadeWorld,
-                hasHidden, hasSudden, hiddenFades, suddenFades);
-
             RecordDebug(maskCanvas, judgeWorld, space, shortNote,
                 nearWorld, farWorld, nearFadeWorld, farFadeWorld,
                 hasHidden, hasSudden, hasHidden && hiddenFades, hasSudden && suddenFades);
             LogJudgeLine(cam, lane.JudgeScreenY, band, nearWorld, farWorld, nearFadeWorld, farFadeWorld, shortNote);
 
-            clip = new ClipResult(
+            clip = CreateClipResult(
+                canvasSpace, headWorld, nearY, farY, nearFadeWorld, farFadeWorld,
+                lower, upper, maskRect, hasLower, hasUpper, hasHidden, hasSudden, hiddenFades, suddenFades);
+            return true;
+        }
+
+        private static ClipResult CreateClipResult(
+            Transform canvasSpace, Vector3 headWorld, float nearY, float farY,
+            Vector3 nearFadeWorld, Vector3 farFadeWorld,
+            float lower, float upper, Rect maskRect,
+            bool hasLower, bool hasUpper, bool hasHidden, bool hasSudden, bool hiddenFades, bool suddenFades)
+        {
+            float softness = ComputeSoftness(
+                canvasSpace, headWorld, nearY, farY, nearFadeWorld, farFadeWorld,
+                hasHidden, hasSudden, hiddenFades, suddenFades);
+            return new ClipResult(
                 new Vector4(
                     -Unbounded,
                     hasLower ? lower - maskRect.yMin : -Unbounded,
                     -Unbounded,
                     hasUpper ? maskRect.yMax - upper : -Unbounded),
                 Mathf.RoundToInt(Mathf.Clamp(softness, 0f, MaxSoftness)));
-            return true;
         }
 
         private static float ComputeSoftness(

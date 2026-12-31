@@ -88,28 +88,31 @@ namespace sxtg2.Helpers
             {
                 string value = enabled ? "1" : "0";
                 if (!RewriteConfigValues(CustomNotesKeyRegex, value))
-                {
-                    string filePath = ConfigFilePath;
-                    string dir = Path.GetDirectoryName(filePath);
-                    if (!string.IsNullOrEmpty(dir))
-                        Directory.CreateDirectory(dir);
-                    if (File.Exists(filePath))
-                    {
-                        string text = ConfigFileText.Decode(File.ReadAllBytes(filePath), out Encoding encoding);
-                        string updated = text + Environment.NewLine + "CustomNotes=" + value + Environment.NewLine;
-                        AtomicFile.WriteAllText(filePath, updated, encoding);
-                    }
-                    else
-                    {
-                        AtomicFile.WriteAllText(filePath, BuildConfigText(), Encoding.UTF8);
-                    }
-                }
+                    WriteFallbackCustomNotesLine(value);
                 MelonLogger.Msg($"[SaveCustomKey] 인벤토리에서 노트 스킨 변경 → CustomNotes={value} (config.txt 저장)");
             }
             catch (Exception ex)
             {
                 // 메모리 값은 바뀌었지만, 다음 곡에서 파일의 옛 값이 다시 읽힐 수 있다.
                 MelonLogger.Warning($"[SaveCustomKey] CustomNotes를 config.txt에 저장하지 못했습니다: {ex.Message}");
+            }
+        }
+
+        private static void WriteFallbackCustomNotesLine(string value)
+        {
+            string filePath = ConfigFilePath;
+            string dir = Path.GetDirectoryName(filePath);
+            if (!string.IsNullOrEmpty(dir))
+                Directory.CreateDirectory(dir);
+            if (File.Exists(filePath))
+            {
+                string text = ConfigFileText.Decode(File.ReadAllBytes(filePath), out Encoding encoding);
+                string updated = text + Environment.NewLine + "CustomNotes=" + value + Environment.NewLine;
+                AtomicFile.WriteAllText(filePath, updated, encoding);
+            }
+            else
+            {
+                AtomicFile.WriteAllText(filePath, BuildConfigText(), Encoding.UTF8);
             }
         }
 

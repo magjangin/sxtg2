@@ -162,14 +162,7 @@ namespace sxtg2.Hooks.Audio
             }
 
             double expectedTime = BgaSyncMath.ExpectedVideoTime(bgmNow, videoLength, videoLooping);
-
-            if (!videoPlayer.isPlaying)
-            {
-                videoPlayer.time = expectedTime;
-                videoPlayer.Play();
-                if (ModLog.Level == ModLogLevel.Verbose)
-                    ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
-            }
+            ResumeVideoIfNeeded(videoPlayer, expectedTime);
 
             if (Time.time - _lastSyncCheckTime < 0.1f)
                 return;
@@ -196,6 +189,17 @@ namespace sxtg2.Hooks.Audio
             {
                 AdjustPlaybackSpeed(videoPlayer, timeDifference, absDifference);
             }
+        }
+
+        private static void ResumeVideoIfNeeded(VideoPlayer videoPlayer, double expectedTime)
+        {
+            if (videoPlayer.isPlaying)
+                return;
+
+            videoPlayer.time = expectedTime;
+            videoPlayer.Play();
+            if (ModLog.Level == ModLogLevel.Verbose)
+                ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
         }
 
         private static void AdjustPlaybackSpeed(VideoPlayer videoPlayer, float timeDifference, float absDifference)
