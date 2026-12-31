@@ -12,6 +12,8 @@ namespace sxtg2.Helpers
     /// </summary>
     public static class ConfigValueParser
     {
+        internal static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
+
         /// <summary>커스텀 모드들이 같은 뜻으로 읽는 낱말. 한 모드의 config.txt에서 되던 낱말이 다른 모드에서 "알 수 없는 값"이 되지 않게 목록을 맞춘다.</summary>
         private static readonly HashSet<string> TrueWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {
@@ -261,16 +263,40 @@ namespace sxtg2.Helpers
     /// </summary>
     public static class SharedFile
     {
+        private static readonly HashSet<string> ReservedDeviceNames = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
+        {
+            "CON", "PRN", "AUX", "NUL",
+            "COM1", "COM2", "COM3", "COM4", "COM5", "COM6", "COM7", "COM8", "COM9",
+            "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
+        };
+
+        /// <summary>Windows 예약 장치 이름(CON, NUL, COM1~9, LPT1~9 등, 확장자 포함)인지 확인한다.</summary>
+        internal static bool IsReservedDeviceName(string fileName)
+        {
+            if (string.IsNullOrEmpty(fileName))
+                return false;
+
+            string trimmed = fileName.TrimEnd(' ', '.');
+            int dot = trimmed.IndexOf('.');
+            string stem = (dot >= 0 ? trimmed.Substring(0, dot) : trimmed).TrimEnd(' ');
+            return ReservedDeviceNames.Contains(stem);
+        }
+
         /// <summary>
-        /// 폴더 바로 아래에서 이름 규칙에 맞는 파일을 이름순으로 돌려준다. macOS가 USB·네트워크 폴더에 남기는 부속 파일(<c>._이름</c>)은 뺀다:
-        /// 확장자가 진짜와 같고 이름순 맨 앞이라, <c>._chart.bms</c>가 진짜 채보 대신 골라져 노트 없는 곡이 됐다.
+        /// 폴더 바로 아래에서 이름 규칙에 맞는 파일을 이름순으로 돌려준다. macOS가 USB·네트워크 폴더에 남기는 부속 파일(<c>._이름</c>)과
+        /// Windows 예약 장치 이름(CON/NUL 등)은 뺀다: 확장자가 진짜와 같고 이름순 맨 앞이라, <c>._chart.bms</c>가 진짜 채보 대신 골라져 노트 없는 곡이 됐다.
         /// </summary>
         public static string[] ListSongFiles(string folder, string pattern)
         {
             string[] files = Array.FindAll(
                 Directory.GetFiles(folder, pattern, SearchOption.TopDirectoryOnly),
-                path => !Path.GetFileName(path).StartsWith("._", StringComparison.Ordinal));
-            Array.Sort(files, StringComparer.OrdinalIgnoreCase);
+                path =>
+                {
+                    string name = Path.GetFileName(path);
+                    return !name.StartsWith("._", StringComparison.Ordinal) && !IsReservedDeviceName(name);
+                });
+            Array.Sort(files, (left, right) =>
+                string.Compare(Compose(left), Compose(right), StringComparison.OrdinalIgnoreCase));
             return files;
         }
 
@@ -318,11 +344,21 @@ namespace sxtg2.Helpers
     {
         public static void WriteAllText(string path, string contents, Encoding encoding)
         {
-            string tempPath = path + ".tmp";
+            string parentDir = Path.GetDirectoryName(path);
+            if (!string.IsNullOrEmpty(parentDir))
+                Directory.CreateDirectory(parentDir);
+
+            string tempPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
             bool moved = false;
             try
             {
-                File.WriteAllText(tempPath, contents, encoding);
+                using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+                using (var writer = new StreamWriter(stream, encoding))
+                {
+                    writer.Write(contents);
+                    writer.Flush();
+                    stream.Flush(flushToDisk: true);
+                }
 
                 if (File.Exists(path))
                 {

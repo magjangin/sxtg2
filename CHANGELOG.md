@@ -3,6 +3,25 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.10.12] - 2026-12-31
+
+플레이 동작은 그대로 유지하며, 10회차 풀코스 감사·리팩토링·테스트 확충을 반영한 버전입니다.
+
+### 리팩토링
+- **파서·차트·설정 긴 메서드 분리:** `SaveCustomKeyConfig.Parsing.cs`(`ParseColorSetting`), `SaveCustomKeyConfig.IO.cs`(`LoadConfigFile`), `CustomChartInjector.cs`(`InjectBmsNotesToLaneData`, `CreateNote`), `BmsParser.cs`(`ParseBmsFromLines`), `BmsParser.Notes.cs`(`ParseNoteData`, `PairHoldNotes`), `BmsParser.Timeline.Build.cs`(`ReadEvents`), `TrackInfoParser.cs`(`ParseTrackInfoFile`).
+- **에셋·미디어·오버레이·패치 긴 메서드 분리:** `AudioHooks.cs`(`CheckAndSync`, `LoadAudio`), `LaneCoverHook.cs`(`TryComputeClip`, `TryExpandRootRect`), `MusicSelectFeature.cs`(`LoadAndPlayPreview`), `KeyViewerFeature.cs`(`Draw`), `CustomMarathonFeature.cs`(`StartTrack`, `Draw`), `CustomNoteLoaders.cs`(`TryLoadSpriteFile`), `NoteVisualHooks.cs`(`ApplyHoldMultiplier`).
+- **중복 코드 제거 및 공통 유틸 정리:** `ConfigValueParser.LineSeparators` 공유, `TrackInfoParser.ReadLinesWithFallback` → `ConfigFileText.Decode` 재사용, `GuiTextures.LoadSpriteFromBytes` 공유, `BGMPlayerHook.CreateAudioRequest`·`CancelAndDisposeRequest`·`ReleaseClip` 공유, `CustomMarathonFeature.DrawBannerBox` → `GuiTextures.Fill` 재사용.
+
+### 감사 및 안전성 강화
+- **예외 격리·로그:** 반복 호출 경로(`JudgmentBar.RegisterHit`·`RefreshJudgeRange`·`TryJudgeShortNote`, `NoteRendererRecovery`, `CustomNoteSkin.SetTimingPostfix`)를 `ModLog.WarningOnChange`로 전환하고, `WarningOnChange`에 `Exception` 오버로드·스레드 안전 잠금·`ErrorsOnly` 조기 반환을 추가했습니다.
+- **업데이트 내성·생존 가드:** `NoteSwayHook`·`NoteSpeedChaosHook`의 `null`/비유한(`NaN`/`Infinity`) 가드, `LaneCoverHook.TryGetLaneDistances` 퇴화 투영 가드, `TrackDataAnalyzer`의 `donor` null 가드, `ManagerPlayHook`·`JudgmentBar`·`CustomMarathon`의 방어 가드를 보강했습니다.
+- **성능·정규식·문화권 안전성:** `SaveCustomKeyConfig.IO.cs` 설정 치환 정규식을 `Compiled | CultureInvariant` 정적 캐시로 전환하고, `BmsParser`·`CustomMarathon`·`MusicSelectFeature`의 문자열 비교·컬렉션 `StringComparer`를 명시했으며 미사용 `using`을 정리했습니다.
+- **파일 I/O 안전성:** `AtomicFile.WriteAllText`에서 부모 디렉터리 보장·고유 임시 파일명·`Flush(flushToDisk: true)`를 적용하고, `SharedFile.ListSongFiles`에서 Windows 예약 장치 이름(`CON`, `NUL`, `COM1~9`, `LPT1~9`, `aux .txt` 포함)을 제외하고 NFC 정렬을 적용했습니다. `TrackInfoParser.FindTrackInfoFile`의 NFC/NFD 비교와 `MusicSelectFeature`의 `__MACOSX` 제외도 보강했습니다.
+
+### 테스트·문서
+- `sxtg2.LogicTests` 크로스플랫폼 단위 테스트 10개 추가(63개 → 73개).
+- `AGENTS.md`, `README.md`, `docs/environment-and-architecture.md`, `docs/hooks-and-pipeline.md`의 C# 파일 수(33개) 및 테스트 수(73개)를 동기화했습니다.
+
 ## [1.10.11] - 2026-12-30
 
 플레이 동작은 그대로이고, 코드 구조만 정리한 버전입니다.

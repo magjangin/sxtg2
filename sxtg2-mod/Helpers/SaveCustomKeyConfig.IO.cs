@@ -30,11 +30,15 @@ namespace sxtg2.Helpers
         private static string ConfigFilePath =>
             Path.Combine(Path.GetDirectoryName(Application.dataPath), "SaveCustomKey", "config.txt");
 
-        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
-
         private static readonly string[] LaneCoverKeys = { "Sudden", "SuddenPlus", "Hidden", "HiddenPlus", "FadeIn", "FadeOut" };
-
         private static readonly string[] CustomNotesKeys = { "CustomNotes", "EnableCustomNotes" };
+        private static readonly Regex LaneCoverKeyRegex = BuildKeyRegex(LaneCoverKeys);
+        private static readonly Regex CustomNotesKeyRegex = BuildKeyRegex(CustomNotesKeys);
+
+        private static Regex BuildKeyRegex(string[] keys) => new Regex(
+            @"^([ \t]*(?:" + string.Join("|", Array.ConvertAll(keys, Regex.Escape)) + @")[ \t]*[=:＝：])[^\r\n]*",
+            RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled,
+            TimeSpan.FromSeconds(1));
 
         /// <summary>
         /// 서든/히든과 페이드 인/아웃은 그 판에만 거는 챌린지라 게임을 켤 때마다 꺼진 상태로 시작한다(페이드 위치·길이는 유지).
@@ -56,7 +60,7 @@ namespace sxtg2.Helpers
 
             try
             {
-                RewriteConfigValues(LaneCoverKeys, "0");
+                RewriteConfigValues(LaneCoverKeyRegex, "0");
                 MelonLogger.Msg($"[SaveCustomKey] 서든/히든·페이드 인/아웃은 게임을 켤 때마다 꺼진 상태로 시작합니다 ({before} → 전부 0, config.txt도 0으로 고침)");
             }
             catch (Exception ex)
@@ -79,7 +83,7 @@ namespace sxtg2.Helpers
             try
             {
                 string value = enabled ? "1" : "0";
-                if (!RewriteConfigValues(CustomNotesKeys, value))
+                if (!RewriteConfigValues(CustomNotesKeyRegex, value))
                 {
                     string filePath = ConfigFilePath;
                     Directory.CreateDirectory(Path.GetDirectoryName(filePath));
@@ -104,21 +108,16 @@ namespace sxtg2.Helpers
         }
 
         /// <summary>
-        /// config.txt에서 keys 중 하나로 시작하는 설정 줄의 값만 value로 고쳐 쓴다(다른 줄과 주석, BOM, 줄바꿈은 그대로).
+        /// config.txt에서 pattern에 맞는 설정 줄의 값만 value로 고쳐 쓴다(다른 줄과 주석, BOM, 줄바꿈은 그대로).
         /// 해당하는 줄이 하나라도 있었으면 true.
         /// </summary>
-        private static bool RewriteConfigValues(string[] keys, string value)
+        private static bool RewriteConfigValues(Regex pattern, string value)
         {
             string filePath = ConfigFilePath;
             if (!File.Exists(filePath))
                 return false;
 
             string text = ConfigFileText.Decode(File.ReadAllBytes(filePath), out Encoding encoding);
-
-            var pattern = new Regex(
-                @"^([ \t]*(?:" + string.Join("|", Array.ConvertAll(keys, Regex.Escape)) + @")[ \t]*[=:＝：])[^\r\n]*",
-                RegexOptions.Multiline | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant,
-                TimeSpan.FromSeconds(1));
             if (!pattern.IsMatch(text))
                 return false;
 
@@ -147,7 +146,7 @@ namespace sxtg2.Helpers
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[SaveCustomKey] 설정 재로드 실패 ({reason}): {ex.Message}");
+                MelonLogger.Error($"[SaveCustomKey] 설정 재로드 실패 ({reason}): {ex}");
             }
         }
 
@@ -173,7 +172,7 @@ namespace sxtg2.Helpers
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[SaveCustomKey] 설정 파일 {stage} 중 오류: {ex.Message}");
+                MelonLogger.Error($"[SaveCustomKey] 설정 파일 {stage} 중 오류: {ex.GetType().Name}: {ex.Message}");
             }
         }
 
@@ -212,13 +211,13 @@ namespace sxtg2.Helpers
             string[] lines;
             try
             {
-                lines = ConfigFileText.Decode(File.ReadAllBytes(filePath), out _).Split(LineSeparators, StringSplitOptions.None);
+                lines = ConfigFileText.Decode(File.ReadAllBytes(filePath), out _).Split(ConfigValueParser.LineSeparators, StringSplitOptions.None);
             }
             catch (Exception ex)
             {
                 // 에디터가 저장하는 중이면 파일이 잠겨 있을 수 있다. 여기서 값을 기본값으로 밀어버리면
                 // 멀쩡히 쓰던 설정이 통째로 날아가므로, 손대지 않고 물러난다(다음 플레이 때 다시 시도).
-                MelonLogger.Error($"[SaveCustomKey] 설정 파일 읽기 실패 - 기존 값을 유지합니다: {ex.Message}");
+                MelonLogger.Error($"[SaveCustomKey] 설정 파일 읽기 실패 - 기존 값을 유지합니다: {ex.GetType().Name}: {ex.Message}");
                 return;
             }
 
@@ -229,32 +228,7 @@ namespace sxtg2.Helpers
                 if (isReload)
                     ResetToDefaults();
 
-                var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
-                var unknownKeys = new List<string>();
-                foreach (var line in lines)
-                {
-                    if (!ConfigValueParser.TrySplitSetting(line, out string key, out string value))
-                        continue;
-
-                    if (!SettingsByName.TryGetValue(key, out var setting))
-                    {
-                        unknownKeys.Add(key);
-                        continue;
-                    }
-
-                    setting.Parse(value);
-                    seenKeys.Add(setting.Key);
-                }
-
-                if (unknownKeys.Count > 0)
-                {
-                    string message = $"[SaveCustomKey] 모르는 설정 이름이라 무시했습니다: {string.Join(", ", unknownKeys)}";
-                    if (isReload)
-                        ModLog.Verbose(message);
-                    else
-                        MelonLogger.Warning(message);
-                }
-
+                var seenKeys = ApplyConfigLines(lines, isReload);
                 Validate();
 
                 // 파일 전체를 다시 쓰는 건 게임을 켤 때만 한다. 곡마다 하는 재로드 중에 하면, 마침 에디터가 저장하던
@@ -274,8 +248,39 @@ namespace sxtg2.Helpers
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[SaveCustomKey] 설정 파싱 실패: {ex.Message}");
+                MelonLogger.Error($"[SaveCustomKey] 설정 파싱 실패: {ex}");
             }
+        }
+
+        private static HashSet<string> ApplyConfigLines(string[] lines, bool isReload)
+        {
+            var seenKeys = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            var unknownKeys = new List<string>();
+            foreach (var line in lines)
+            {
+                if (!ConfigValueParser.TrySplitSetting(line, out string key, out string value))
+                    continue;
+
+                if (!SettingsByName.TryGetValue(key, out var setting))
+                {
+                    unknownKeys.Add(key);
+                    continue;
+                }
+
+                setting.Parse(value);
+                seenKeys.Add(setting.Key);
+            }
+
+            if (unknownKeys.Count > 0)
+            {
+                string message = $"[SaveCustomKey] 모르는 설정 이름이라 무시했습니다: {string.Join(", ", unknownKeys)}";
+                if (isReload)
+                    ModLog.Verbose(message);
+                else
+                    MelonLogger.Warning(message);
+            }
+
+            return seenKeys;
         }
 
         /// <summary>서로 얽힌 값들을 맞춘다. 각 값의 범위 검사는 읽을 때 이미 끝났다.</summary>

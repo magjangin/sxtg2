@@ -71,11 +71,11 @@ namespace sxtg2.Features
         {
             _run = null;
             _advancedFromResult = 0;
-            if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected))
+            if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected) || string.IsNullOrEmpty(selected.ID))
                 return;
 
             var tracks = new List<CustomTrackData>();
-            var seenIds = new HashSet<string>();
+            var seenIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var track in musicSelect.trackDatas.OfType<CustomTrackData>())
             {
                 if (seenIds.Add(track.ID))
@@ -167,51 +167,56 @@ namespace sxtg2.Features
             ModLog.Msg($"[CustomMarathon] {_run.Current + 1}/{_run.Tracks.Count} \"{track.DisplayName}\" 시작");
 
             RG_SceneManager.Instance.MoveScene("PlayLoading", (scene, mode) =>
+                ConfigurePlayLoadingScene(scene, track, level, style, result));
+        }
+
+        private static void ConfigurePlayLoadingScene(Scene scene, CustomTrackData track, ELevels level, EPlayStyle style, ManagerResult result)
+        {
+            try
             {
-                try
+                var loadingObj = RG_SceneManager.Instance?.GetManagerFromScene(scene)?.GetGameObject();
+                var loading = loadingObj != null ? loadingObj.GetComponent<PlayLoadingManager>() : null;
+                if (loading == null)
                 {
-                    var loadingObj = RG_SceneManager.Instance?.GetManagerFromScene(scene)?.GetGameObject();
-                    var loading = loadingObj != null ? loadingObj.GetComponent<PlayLoadingManager>() : null;
-                    if (loading == null)
-                    {
-                        MelonLogger.Warning("[CustomMarathon] PlayLoadingManager를 찾지 못했습니다.");
-                        return;
-                    }
-
-                    loading.specifiedLoadingClip = track.GetLoadingAnimation();
-                    loading.OnFinishAction = (playScene, playMode) =>
-                    {
-                        try
-                        {
-                            var playObj = RG_SceneManager.Instance?.GetManagerFromScene(playScene)?.GetGameObject();
-                            var play = playObj != null ? playObj.GetComponent<ManagerPlay>() : null;
-                            if (play == null)
-                            {
-                                MelonLogger.Warning("[CustomMarathon] ManagerPlay를 찾지 못했습니다.");
-                                return;
-                            }
-
-                            play.playSceneMode = PlaySceneMode.Defualt;
-                            play.debugMode = false;
-                            play.Set(track, level, style);
-                        }
-                        catch (Exception ex)
-                        {
-                            MelonLogger.Error($"[CustomMarathon] 플레이 씬 진입 실패: {ex}");
-                        }
-                    };
-                    loading.track = track;
-                    loading.playLevel = level;
-                    loading.playStyle = style;
-
-                    if (result != null)
-                        UnityEngine.Object.Destroy(result);
+                    MelonLogger.Warning("[CustomMarathon] PlayLoadingManager를 찾지 못했습니다.");
+                    return;
                 }
-                catch (Exception ex)
+
+                loading.specifiedLoadingClip = track.GetLoadingAnimation();
+                loading.OnFinishAction = (playScene, playMode) => ConfigurePlayScene(playScene, track, level, style);
+                loading.track = track;
+                loading.playLevel = level;
+                loading.playStyle = style;
+
+                if (result != null)
+                    UnityEngine.Object.Destroy(result);
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Error($"[CustomMarathon] 로딩 씬 진입 실패: {ex}");
+            }
+        }
+
+        private static void ConfigurePlayScene(Scene playScene, CustomTrackData track, ELevels level, EPlayStyle style)
+        {
+            try
+            {
+                var playObj = RG_SceneManager.Instance?.GetManagerFromScene(playScene)?.GetGameObject();
+                var play = playObj != null ? playObj.GetComponent<ManagerPlay>() : null;
+                if (play == null)
                 {
-                    MelonLogger.Error($"[CustomMarathon] 로딩 씬 진입 실패: {ex}");
+                    MelonLogger.Warning("[CustomMarathon] ManagerPlay를 찾지 못했습니다.");
+                    return;
                 }
-            });
+
+                play.playSceneMode = PlaySceneMode.Defualt;
+                play.debugMode = false;
+                play.Set(track, level, style);
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Error($"[CustomMarathon] 플레이 씬 진입 실패: {ex}");
+            }
         }
 
         internal static void ExitToMusicSelect(ManagerResult result)
@@ -268,43 +273,48 @@ namespace sxtg2.Features
                 int done = _run.Current + 1;
                 int total = _run.Tracks.Count;
                 bool isLast = done >= total;
-
-                string title = isLast
-                    ? $"커스텀 마라톤 완주!  {done} / {total}"
-                    : $"커스텀 마라톤  {done} / {total}";
-                string body;
-                if (isLast)
-                {
-                    body = "Enter: 곡 목록으로";
-                }
-                else
-                {
-                    body = $"다음 곡: {_run.Tracks[done].DisplayName}{UpcomingAfter(done)}\nEnter: 다음 곡    Esc: 그만하기";
-                    float delay = SaveCustomKeyConfig.CustomMarathonAutoNext;
-                    if (delay > 0f)
-                    {
-                        float left = Mathf.Max(0f, delay - (Time.unscaledTime - _resultShownAt));
-                        body += $"    ({left:0}초 뒤 자동 진행)";
-                    }
-                }
+                BuildResultOverlayText(done, total, isLast, out string title, out string body);
 
                 const float width = 680f;
                 float height = isLast ? 70f : 94f;
                 var box = new Rect((Screen.width - width) / 2f, 18f, width, height);
-
-                GUI.color = new Color(0.04f, 0.04f, 0.08f, 0.82f);
-                GUI.DrawTexture(box, GuiTextures.White);
-                GUI.color = isLast ? new Color(1f, 0.82f, 0.3f, 1f) : new Color(0.45f, 0.8f, 1f, 1f);
-                GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3f), GuiTextures.White);
-                GUI.color = Color.white;
+                Color accent = isLast ? new Color(1f, 0.82f, 0.3f, 1f) : new Color(0.45f, 0.8f, 1f, 1f);
+                DrawBannerBox(box, accent);
 
                 GUI.Label(new Rect(box.x, box.y + 8f, box.width, 30f), title, _titleStyle);
                 GUI.Label(new Rect(box.x, box.y + 38f, box.width, height - 42f), body, _bodyStyle);
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("marathon-draw", $"[CustomMarathon] OnGUI 드로우 에러: {ex.Message}");
+                ModLog.WarningOnChange("marathon-draw", "[CustomMarathon] OnGUI 드로우 에러", ex);
             }
+        }
+
+        private static void BuildResultOverlayText(int done, int total, bool isLast, out string title, out string body)
+        {
+            title = isLast
+                ? $"커스텀 마라톤 완주!  {done} / {total}"
+                : $"커스텀 마라톤  {done} / {total}";
+
+            if (isLast)
+            {
+                body = "Enter: 곡 목록으로";
+                return;
+            }
+
+            body = $"다음 곡: {_run.Tracks[done].DisplayName}{UpcomingAfter(done)}\nEnter: 다음 곡    Esc: 그만하기";
+            float delay = SaveCustomKeyConfig.CustomMarathonAutoNext;
+            if (delay > 0f)
+            {
+                float left = Mathf.Max(0f, delay - (Time.unscaledTime - _resultShownAt));
+                body += $"    ({left:0}초 뒤 자동 진행)";
+            }
+        }
+
+        private static void DrawBannerBox(Rect box, Color accentColor)
+        {
+            GuiTextures.Fill(box, new Color(0.04f, 0.04f, 0.08f, 0.82f));
+            GuiTextures.Fill(new Rect(box.x, box.y, box.width, 3f), accentColor);
         }
 
         // "다음 곡" 뒤에 이어질 곡을 두 개까지 붙여 순서가 보이게 한다. 예: " → press start → rise …"
@@ -325,7 +335,7 @@ namespace sxtg2.Features
         // 결과창에서 넘어온 직후 로딩 화면 위쪽에 지금 시작하는 곡을 띄운다.
         private static void DrawLoadingBanner()
         {
-            if (SceneManager.GetActiveScene().name != "PlayLoading")
+            if (!string.Equals(SceneManager.GetActiveScene().name, "PlayLoading", StringComparison.Ordinal))
                 return;
 
             var track = _run.Tracks[_run.Current];
@@ -333,11 +343,7 @@ namespace sxtg2.Features
 
             const float width = 520f;
             var box = new Rect((Screen.width - width) / 2f, 18f, width, 40f);
-            GUI.color = new Color(0.04f, 0.04f, 0.08f, 0.82f);
-            GUI.DrawTexture(box, GuiTextures.White);
-            GUI.color = new Color(0.45f, 0.8f, 1f, 1f);
-            GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3f), GuiTextures.White);
-            GUI.color = Color.white;
+            DrawBannerBox(box, new Color(0.45f, 0.8f, 1f, 1f));
             GUI.Label(new Rect(box.x, box.y + 4f, box.width, 36f), text, _titleStyle);
         }
 

@@ -155,7 +155,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                LogFailureOnce($"가림 준비 오류: {ex.Message}");
+                LogFailureOnce($"가림 준비 오류: {ex.GetType().Name}: {ex.Message}");
             }
         }
 
@@ -173,7 +173,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                LogFailureOnce($"가림 갱신 오류: {ex.Message}");
+                LogFailureOnce($"가림 갱신 오류: {ex.GetType().Name}: {ex.Message}");
             }
         }
 
@@ -267,26 +267,9 @@ namespace sxtg2.Hooks
             Vector3 farFadeWorld = judgeWorld + upWorld * lane.FarOpaque;
             bool hiddenFades = band.NearFades;
             bool suddenFades = band.FarFades;
-            float hiddenSoftness = hiddenFades
-                ? 2f * Mathf.Abs(canvasSpace.InverseTransformPoint(nearFadeWorld).y - nearY)
-                : SaveCustomKeyConfig.LaneCoverSoftness;
-            float suddenSoftness = suddenFades
-                ? 2f * Mathf.Abs(canvasSpace.InverseTransformPoint(farFadeWorld).y - farY)
-                : SaveCustomKeyConfig.LaneCoverSoftness;
-
-            // softness는 위아래 경계에 똑같이 걸려서 경계마다 따로 줄 수 없다. 마스크는 노트마다 따로 있으니
-            // 노트 머리가 가까운 쪽 경계의 폭을 쓴다. 머리는 한 번에 한 경계 근처에만 있으므로 머리가 드러나고 사라지는 건
-            // 정확하다. 두 경계에 동시에 걸칠 만큼 긴 홀드 몸통만 먼 쪽 경계의 흐림 폭이 달라질 수 있다.
-            float softness;
-            if (!hasSudden)
-                softness = hiddenSoftness;
-            else if (!hasHidden)
-                softness = suddenSoftness;
-            else
-            {
-                float headY = canvasSpace.InverseTransformPoint(headWorld).y;
-                softness = Mathf.Abs(headY - nearY) <= Mathf.Abs(headY - farY) ? hiddenSoftness : suddenSoftness;
-            }
+            float softness = ComputeSoftness(
+                canvasSpace, headWorld, nearY, farY, nearFadeWorld, farFadeWorld,
+                hasHidden, hasSudden, hiddenFades, suddenFades);
 
             RecordDebug(maskCanvas, judgeWorld, space, shortNote,
                 nearWorld, farWorld, nearFadeWorld, farFadeWorld,
@@ -301,6 +284,30 @@ namespace sxtg2.Hooks
                     hasUpper ? maskRect.yMax - upper : -Unbounded),
                 Mathf.RoundToInt(Mathf.Clamp(softness, 0f, MaxSoftness)));
             return true;
+        }
+
+        private static float ComputeSoftness(
+            Transform canvasSpace, Vector3 headWorld, float nearY, float farY,
+            Vector3 nearFadeWorld, Vector3 farFadeWorld,
+            bool hasHidden, bool hasSudden, bool hiddenFades, bool suddenFades)
+        {
+            float hiddenSoftness = hiddenFades
+                ? 2f * Mathf.Abs(canvasSpace.InverseTransformPoint(nearFadeWorld).y - nearY)
+                : SaveCustomKeyConfig.LaneCoverSoftness;
+            float suddenSoftness = suddenFades
+                ? 2f * Mathf.Abs(canvasSpace.InverseTransformPoint(farFadeWorld).y - farY)
+                : SaveCustomKeyConfig.LaneCoverSoftness;
+
+            // softness는 위아래 경계에 똑같이 걸려서 경계마다 따로 줄 수 없다. 마스크는 노트마다 따로 있으니
+            // 노트 머리가 가까운 쪽 경계의 폭을 쓴다. 머리는 한 번에 한 경계 근처에만 있으므로 머리가 드러나고 사라지는 건
+            // 정확하다. 두 경계에 동시에 걸칠 만큼 긴 홀드 몸통만 먼 쪽 경계의 흐림 폭이 달라질 수 있다.
+            if (!hasSudden)
+                return hiddenSoftness;
+            if (!hasHidden)
+                return suddenSoftness;
+
+            float headY = canvasSpace.InverseTransformPoint(headWorld).y;
+            return Mathf.Abs(headY - nearY) <= Mathf.Abs(headY - farY) ? hiddenSoftness : suddenSoftness;
         }
 
         private readonly struct LaneDistances
@@ -355,6 +362,8 @@ namespace sxtg2.Hooks
             if ((farthest - edge) * sign < 0f)
                 edge = farthest;
             float span = edge - judge.y;
+            if (Mathf.Abs(span) < 1f || float.IsNaN(span) || float.IsInfinity(span))
+                return false;
 
             lane = new LaneDistances(
                 Time.frameCount,
@@ -418,7 +427,23 @@ namespace sxtg2.Hooks
                 return false;
             }
 
-            float anchorY = float.NaN;
+            if (!TryFindUniformChildAnchorY(root, out float anchorY, out reason))
+                return false;
+
+            float oldHeight = root.rect.height;
+            if (oldHeight >= ExpandedHeight)
+                return true;
+
+            float newPivotY = anchorY - oldHeight / ExpandedHeight * (anchorY - root.pivot.y);
+            root.pivot = new Vector2(root.pivot.x, newPivotY);
+            root.sizeDelta = new Vector2(root.sizeDelta.x, root.sizeDelta.y + (ExpandedHeight - oldHeight));
+            return true;
+        }
+
+        private static bool TryFindUniformChildAnchorY(RectTransform root, out float anchorY, out string reason)
+        {
+            anchorY = float.NaN;
+            reason = null;
             foreach (Transform child in root)
             {
                 if (!(child is RectTransform rt))
@@ -442,14 +467,6 @@ namespace sxtg2.Hooks
                 reason = "노트 루트에 자식이 없음";
                 return false;
             }
-
-            float oldHeight = root.rect.height;
-            if (oldHeight >= ExpandedHeight)
-                return true;
-
-            float newPivotY = anchorY - oldHeight / ExpandedHeight * (anchorY - root.pivot.y);
-            root.pivot = new Vector2(root.pivot.x, newPivotY);
-            root.sizeDelta = new Vector2(root.sizeDelta.x, root.sizeDelta.y + (ExpandedHeight - oldHeight));
             return true;
         }
     }

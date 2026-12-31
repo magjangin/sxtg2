@@ -58,7 +58,7 @@ namespace sxtg2.Loaders
         }
 
         private static readonly Dictionary<string, int> LaneMapping =
-            new Dictionary<string, int>
+            new Dictionary<string, int>(StringComparer.Ordinal)
             {
                 { "16", 0 },
                 { "11", 1 },
@@ -70,7 +70,7 @@ namespace sxtg2.Loaders
             };
 
         private static readonly Dictionary<string, NoteType> NoteTypeMapping =
-            new Dictionary<string, NoteType>
+            new Dictionary<string, NoteType>(StringComparer.Ordinal)
             {
                 { "01", NoteType.Normal },
                 { "02", NoteType.Long },
@@ -86,7 +86,6 @@ namespace sxtg2.Loaders
 
         private static readonly char[] WhitespaceSeparators = { ' ', '\t' };
         private static readonly char[] WavKeySeparators = { ' ', '\t', ':' };
-        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
 
         private const int MaxCacheEntries = 64;
         private const int DefaultNoteValueWidth = 2;
@@ -119,7 +118,7 @@ namespace sxtg2.Loaders
                     }
                 }
 
-                var result = ParseBmsFromLines(SharedFile.ReadAllText(fullPath).Split(LineSeparators, StringSplitOptions.None));
+                var result = ParseBmsFromLines(SharedFile.ReadAllText(fullPath).Split(ConfigValueParser.LineSeparators, StringSplitOptions.None));
                 if (result != null)
                 {
                     lock (CacheLock)
@@ -134,7 +133,7 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[BmsParser] 파일 읽기 오류 ({filePath}): {ex.Message}");
+                MelonLogger.Error($"[BmsParser] 파일 읽기 오류 ({filePath}): {ex.GetType().Name}: {ex.Message}");
                 return null;
             }
         }
@@ -145,7 +144,7 @@ namespace sxtg2.Loaders
                 return null;
 
             return ParseBmsFromLines(
-                text.Split(LineSeparators, StringSplitOptions.None));
+                text.Split(ConfigValueParser.LineSeparators, StringSplitOptions.None));
         }
 
         public static ParseResult ParseBmsFromLines(string[] lines)
@@ -163,25 +162,7 @@ namespace sxtg2.Loaders
                 float bpm = FindBaseBpm(lines);
                 int valueWidth = DetectNoteValueWidth(lines);
                 var timeline = BmsTimeline.Build(lines, bpm);
-                var notes = new List<ParsedNote>();
-
-                foreach (string rawLine in lines)
-                {
-                    string line = rawLine?.Trim();
-                    if (string.IsNullOrEmpty(line) || line[0] != '#')
-                        continue;
-
-                    int colon = line.IndexOf(':');
-                    if (colon <= 1)
-                        continue;
-
-                    ParseNoteData(
-                        line.Substring(1, colon - 1),
-                        line.Substring(colon + 1),
-                        valueWidth,
-                        timeline,
-                        notes);
-                }
+                var notes = ParseNotesFromLines(lines, valueWidth, timeline);
 
                 var statistics = BuildStatistics(notes);
                 PairHoldNotes(notes, statistics);
@@ -199,9 +180,32 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[BmsParser] 파싱 오류: {ex.Message}");
+                MelonLogger.Error($"[BmsParser] 파싱 오류: {ex}");
                 return null;
             }
+        }
+
+        private static List<ParsedNote> ParseNotesFromLines(string[] lines, int valueWidth, BmsTimeline timeline)
+        {
+            var notes = new List<ParsedNote>();
+            foreach (string rawLine in lines)
+            {
+                string line = rawLine?.Trim();
+                if (string.IsNullOrEmpty(line) || line[0] != '#')
+                    continue;
+
+                int colon = line.IndexOf(':');
+                if (colon <= 1)
+                    continue;
+
+                ParseNoteData(
+                    line.Substring(1, colon - 1),
+                    line.Substring(colon + 1),
+                    valueWidth,
+                    timeline,
+                    notes);
+            }
+            return notes;
         }
 
         private static float FindBaseBpm(IEnumerable<string> lines)

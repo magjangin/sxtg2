@@ -18,22 +18,8 @@ namespace sxtg2.Loaders
                 return;
 
             data = data.Trim();
-            // 데이터 줄은 "#mmmcc:" 꼴만 받는다(BmsTimeline과 같은 기준). 그러지 않으면
-            // "#TITLE Vol.11: 0101" 같은 헤더의 끝 두 글자가 채널로 읽혀 유령 노트가 생긴다.
-            if (channel.Length != 5 ||
-                data.Length < valueWidth ||
-                !int.TryParse(channel.Substring(0, 3), NumberStyles.None, CultureInfo.InvariantCulture, out int measure))
-            {
+            if (!TryParseDataHeader(channel, data, valueWidth, out int measure, out string channelNumber))
                 return;
-            }
-
-            string channelNumber = channel.Substring(3);
-            if (!LaneMapping.ContainsKey(channelNumber) &&
-                channelNumber != "04" &&
-                channelNumber != "05")
-            {
-                return;
-            }
 
             int objectCount = data.Length / valueWidth;
             for (int index = 0; index < objectCount; index++)
@@ -64,6 +50,31 @@ namespace sxtg2.Loaders
                     OriginalNoteValue = value
                 });
             }
+        }
+
+        private static bool TryParseDataHeader(
+            string channel,
+            string trimmedData,
+            int valueWidth,
+            out int measure,
+            out string channelNumber)
+        {
+            measure = 0;
+            channelNumber = null;
+
+            // 데이터 줄은 "#mmmcc:" 꼴만 받는다(BmsTimeline과 같은 기준). 그러지 않으면
+            // "#TITLE Vol.11: 0101" 같은 헤더의 끝 두 글자가 채널로 읽혀 유령 노트가 생긴다.
+            if (channel.Length != 5 ||
+                trimmedData.Length < valueWidth ||
+                !int.TryParse(channel.Substring(0, 3), NumberStyles.None, CultureInfo.InvariantCulture, out measure))
+            {
+                return false;
+            }
+
+            channelNumber = channel.Substring(3);
+            return LaneMapping.ContainsKey(channelNumber) ||
+                   channelNumber == "04" ||
+                   channelNumber == "05";
         }
 
         private static bool IsAllZeros(string value)
@@ -112,52 +123,50 @@ namespace sxtg2.Loaders
             IEnumerable<ParsedNote> notes,
             ParseStatistics statistics)
         {
-            foreach (var laneGroup in notes
-                .GroupBy(note => note.Lane)
-                .Select(group => new
-                {
-                    Lane = group.Key,
-                    Notes = group.OrderBy(note => note.Time).ToList()
-                }))
+            foreach (var laneGroup in notes.GroupBy(note => note.Lane))
             {
-                NoteType startType = laneGroup.Lane == 9
-                    ? NoteType.Open
-                    : NoteType.Long;
-                NoteType endType = laneGroup.Lane == 9
-                    ? NoteType.Close
-                    : NoteType.HoldEnd;
-                ParsedNote pending = null;
+                var ordered = laneGroup.OrderBy(note => note.Time).ToList();
+                PairLaneHoldNotes(laneGroup.Key, ordered, statistics);
+            }
+        }
 
-                List<ParsedNote> ordered = laneGroup.Notes;
-                for (int i = 0; i < ordered.Count; i++)
+        private static void PairLaneHoldNotes(
+            int lane,
+            List<ParsedNote> ordered,
+            ParseStatistics statistics)
+        {
+            NoteType startType = lane == 9 ? NoteType.Open : NoteType.Long;
+            NoteType endType = lane == 9 ? NoteType.Close : NoteType.HoldEnd;
+            ParsedNote pending = null;
+
+            for (int i = 0; i < ordered.Count; i++)
+            {
+                if (pending != null && ordered[i].NoteType == startType)
+                    MoveSameTimeEndFirst(ordered, i, endType);
+
+                ParsedNote note = ordered[i];
+                if (note.NoteType == startType)
                 {
-                    if (pending != null && ordered[i].NoteType == startType)
-                        MoveSameTimeEndFirst(ordered, i, endType);
-
-                    ParsedNote note = ordered[i];
-                    if (note.NoteType == startType)
+                    if (pending != null)
+                        AddUnpaired(statistics.MissingEndNotes, lane, pending);
+                    pending = note;
+                }
+                else if (note.NoteType == endType)
+                {
+                    if (pending == null)
                     {
-                        if (pending != null)
-                            AddUnpaired(statistics.MissingEndNotes, laneGroup.Lane, pending);
-                        pending = note;
+                        AddUnpaired(statistics.OrphanEndNotes, lane, note);
                     }
-                    else if (note.NoteType == endType)
+                    else
                     {
-                        if (pending == null)
-                        {
-                            AddUnpaired(statistics.OrphanEndNotes, laneGroup.Lane, note);
-                        }
-                        else
-                        {
-                            pending.Length = note.Time - pending.Time;
-                            pending = null;
-                        }
+                        pending.Length = note.Time - pending.Time;
+                        pending = null;
                     }
                 }
-
-                if (pending != null)
-                    AddUnpaired(statistics.MissingEndNotes, laneGroup.Lane, pending);
             }
+
+            if (pending != null)
+                AddUnpaired(statistics.MissingEndNotes, lane, pending);
         }
 
         /// <summary>

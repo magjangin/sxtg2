@@ -5,7 +5,6 @@ using System.Globalization;
 using System.IO;
 using System.Reflection;
 using System.Text;
-using System.Text.RegularExpressions;
 using HarmonyLib;
 using MelonLoader;
 using UnityEngine;
@@ -93,6 +92,32 @@ namespace sxtg2.Helpers
             GUI.DrawTexture(rect, White);
             GUI.color = Color.white;
         }
+
+        /// <summary>PNG/JPG 바이트에서 Sprite와 Texture2D를 만들고 실패 시 텍스처를 즉시 정리한다.</summary>
+        public static Sprite LoadSpriteFromBytes(byte[] bytes, out Texture2D texture)
+        {
+            texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!texture.LoadImage(bytes))
+            {
+                UnityEngine.Object.Destroy(texture);
+                texture = null;
+                return null;
+            }
+
+            try
+            {
+                return Sprite.Create(
+                    texture,
+                    new Rect(0, 0, texture.width, texture.height),
+                    new Vector2(0.5f, 0.5f));
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(texture);
+                texture = null;
+                throw;
+            }
+        }
     }
 
     public static class ModLog
@@ -172,6 +197,7 @@ namespace sxtg2.Helpers
             MelonLogger.Warning(message);
         }
 
+        private static readonly object WarningLock = new object();
         private static readonly Dictionary<string, string> LastRepeatedWarnings = new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>
@@ -180,10 +206,26 @@ namespace sxtg2.Helpers
         /// </summary>
         public static void WarningOnChange(string key, string message)
         {
-            if (LastRepeatedWarnings.TryGetValue(key, out string last) && last == message)
+            if (Level == ModLogLevel.ErrorsOnly)
                 return;
-            LastRepeatedWarnings[key] = message;
+
+            lock (WarningLock)
+            {
+                if (LastRepeatedWarnings.TryGetValue(key, out string last) && last == message)
+                    return;
+                LastRepeatedWarnings[key] = message;
+            }
             Warning(message + " (같은 경고는 이후 생략)");
+        }
+
+        public static void WarningOnChange(string key, string message, Exception ex)
+        {
+            if (ex == null)
+            {
+                WarningOnChange(key, message);
+                return;
+            }
+            WarningOnChange(key, $"{message}: {ex.GetType().Name}: {ex.Message}");
         }
 
         public static void Verbose(string message)
@@ -313,30 +355,14 @@ namespace sxtg2.Helpers.Track
         private static Sprite LoadSprite(string path, out Texture2D texture)
         {
             byte[] bytes = SharedFile.ReadAllBytes(path);
-            texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            if (!texture.LoadImage(bytes))
+            Sprite sprite = GuiTextures.LoadSpriteFromBytes(bytes, out texture);
+            if (sprite != null && texture != null)
             {
-                UnityEngine.Object.Destroy(texture);
-                texture = null;
-                return null;
+                MelonLogger.Msg(
+                    $"[ThumbnailLoader] 자켓 로드: {Path.GetFileName(path)} " +
+                    $"({texture.width}x{texture.height})");
             }
-
-            MelonLogger.Msg(
-                $"[ThumbnailLoader] 자켓 로드: {Path.GetFileName(path)} " +
-                $"({texture.width}x{texture.height})");
-            try
-            {
-                return Sprite.Create(
-                    texture,
-                    new Rect(0, 0, texture.width, texture.height),
-                    new Vector2(0.5f, 0.5f));
-            }
-            catch
-            {
-                UnityEngine.Object.Destroy(texture);
-                texture = null;
-                throw;
-            }
+            return sprite;
         }
     }
 }

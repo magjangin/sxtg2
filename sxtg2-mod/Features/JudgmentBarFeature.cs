@@ -89,9 +89,9 @@ namespace sxtg2.Features
                         RangeMs[i] = ms;
                 }
             }
-            catch
+            catch (Exception ex)
             {
-                // 판정 모듈이 아직 준비되지 않은 프레임은 폴백 값 유지
+                ModLog.WarningOnChange("judgmentbar-range", "[JudgmentBar] 판정 범위 조회 실패", ex);
             }
         }
 
@@ -140,7 +140,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.Warning($"[JudgmentBar] 히트 데이터 등록 중 에러: {ex.Message}");
+                ModLog.WarningOnChange("judgmentbar-hit", "[JudgmentBar] 히트 데이터 등록 중 에러", ex);
             }
         }
 
@@ -164,7 +164,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("judgmentbar-draw", $"[JudgmentBar] OnGUI 드로우 에러: {ex.Message}");
+                ModLog.WarningOnChange("judgmentbar-draw", "[JudgmentBar] OnGUI 드로우 에러", ex);
             }
         }
 
@@ -486,7 +486,7 @@ namespace sxtg2.Features
         {
             try
             {
-                if (!__result || __instance == null || _note == null)
+                if (!__result || __instance == null || _note == null || float.IsNaN(__state) || float.IsInfinity(__state))
                     return;
 
                 float adjustSyncSec = 0f;
@@ -518,7 +518,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.Warning($"[JudgmentBar.Hook] TryJudgeShortNote Postfix 에러: {ex.Message}");
+                ModLog.WarningOnChange("judgmentbar-hook", "[JudgmentBar.Hook] TryJudgeShortNote Postfix 에러", ex);
             }
         }
     }

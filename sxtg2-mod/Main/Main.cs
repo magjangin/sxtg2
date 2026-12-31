@@ -114,7 +114,7 @@ namespace sxtg2
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("main-ispaused", $"[Main] 일시정지 상태 조회 실패: {ex.Message}");
+                ModLog.WarningOnChange("main-ispaused", "[Main] 일시정지 상태 조회 실패", ex);
                 return false;
             }
         }

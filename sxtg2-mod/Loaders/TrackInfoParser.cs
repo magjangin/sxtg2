@@ -69,7 +69,7 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[TrackInfoParser] 곡 정보 파싱 중 오류: {ex.Message}");
+                MelonLogger.Error($"[TrackInfoParser] 곡 정보 파싱 중 오류: {ex.GetType().Name}: {ex.Message}");
             }
 
             return trackInfo;
@@ -89,12 +89,12 @@ namespace sxtg2.Loaders
                     return null;
                 }
 
-                // 1. {searchKey}.txt 파일 찾기
+                // 1. {searchKey}.txt 파일 찾기 (macOS NFD 한글 파일명도 NFC로 정규화해 비교)
                 if (!string.IsNullOrEmpty(searchKey))
                 {
-                    string trackIdFileName = $"{searchKey}.txt";
-                    var exactMatch = txtFiles.FirstOrDefault(f => 
-                        Path.GetFileName(f).Equals(trackIdFileName, StringComparison.OrdinalIgnoreCase));
+                    string trackIdFileName = SharedFile.Compose($"{searchKey}.txt");
+                    var exactMatch = txtFiles.FirstOrDefault(f =>
+                        SharedFile.Compose(Path.GetFileName(f)).Equals(trackIdFileName, StringComparison.OrdinalIgnoreCase));
                     if (exactMatch != null)
                     {
                         return exactMatch;
@@ -104,8 +104,8 @@ namespace sxtg2.Loaders
                 // 2. 기본 파일명 찾기 (trackinfo.txt, info.txt)
                 foreach (var defaultFileName in TRACK_INFO_FILE_NAMES)
                 {
-                    var defaultFile = txtFiles.FirstOrDefault(f => 
-                        Path.GetFileName(f).Equals(defaultFileName, StringComparison.OrdinalIgnoreCase));
+                    var defaultFile = txtFiles.FirstOrDefault(f =>
+                        SharedFile.Compose(Path.GetFileName(f)).Equals(defaultFileName, StringComparison.OrdinalIgnoreCase));
                     if (defaultFile != null)
                     {
                         return defaultFile;
@@ -117,7 +117,7 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[TrackInfoParser] 파일 검색 중 오류: {ex.Message}");
+                MelonLogger.Error($"[TrackInfoParser] 파일 검색 중 오류: {ex.GetType().Name}: {ex.Message}");
                 return null;
             }
         }
@@ -125,38 +125,11 @@ namespace sxtg2.Loaders
         /// <summary>
         /// txt 파일 내용을 파싱하여 TrackInfo에 저장합니다.
         /// </summary>
-        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
-
         private static string[] ReadLinesWithFallback(string filePath)
         {
             byte[] raw = SharedFile.ReadAllBytes(filePath);
-            string text;
-            if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
-                text = new UTF8Encoding(false, false).GetString(raw, 3, raw.Length - 3);
-            else if (raw.Length >= 4 && raw[0] == 0xFF && raw[1] == 0xFE && raw[2] == 0x00 && raw[3] == 0x00)
-                text = Encoding.UTF32.GetString(raw, 4, raw.Length - 4);
-            else if (raw.Length >= 4 && raw[0] == 0x00 && raw[1] == 0x00 && raw[2] == 0xFE && raw[3] == 0xFF)
-                text = new UTF32Encoding(true, false, false).GetString(raw, 4, raw.Length - 4);
-            else if (raw.Length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
-                text = Encoding.Unicode.GetString(raw, 2, raw.Length - 2);
-            else if (raw.Length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
-                text = Encoding.BigEndianUnicode.GetString(raw, 2, raw.Length - 2);
-            else
-                text = DecodeWithoutBom(raw);
-
-            return SharedFile.Compose(text).Split(LineSeparators, StringSplitOptions.None);
-        }
-
-        private static string DecodeWithoutBom(byte[] raw)
-        {
-            try
-            {
-                return new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(raw);
-            }
-            catch (DecoderFallbackException)
-            {
-                return LegacyTextDecoder.Decode(raw, preferJapanese: false) ?? Encoding.UTF8.GetString(raw);
-            }
+            return SharedFile.Compose(ConfigFileText.Decode(raw, out _))
+                .Split(ConfigValueParser.LineSeparators, StringSplitOptions.None);
         }
 
         private static void ParseTrackInfoFile(string filePath, TrackInfo trackInfo)
@@ -184,31 +157,36 @@ namespace sxtg2.Loaders
                     if (string.IsNullOrEmpty(value))
                         continue;
 
-                    // 키 이름 매칭 및 값 설정 (부제/원곡 아티스트가 대표 제목/아티스트를 덮어쓰지 않도록 제외)
-                    string keyLower = key.ToLowerInvariant();
-                    bool isSubtitle = ContainsAny(keyLower, OtherTitleParts);
-                    bool isOtherArtist = ContainsAny(keyLower, OtherArtistParts);
-
-                    if (!isSubtitle && (ContainsAny(keyLower, TitleParts) || keyLower == "제목"))
-                    {
-                        trackInfo.Title = value;
-                        MelonLogger.Msg($"[TrackInfoParser] 제목: {value}");
-                    }
-                    else if (!isOtherArtist && (ContainsAny(keyLower, ArtistParts) || keyLower == "작곡가"))
-                    {
-                        trackInfo.Artist = value;
-                        MelonLogger.Msg($"[TrackInfoParser] 아티스트: {value}");
-                    }
-                    else if (ContainsAny(keyLower, DifficultyParts))
-                    {
-                        ParseDifficulties(value, trackInfo.Difficulties);
-                        MelonLogger.Msg($"[TrackInfoParser] 난이도: [{string.Join(", ", trackInfo.Difficulties)}]");
-                    }
+                    ApplyTrackInfoEntry(key, value, trackInfo);
                 }
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[TrackInfoParser] 파일 파싱 중 오류: {ex.Message}");
+                MelonLogger.Error($"[TrackInfoParser] 파일 파싱 중 오류: {ex.GetType().Name}: {ex.Message}");
+            }
+        }
+
+        private static void ApplyTrackInfoEntry(string key, string value, TrackInfo trackInfo)
+        {
+            // 키 이름 매칭 및 값 설정 (부제/원곡 아티스트가 대표 제목/아티스트를 덮어쓰지 않도록 제외)
+            string keyLower = key.ToLowerInvariant();
+            bool isSubtitle = ContainsAny(keyLower, OtherTitleParts);
+            bool isOtherArtist = ContainsAny(keyLower, OtherArtistParts);
+
+            if (!isSubtitle && (ContainsAny(keyLower, TitleParts) || keyLower == "제목"))
+            {
+                trackInfo.Title = value;
+                MelonLogger.Msg($"[TrackInfoParser] 제목: {value}");
+            }
+            else if (!isOtherArtist && (ContainsAny(keyLower, ArtistParts) || keyLower == "작곡가"))
+            {
+                trackInfo.Artist = value;
+                MelonLogger.Msg($"[TrackInfoParser] 아티스트: {value}");
+            }
+            else if (ContainsAny(keyLower, DifficultyParts))
+            {
+                ParseDifficulties(value, trackInfo.Difficulties);
+                MelonLogger.Msg($"[TrackInfoParser] 난이도: [{string.Join(", ", trackInfo.Difficulties)}]");
             }
         }
 
