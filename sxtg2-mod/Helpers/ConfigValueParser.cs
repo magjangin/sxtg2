@@ -212,8 +212,12 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(sceneName))
                 return false;
 
-            string s = sceneName.ToLowerInvariant();
-            return !s.Contains("loading") && (s.Contains("play") || s.Contains("rhythm") || s.Contains("game"));
+            if (sceneName.IndexOf("loading", StringComparison.OrdinalIgnoreCase) >= 0)
+                return false;
+
+            return sceneName.IndexOf("play", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   sceneName.IndexOf("rhythm", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   sceneName.IndexOf("game", StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 

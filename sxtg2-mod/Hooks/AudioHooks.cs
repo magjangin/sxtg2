@@ -508,13 +508,13 @@ namespace sxtg2.Hooks.Audio
 
         internal static AudioType GetAudioType(string extension)
         {
-            switch (extension?.ToLowerInvariant())
-            {
-                case ".ogg": return AudioType.OGGVORBIS;
-                case ".mp3": return AudioType.MPEG;
-                case ".wav": return AudioType.WAV;
-                default: return AudioType.UNKNOWN;
-            }
+            if (string.Equals(extension, ".ogg", StringComparison.OrdinalIgnoreCase))
+                return AudioType.OGGVORBIS;
+            if (string.Equals(extension, ".mp3", StringComparison.OrdinalIgnoreCase))
+                return AudioType.MPEG;
+            if (string.Equals(extension, ".wav", StringComparison.OrdinalIgnoreCase))
+                return AudioType.WAV;
+            return AudioType.UNKNOWN;
         }
 
         private static CoroutineRunner GetRunner()
