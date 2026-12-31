@@ -144,6 +144,9 @@ namespace sxtg2.Hooks.Audio
             }
         }
 
+        private const float SyncCheckIntervalSeconds = 0.1f;
+        private const float HardResyncThresholdSeconds = 0.5f;
+
         private static void SyncPlayingVideo(VideoPlayer videoPlayer, double bgmNow)
         {
             if (!videoPlayer.isPrepared)
@@ -164,7 +167,7 @@ namespace sxtg2.Hooks.Audio
             double expectedTime = BgaSyncMath.ExpectedVideoTime(bgmNow, videoLength, videoLooping);
             ResumeVideoIfNeeded(videoPlayer, expectedTime);
 
-            if (Time.time - _lastSyncCheckTime < 0.1f)
+            if (Time.time - _lastSyncCheckTime < SyncCheckIntervalSeconds)
                 return;
             _lastSyncCheckTime = Time.time;
 
@@ -177,7 +180,7 @@ namespace sxtg2.Hooks.Audio
             var timeDifference = (float)BgaSyncMath.Difference(bgaTime, expectedTime, videoLength, videoLooping);
             var absDifference = Mathf.Abs(timeDifference);
 
-            if (absDifference > 0.5f)
+            if (absDifference > HardResyncThresholdSeconds)
             {
                 videoPlayer.time = expectedTime;
                 if (videoPlayer.canSetPlaybackSpeed)

@@ -58,12 +58,8 @@ namespace sxtg2.Features
 
         private static string ResolveHwaFolder()
         {
-            string gamePath = Path.GetDirectoryName(Application.dataPath);
-            if (string.IsNullOrEmpty(gamePath))
-                return null;
-
-            string hwaFolder = Path.Combine(gamePath, "hwa");
-            return Directory.Exists(hwaFolder) ? hwaFolder : null;
+            string hwaFolder = GamePaths.GetSubFolder("hwa");
+            return !string.IsNullOrEmpty(hwaFolder) && Directory.Exists(hwaFolder) ? hwaFolder : null;
         }
 
         private static bool TryAddAlbumTrack(TrackData donor, string albumFolder, List<TrackData> trackDatas)

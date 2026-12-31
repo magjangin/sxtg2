@@ -27,7 +27,7 @@ namespace sxtg2.Helpers
         {
             get
             {
-                string gamePath = Path.GetDirectoryName(Application.dataPath);
+                string gamePath = GamePaths.GetGameRoot();
                 if (string.IsNullOrEmpty(gamePath))
                     gamePath = AppDomain.CurrentDomain.BaseDirectory;
                 return Path.Combine(gamePath, "SaveCustomKey", "config.txt");

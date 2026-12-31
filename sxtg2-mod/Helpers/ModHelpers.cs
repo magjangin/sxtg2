@@ -8,6 +8,21 @@ using UnityEngine;
 
 namespace sxtg2.Helpers
 {
+    /// <summary>게임 설치 폴더와 하위 표준 폴더 경로를 한 곳에서 계산한다.</summary>
+    internal static class GamePaths
+    {
+        public static string GetGameRoot()
+        {
+            return Path.GetDirectoryName(Application.dataPath);
+        }
+
+        public static string GetSubFolder(string folderName)
+        {
+            string root = GetGameRoot();
+            return string.IsNullOrEmpty(root) ? null : Path.Combine(root, folderName);
+        }
+    }
+
     internal static class SafeReflect
     {
         public static AccessTools.FieldRef<TInstance, TField> FieldRef<TInstance, TField>(string fieldName)
