@@ -399,6 +399,11 @@ namespace sxtg2.Hooks
         private static bool TryExpandRootRect(RectTransform root, out string reason)
         {
             reason = null;
+            if (root == null)
+            {
+                reason = "노트 루트 RectTransform이 없음";
+                return false;
+            }
             if (Mathf.Abs(root.anchorMin.y - root.anchorMax.y) > 0.0001f)
             {
                 // 세로로 늘어나는 앵커면 피벗을 옮길 때 루트 자체가 움직인다.

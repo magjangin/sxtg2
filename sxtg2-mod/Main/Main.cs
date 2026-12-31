@@ -28,7 +28,8 @@ namespace sxtg2
                 ModLog.RegisterPreferences();
                 SaveCustomKeyConfig.Initialize();
                 string gamePath = Path.GetDirectoryName(Application.dataPath);
-                Directory.CreateDirectory(Path.Combine(gamePath, "hwa"));
+                if (!string.IsNullOrEmpty(gamePath))
+                    Directory.CreateDirectory(Path.Combine(gamePath, "hwa"));
 
                 NoteSpriteHook.Initialize();
             }

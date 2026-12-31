@@ -24,6 +24,12 @@ namespace sxtg2.Loaders
         public static void Initialize()
         {
             string gamePath = Path.GetDirectoryName(Application.dataPath);
+            if (string.IsNullOrEmpty(gamePath))
+            {
+                MelonLogger.Warning($"{LogPrefix} 게임 폴더 경로를 찾지 못해 커스텀 노트 스킨 로드를 건너뜁니다.");
+                return;
+            }
+
             string folderPath = Path.Combine(gamePath, "CustomNotes");
             Directory.CreateDirectory(folderPath);
 
@@ -130,11 +136,14 @@ namespace sxtg2.Loaders
                 string noteName = Path.GetFileNameWithoutExtension(file);
                 if (noteName.Equals(ThumbnailName, StringComparison.OrdinalIgnoreCase))
                 {
+                    DestroySpriteAndTexture(ThumbnailSprite);
                     ThumbnailSprite = sprite;
                     MelonLogger.Msg($"{LogPrefix} 인벤토리 썸네일 로드: {Path.GetFileName(file)}");
                     return;
                 }
 
+                if (LoadedCustomSprites.TryGetValue(noteName, out var existing))
+                    DestroySpriteAndTexture(existing);
                 LoadedCustomSprites[noteName] = sprite;
                 MelonLogger.Msg($"{LogPrefix} 커스텀 노트 스프라이트 로드: {noteName}");
             }
@@ -162,7 +171,9 @@ namespace sxtg2.Helpers.UI
                 var transform = noteObject.transform;
                 for (int i = 0; i < transform.childCount; i++)
                 {
-                    RecoverImage(transform.GetChild(i).gameObject);
+                    var child = transform.GetChild(i);
+                    if (child != null)
+                        RecoverImage(child.gameObject);
                 }
             }
             catch (Exception ex)

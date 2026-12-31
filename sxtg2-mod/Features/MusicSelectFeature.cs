@@ -36,6 +36,9 @@ namespace sxtg2.Features
             }
 
             string gamePath = Path.GetDirectoryName(Application.dataPath);
+            if (string.IsNullOrEmpty(gamePath))
+                return;
+
             string hwaFolder = Path.Combine(gamePath, "hwa");
             if (!Directory.Exists(hwaFolder))
             {

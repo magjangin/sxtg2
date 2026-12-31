@@ -157,10 +157,10 @@ namespace sxtg2.Features
         private static void StartTrack(CustomTrackData track, ELevels level, EPlayStyle style, ManagerResult result)
         {
             _result = null;
-            if (RG_SceneManager.Instance == null)
+            if (track == null || RG_SceneManager.Instance == null)
             {
-                MelonLogger.Warning("[CustomMarathon] RG_SceneManager.Instance가 없어 마라톤을 종료합니다.");
-                Abort("RG_SceneManager 없음");
+                MelonLogger.Warning("[CustomMarathon] 대상 트랙 또는 RG_SceneManager.Instance가 없어 마라톤을 종료합니다.");
+                Abort(track == null ? "트랙 없음" : "RG_SceneManager 없음");
                 return;
             }
 
@@ -302,7 +302,8 @@ namespace sxtg2.Features
                 return;
             }
 
-            body = $"다음 곡: {_run.Tracks[done].DisplayName}{UpcomingAfter(done)}\nEnter: 다음 곡    Esc: 그만하기";
+            var nextTrack = _run.Tracks[done];
+            body = $"다음 곡: {(nextTrack != null ? nextTrack.DisplayName : "(없음)")}{UpcomingAfter(done)}\nEnter: 다음 곡    Esc: 그만하기";
             float delay = SaveCustomKeyConfig.CustomMarathonAutoNext;
             if (delay > 0f)
             {
@@ -339,6 +340,8 @@ namespace sxtg2.Features
                 return;
 
             var track = _run.Tracks[_run.Current];
+            if (track == null)
+                return;
             string text = $"커스텀 마라톤  {_run.Current + 1} / {_run.Tracks.Count}  ·  {track.DisplayName}";
 
             const float width = 520f;
@@ -407,6 +410,8 @@ namespace sxtg2.Features
         [HarmonyPostfix]
         private static void StartPostfix(ManagerResult __instance)
         {
+            if (__instance == null)
+                return;
             CustomMarathon.OnResultStarted(__instance);
         }
 
