@@ -191,6 +191,7 @@ namespace sxtg2.Helpers
             }
 
             int pos = restStart;
+            int builderStartLen = builder.Length;
             while (pos < normalized.Length)
             {
                 int slash = normalized.IndexOf('/', pos);
@@ -204,6 +205,12 @@ namespace sxtg2.Helpers
                 pos = slash + 1;
             }
 
+            if (builder.Length == builderStartLen &&
+                (normalized == "/" || (restStart == 2 && normalized.Length == 3 && normalized[2] == '/')))
+            {
+                builder.Append('/');
+            }
+
             return builder.ToString();
         }
 
@@ -212,8 +219,12 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(sceneName))
                 return false;
 
-            string s = sceneName.ToLowerInvariant();
-            return !s.Contains("loading") && (s.Contains("play") || s.Contains("rhythm") || s.Contains("game"));
+            if (sceneName.IndexOf("loading", StringComparison.OrdinalIgnoreCase) >= 0)
+                return false;
+
+            return sceneName.IndexOf("play", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   sceneName.IndexOf("rhythm", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                   sceneName.IndexOf("game", StringComparison.OrdinalIgnoreCase) >= 0;
         }
     }
 
@@ -226,6 +237,11 @@ namespace sxtg2.Helpers
     {
         public static string Decode(byte[] raw, out Encoding encoding)
         {
+            if (raw == null || raw.Length == 0)
+            {
+                encoding = new UTF8Encoding(false);
+                return string.Empty;
+            }
             if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
             {
                 encoding = new UTF8Encoding(true);
@@ -365,6 +381,8 @@ namespace sxtg2.Helpers
         {
             if (string.IsNullOrEmpty(path))
                 throw new ArgumentException("파일 경로가 비어 있습니다.", nameof(path));
+            if (encoding == null)
+                throw new ArgumentNullException(nameof(encoding));
 
             string fullPath = Path.GetFullPath(path);
             string parentDir = Path.GetDirectoryName(fullPath);
@@ -375,49 +393,60 @@ namespace sxtg2.Helpers
             bool moved = false;
             try
             {
-                using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(stream, encoding))
-                {
-                    writer.Write(contents);
-                    writer.Flush();
-                    stream.Flush(flushToDisk: true);
-                }
-
-                if (File.Exists(fullPath))
-                {
-                    try
-                    {
-                        File.Replace(tempPath, fullPath, null);
-                        moved = true;
-                        return;
-                    }
-                    catch (PlatformNotSupportedException)
-                    {
-                    }
-                    catch (IOException)
-                    {
-                        // File.Replace가 안 되는 파일 시스템(일부 네트워크 드라이브 등)은 지우고 옮긴다.
-                    }
-
-                    File.Delete(fullPath);
-                }
-
-                File.Move(tempPath, fullPath);
+                WriteTempFile(tempPath, contents, encoding);
+                ReplaceOrMoveTemp(tempPath, fullPath);
                 moved = true;
             }
             finally
             {
                 if (!moved)
+                    TryDeleteTemp(tempPath);
+            }
+        }
+
+        private static void WriteTempFile(string tempPath, string contents, Encoding encoding)
+        {
+            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream, encoding))
+            {
+                writer.Write(contents);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+        }
+
+        private static void ReplaceOrMoveTemp(string tempPath, string fullPath)
+        {
+            if (File.Exists(fullPath))
+            {
+                try
                 {
-                    try
-                    {
-                        if (File.Exists(tempPath))
-                            File.Delete(tempPath);
-                    }
-                    catch
-                    {
-                    }
+                    File.Replace(tempPath, fullPath, null);
+                    return;
                 }
+                catch (PlatformNotSupportedException)
+                {
+                }
+                catch (IOException)
+                {
+                    // File.Replace가 안 되는 파일 시스템(일부 네트워크 드라이브 등)은 지우고 옮긴다.
+                }
+
+                File.Delete(fullPath);
+            }
+
+            File.Move(tempPath, fullPath);
+        }
+
+        private static void TryDeleteTemp(string tempPath)
+        {
+            try
+            {
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
+            }
+            catch
+            {
             }
         }
     }

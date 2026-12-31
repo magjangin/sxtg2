@@ -169,21 +169,20 @@ namespace sxtg2.Loaders
         private static void ApplyTrackInfoEntry(string key, string value, TrackInfo trackInfo)
         {
             // 키 이름 매칭 및 값 설정 (부제/원곡 아티스트가 대표 제목/아티스트를 덮어쓰지 않도록 제외)
-            string keyLower = key.ToLowerInvariant();
-            bool isSubtitle = ContainsAny(keyLower, OtherTitleParts);
-            bool isOtherArtist = ContainsAny(keyLower, OtherArtistParts);
+            bool isSubtitle = ContainsAny(key, OtherTitleParts);
+            bool isOtherArtist = ContainsAny(key, OtherArtistParts);
 
-            if (!isSubtitle && (ContainsAny(keyLower, TitleParts) || keyLower == "제목"))
+            if (!isSubtitle && (ContainsAny(key, TitleParts) || string.Equals(key, "제목", StringComparison.Ordinal)))
             {
                 trackInfo.Title = value;
                 MelonLogger.Msg($"[TrackInfoParser] 제목: {value}");
             }
-            else if (!isOtherArtist && (ContainsAny(keyLower, ArtistParts) || keyLower == "작곡가"))
+            else if (!isOtherArtist && (ContainsAny(key, ArtistParts) || string.Equals(key, "작곡가", StringComparison.Ordinal)))
             {
                 trackInfo.Artist = value;
                 MelonLogger.Msg($"[TrackInfoParser] 아티스트: {value}");
             }
-            else if (ContainsAny(keyLower, DifficultyParts))
+            else if (ContainsAny(key, DifficultyParts))
             {
                 ParseDifficulties(value, trackInfo.Difficulties);
                 MelonLogger.Msg($"[TrackInfoParser] 난이도: [{string.Join(", ", trackInfo.Difficulties)}]");
@@ -194,7 +193,7 @@ namespace sxtg2.Loaders
         {
             foreach (string part in parts)
             {
-                if (key.IndexOf(part, StringComparison.Ordinal) >= 0)
+                if (key.IndexOf(part, StringComparison.OrdinalIgnoreCase) >= 0)
                     return true;
             }
             return false;

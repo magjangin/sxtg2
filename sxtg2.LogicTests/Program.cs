@@ -91,6 +91,12 @@ internal static class Program
             ("TrackInfo_PrioritizesExactMatchWithNfdAndSkipsInvalidOnlyDifficulty", TrackInfo_PrioritizesExactMatchWithNfdAndSkipsInvalidOnlyDifficulty),
             ("BmsParser_ParseBmsFromLines_HandlesNullAndCommentOnly", BmsParser_ParseBmsFromLines_HandlesNullAndCommentOnly),
             ("ConfigValueParser_ParseFlexibleBool_HandlesFullWidthMultilingual", ConfigValueParser_ParseFlexibleBool_HandlesFullWidthMultilingual),
+            ("ConfigValueParser_ToFileUri_PreservesRoots", ConfigValueParser_ToFileUri_PreservesRoots),
+            ("ConfigFileText_Decode_HandlesNullAndEmpty", ConfigFileText_Decode_HandlesNullAndEmpty),
+            ("AtomicFile_WriteAllText_RejectsNullEncoding", AtomicFile_WriteAllText_RejectsNullEncoding),
+            ("ConfigValueParser_IsPlaySceneName_CaseInsensitiveWithoutAlloc", ConfigValueParser_IsPlaySceneName_CaseInsensitiveWithoutAlloc),
+            ("TrackInfo_MatchesKeysCaseInsensitively", TrackInfo_MatchesKeysCaseInsensitively),
+            ("AtomicFile_WriteAllText_OverwritesMultipleTimesCleanly", AtomicFile_WriteAllText_OverwritesMultipleTimesCleanly),
         };
 
         var failed = new List<string>();
@@ -1429,6 +1435,79 @@ internal static class Program
         Assert.True(!ConfigValueParser.ParseFlexibleBool("無効", true), "일본어 無効는 false여야 합니다.");
         Assert.True(ConfigValueParser.ParseFlexibleBool("启用", false), "중국어 启用은 true여야 합니다.");
         Assert.True(ConfigValueParser.ParseFlexibleBool("unknown", true), "알 수 없는 값은 기본값 유지");
+    }
+
+    private static void ConfigValueParser_ToFileUri_PreservesRoots()
+    {
+        Assert.True(ConfigValueParser.ToFileUri("/") == "file:///", "루트 / 슬래시 보존 실패");
+        Assert.True(ConfigValueParser.ToFileUri("C:/") == "file:///C:/", "드라이브 루트 C:/ 슬래시 보존 실패");
+        Assert.True(ConfigValueParser.ToFileUri(@"C:\") == "file:///C:/", "드라이브 루트 C:\\ 슬래시 보존 실패");
+    }
+
+    private static void ConfigFileText_Decode_HandlesNullAndEmpty()
+    {
+        Assert.True(ConfigFileText.Decode(null!, out var nullEnc) == string.Empty && nullEnc != null, "null 입력은 빈 문자열과 UTF-8 인코딩을 반환해야 합니다.");
+        Assert.True(ConfigFileText.Decode(Array.Empty<byte>(), out var emptyEnc) == string.Empty && emptyEnc != null, "빈 바이트는 빈 문자열과 UTF-8 인코딩을 반환해야 합니다.");
+    }
+
+    private static void AtomicFile_WriteAllText_RejectsNullEncoding()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"sxtg2_nullenc_{Guid.NewGuid():N}.txt");
+        bool threw = false;
+        try
+        {
+            AtomicFile.WriteAllText(path, "data", null!);
+        }
+        catch (ArgumentNullException)
+        {
+            threw = true;
+        }
+        Assert.True(threw, "null 인코딩은 ArgumentNullException을 던져야 합니다.");
+        Assert.True(!File.Exists(path), "예외 시 대상 파일이 생성되면 안 됩니다.");
+    }
+
+    private static void ConfigValueParser_IsPlaySceneName_CaseInsensitiveWithoutAlloc()
+    {
+        Assert.True(ConfigValueParser.IsPlaySceneName("PLAY"), "PLAY는 플레이 씬이어야 합니다.");
+        Assert.True(ConfigValueParser.IsPlaySceneName("rHyThMgAmE"), "대소문자 혼합 RhythmGame은 플레이 씬이어야 합니다.");
+        Assert.True(ConfigValueParser.IsPlaySceneName("MiniGame"), "MiniGame은 플레이 씬이어야 합니다.");
+        Assert.True(!ConfigValueParser.IsPlaySceneName("LOADING_PLAY"), "LOADING 포함 씬은 제외되어야 합니다.");
+        Assert.True(!ConfigValueParser.IsPlaySceneName(""), "빈 이름은 제외되어야 합니다.");
+    }
+
+    private static void TrackInfo_MatchesKeysCaseInsensitively()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), "sxtg2-case-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            File.WriteAllText(Path.Combine(tempDir, "info.txt"), "TITLE: UpperTitle\nSUBTITLE: IgnoreMe\nARTIST: UpperArtist\nDIFFICULTY: 5, 10\n", System.Text.Encoding.UTF8);
+            var info = TrackInfoParser.ParseTrackInfo(tempDir, null);
+            Assert.True(info.Title == "UpperTitle", $"TITLE 대소문자 무시 실패: {info.Title}");
+            Assert.True(info.Artist == "UpperArtist", $"ARTIST 대소문자 무시 실패: {info.Artist}");
+            Assert.True(info.Difficulties.Count == 2 && info.Difficulties[0] == 5 && info.Difficulties[1] == 10, "DIFFICULTY 파싱 실패");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    private static void AtomicFile_WriteAllText_OverwritesMultipleTimesCleanly()
+    {
+        var path = Path.Combine(Path.GetTempPath(), $"sxtg2_multi_{Guid.NewGuid():N}.txt");
+        try
+        {
+            AtomicFile.WriteAllText(path, "v1", System.Text.Encoding.UTF8);
+            AtomicFile.WriteAllText(path, "v2-longer", System.Text.Encoding.UTF8);
+            AtomicFile.WriteAllText(path, "v3", System.Text.Encoding.UTF8);
+            Assert.True(File.ReadAllText(path) == "v3", "연속 덮어쓰기 결과가 일치해야 합니다.");
+        }
+        finally
+        {
+            TryDelete(path);
+        }
     }
 
     private static void TryDelete(string path)

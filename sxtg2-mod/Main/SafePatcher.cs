@@ -17,12 +17,18 @@ namespace sxtg2
     {
         public static void PatchAll(HarmonyLib.Harmony harmony)
         {
+            if (harmony == null)
+            {
+                MelonLogger.Warning("[SafePatcher] Harmony 인스턴스가 null이라 패치 적용을 건너뜁니다.");
+                return;
+            }
+
             int succeeded = 0;
             var failed = new List<string>();
 
             foreach (Type type in AccessTools.GetTypesFromAssembly(typeof(SafePatcher).Assembly))
             {
-                if (type.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0)
+                if (type == null || type.GetCustomAttributes(typeof(HarmonyPatch), false).Length == 0)
                     continue;
 
                 try
@@ -46,6 +52,9 @@ namespace sxtg2
 
         private static string Describe(Exception ex)
         {
+            if (ex == null)
+                return "(예외 정보 없음)";
+
             // Harmony는 실제 원인을 InnerException 안쪽에 감싸 던지는 경우가 많다.
             while (ex is TargetInvocationException || ex is TypeInitializationException)
             {

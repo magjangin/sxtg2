@@ -8,10 +8,28 @@ using UnityEngine;
 
 namespace sxtg2.Helpers
 {
+    /// <summary>게임 설치 폴더와 하위 표준 폴더 경로를 한 곳에서 계산한다.</summary>
+    internal static class GamePaths
+    {
+        public static string GetGameRoot()
+        {
+            return Path.GetDirectoryName(Application.dataPath);
+        }
+
+        public static string GetSubFolder(string folderName)
+        {
+            string root = GetGameRoot();
+            return string.IsNullOrEmpty(root) ? null : Path.Combine(root, folderName);
+        }
+    }
+
     internal static class SafeReflect
     {
         public static AccessTools.FieldRef<TInstance, TField> FieldRef<TInstance, TField>(string fieldName)
         {
+            if (string.IsNullOrEmpty(fieldName))
+                return null;
+
             try
             {
                 var field = AccessTools.Field(typeof(TInstance), fieldName);
@@ -43,6 +61,11 @@ namespace sxtg2.Helpers
         {
             if (method == null)
                 return null;
+            if (method.IsGenericMethodDefinition)
+            {
+                MelonLogger.Warning($"[SafeReflect] 열린 제네릭 메서드는 델리게이트로 만들 수 없습니다 ({method.DeclaringType?.FullName}.{method.Name})");
+                return null;
+            }
             try
             {
                 return AccessTools.MethodDelegate<TDelegate>(method);
@@ -93,6 +116,10 @@ namespace sxtg2.Helpers
         /// <summary>PNG/JPG 바이트에서 Sprite와 Texture2D를 만들고 실패 시 텍스처를 즉시 정리한다.</summary>
         public static Sprite LoadSpriteFromBytes(byte[] bytes, out Texture2D texture)
         {
+            texture = null;
+            if (bytes == null || bytes.Length == 0)
+                return null;
+
             texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
             if (!texture.LoadImage(bytes))
             {

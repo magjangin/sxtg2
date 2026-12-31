@@ -23,14 +23,13 @@ namespace sxtg2.Loaders
 
         public static void Initialize()
         {
-            string gamePath = Path.GetDirectoryName(Application.dataPath);
-            if (string.IsNullOrEmpty(gamePath))
+            string folderPath = GamePaths.GetSubFolder("CustomNotes");
+            if (string.IsNullOrEmpty(folderPath))
             {
                 MelonLogger.Warning($"{LogPrefix} 게임 폴더 경로를 찾지 못해 커스텀 노트 스킨 로드를 건너뜁니다.");
                 return;
             }
 
-            string folderPath = Path.Combine(gamePath, "CustomNotes");
             Directory.CreateDirectory(folderPath);
 
             LoadCustomSpritesFromFolder(folderPath);

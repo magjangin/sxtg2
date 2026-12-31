@@ -144,6 +144,9 @@ namespace sxtg2.Hooks.Audio
             }
         }
 
+        private const float SyncCheckIntervalSeconds = 0.1f;
+        private const float HardResyncThresholdSeconds = 0.5f;
+
         private static void SyncPlayingVideo(VideoPlayer videoPlayer, double bgmNow)
         {
             if (!videoPlayer.isPrepared)
@@ -162,16 +165,9 @@ namespace sxtg2.Hooks.Audio
             }
 
             double expectedTime = BgaSyncMath.ExpectedVideoTime(bgmNow, videoLength, videoLooping);
+            ResumeVideoIfNeeded(videoPlayer, expectedTime);
 
-            if (!videoPlayer.isPlaying)
-            {
-                videoPlayer.time = expectedTime;
-                videoPlayer.Play();
-                if (ModLog.Level == ModLogLevel.Verbose)
-                    ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
-            }
-
-            if (Time.time - _lastSyncCheckTime < 0.1f)
+            if (Time.time - _lastSyncCheckTime < SyncCheckIntervalSeconds)
                 return;
             _lastSyncCheckTime = Time.time;
 
@@ -184,7 +180,7 @@ namespace sxtg2.Hooks.Audio
             var timeDifference = (float)BgaSyncMath.Difference(bgaTime, expectedTime, videoLength, videoLooping);
             var absDifference = Mathf.Abs(timeDifference);
 
-            if (absDifference > 0.5f)
+            if (absDifference > HardResyncThresholdSeconds)
             {
                 videoPlayer.time = expectedTime;
                 if (videoPlayer.canSetPlaybackSpeed)
@@ -196,6 +192,17 @@ namespace sxtg2.Hooks.Audio
             {
                 AdjustPlaybackSpeed(videoPlayer, timeDifference, absDifference);
             }
+        }
+
+        private static void ResumeVideoIfNeeded(VideoPlayer videoPlayer, double expectedTime)
+        {
+            if (videoPlayer.isPlaying)
+                return;
+
+            videoPlayer.time = expectedTime;
+            videoPlayer.Play();
+            if (ModLog.Level == ModLogLevel.Verbose)
+                ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
         }
 
         private static void AdjustPlaybackSpeed(VideoPlayer videoPlayer, float timeDifference, float absDifference)
@@ -367,7 +374,7 @@ namespace sxtg2.Hooks.Audio
             if (loadedClip == null)
                 return;
 
-            if (source != null && source.clip == loadedClip)
+            if (source != null && source.gameObject != null && source.clip == loadedClip)
             {
                 if (source.isPlaying)
                     source.Stop();
@@ -477,7 +484,7 @@ namespace sxtg2.Hooks.Audio
 
         private static void ApplyLoadedClip(AudioSource target, AudioClip clip, string filePath)
         {
-            if (target == null)
+            if (target == null || target.gameObject == null)
             {
                 UnityEngine.Object.Destroy(clip);
                 return;
@@ -501,13 +508,13 @@ namespace sxtg2.Hooks.Audio
 
         internal static AudioType GetAudioType(string extension)
         {
-            switch (extension?.ToLowerInvariant())
-            {
-                case ".ogg": return AudioType.OGGVORBIS;
-                case ".mp3": return AudioType.MPEG;
-                case ".wav": return AudioType.WAV;
-                default: return AudioType.UNKNOWN;
-            }
+            if (string.Equals(extension, ".ogg", StringComparison.OrdinalIgnoreCase))
+                return AudioType.OGGVORBIS;
+            if (string.Equals(extension, ".mp3", StringComparison.OrdinalIgnoreCase))
+                return AudioType.MPEG;
+            if (string.Equals(extension, ".wav", StringComparison.OrdinalIgnoreCase))
+                return AudioType.WAV;
+            return AudioType.UNKNOWN;
         }
 
         private static CoroutineRunner GetRunner()
