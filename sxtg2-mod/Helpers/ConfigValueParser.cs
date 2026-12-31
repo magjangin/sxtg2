@@ -278,7 +278,7 @@ namespace sxtg2.Helpers
 
             string trimmed = fileName.TrimEnd(' ', '.');
             int dot = trimmed.IndexOf('.');
-            string stem = dot >= 0 ? trimmed.Substring(0, dot) : trimmed;
+            string stem = (dot >= 0 ? trimmed.Substring(0, dot) : trimmed).TrimEnd(' ');
             return ReservedDeviceNames.Contains(stem);
         }
 

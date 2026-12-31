@@ -73,6 +73,16 @@ internal static class Program
             ("Config_ReadsFullWidthAndCommaDecimal", Config_ReadsFullWidthAndCommaDecimal),
             ("TrackInfo_FromMacJoinsHangul", TrackInfo_FromMacJoinsHangul),
             ("Bms_ReadsOnlyOneBranch", Bms_ReadsOnlyOneBranch),
+            ("SharedFile_IsReservedDeviceName_DetectsWindowsReservedNames", SharedFile_IsReservedDeviceName_DetectsWindowsReservedNames),
+            ("AtomicFile_WriteAllText_CreatesParentDirectoryAndLeavesNoTempFiles", AtomicFile_WriteAllText_CreatesParentDirectoryAndLeavesNoTempFiles),
+            ("TrackInfo_MatchesNfdAndNfcSearchKey", TrackInfo_MatchesNfdAndNfcSearchKey),
+            ("TrackInfo_DecodesUtf16BomAndCp949Fallback", TrackInfo_DecodesUtf16BomAndCp949Fallback),
+            ("ParseBmsFromText_HandlesLineOrderShufflingAndLineEndings", ParseBmsFromText_HandlesLineOrderShufflingAndLineEndings),
+            ("ParseBmsFromText_HandlesMixedWidthBpmDefinitions", ParseBmsFromText_HandlesMixedWidthBpmDefinitions),
+            ("ParseBmsFromText_StopAppliesOnlyAfterNoteAtSameBeat", ParseBmsFromText_StopAppliesOnlyAfterNoteAtSameBeat),
+            ("ConfigValueParser_ToHalfWidth_ConvertsFullWidthAsciiSpacesAndMinus", ConfigValueParser_ToHalfWidth_ConvertsFullWidthAsciiSpacesAndMinus),
+            ("ConfigValueParser_ToFileUri_HandlesUnixPaths", ConfigValueParser_ToFileUri_HandlesUnixPaths),
+            ("BgaSyncMath_HandlesZeroAndNegativeLengths", BgaSyncMath_HandlesZeroAndNegativeLengths),
         };
 
         var failed = new List<string>();
@@ -1124,6 +1134,170 @@ internal static class Program
         Assert.NotNull(chart, "결과가 null입니다.");
         // 0~1마디(4박) @120 = 2.0초, 1~2마디(4박) @240 = 1.0초 → 3.0초
         Assert.True(Math.Abs(chart!.Notes.Single().Time - 3.0f) < 0.0001f, $"00 휴지 토큰 때문에 3자리 BPM 폭이 왜곡됨: 실제 {chart.Notes.Single().Time}");
+    }
+
+    private static void SharedFile_IsReservedDeviceName_DetectsWindowsReservedNames()
+    {
+        foreach (string reserved in new[] { "CON", "con.bms", "PRN.txt", "AUX", "NUL.png", "COM1.ogg", "com9", "LPT1.wav", "lpt9.mp4", "aux .txt", "con..bms" })
+            Assert.True(SharedFile.IsReservedDeviceName(reserved), $"예약 장치 이름을 놓침: '{reserved}'");
+
+        foreach (string normal in new[] { "", null, "CONCEPT.bms", "null.txt", "com10.txt", "lpt0.bms", "trackinfo.txt", "._chart.bms" })
+            Assert.True(!SharedFile.IsReservedDeviceName(normal), $"정상 파일 이름을 예약 이름으로 오인: '{normal}'");
+    }
+
+    private static void AtomicFile_WriteAllText_CreatesParentDirectoryAndLeavesNoTempFiles()
+    {
+        string root = Path.Combine(Path.GetTempPath(), $"sxtg2_atomic_dir_{Guid.NewGuid():N}");
+        string target = Path.Combine(root, "nested", "config.txt");
+        try
+        {
+            AtomicFile.WriteAllText(target, "one", System.Text.Encoding.UTF8);
+            AtomicFile.WriteAllText(target, "two", System.Text.Encoding.UTF8);
+            Assert.True(File.ReadAllText(target) == "two", "원자적 덮어쓰기 결과가 다릅니다.");
+            string[] leftovers = Directory.GetFiles(Path.GetDirectoryName(target)!, "*.tmp");
+            Assert.True(leftovers.Length == 0, $"임시 파일이 남았습니다: {string.Join(", ", leftovers)}");
+        }
+        finally
+        {
+            if (Directory.Exists(root))
+                Directory.Delete(root, recursive: true);
+        }
+    }
+
+    private static void TrackInfo_MatchesNfdAndNfcSearchKey()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"sxtg2_nfc_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string nfcName = "바람";
+            string nfdName = "\u1107\u1161\u1105\u1161\u11B7";
+            File.WriteAllText(Path.Combine(dir, "info.txt"), "제목 : 일반\n");
+            File.WriteAllText(Path.Combine(dir, nfcName + ".txt"), "제목 : 정답\n");
+
+            var info = TrackInfoParser.ParseTrackInfo(dir, nfdName);
+            Assert.True(info.Title == "정답", $"NFD 검색 키가 NFC 파일명과 매칭되지 않음: '{info.Title}'");
+        }
+        finally
+        {
+            Directory.Delete(dir, recursive: true);
+        }
+    }
+
+    private static void TrackInfo_DecodesUtf16BomAndCp949Fallback()
+    {
+        System.Text.Encoding.RegisterProvider(System.Text.CodePagesEncodingProvider.Instance);
+        const string content = "제목 : 별빛\n아티스트 : 화영왕\n난이도 : 4, 8\n";
+        foreach (var encoding in new[]
+        {
+            new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: true),
+            System.Text.Encoding.Unicode,
+            System.Text.Encoding.BigEndianUnicode,
+            System.Text.Encoding.GetEncoding(949)
+        })
+        {
+            byte[] bytes = encoding.GetPreamble().Concat(encoding.GetBytes(content)).ToArray();
+            var info = ReadInfo(bytes);
+            Assert.True(info.Title == "별빛" && info.Artist == "화영왕" && string.Join(",", info.Difficulties) == "4,8",
+                $"{encoding.WebName} 디코딩 실패: {info.Title}/{info.Artist}/{string.Join(",", info.Difficulties)}");
+        }
+    }
+
+    private static void ParseBmsFromText_HandlesLineOrderShufflingAndLineEndings()
+    {
+        string baselineText = string.Join("\n",
+            "#BPM 120",
+            "#00111:01",
+            "#00112:04",
+            "#00211:04",
+            "#00212:05",
+            "#00311:05");
+        string shuffledText = string.Join("\r\n",
+            "#00311:05",
+            "",
+            "#00211:04",
+            "#00212:05",
+            "#00112:04",
+            "#TITLE Example",
+            "#00111:01",
+            "#BPM 120");
+
+        var a = BmsParser.ParseBmsFromText(baselineText);
+        var b = BmsParser.ParseBmsFromText(shuffledText);
+        Assert.NotNull(a, "기준 차트 파싱 실패");
+        Assert.NotNull(b, "섞인 차트 파싱 실패");
+        Assert.True(a!.Notes.Count == b!.Notes.Count, "노트 수가 다릅니다.");
+
+        var orderedA = a.Notes.OrderBy(n => n.Time).ThenBy(n => n.Lane).ThenBy(n => n.NoteType).ToList();
+        var orderedB = b.Notes.OrderBy(n => n.Time).ThenBy(n => n.Lane).ThenBy(n => n.NoteType).ToList();
+        for (int i = 0; i < orderedA.Count; i++)
+        {
+            Assert.True(
+                orderedA[i].Lane == orderedB[i].Lane &&
+                orderedA[i].NoteType == orderedB[i].NoteType &&
+                Math.Abs(orderedA[i].Time - orderedB[i].Time) < 0.0001f &&
+                Math.Abs(orderedA[i].Length - orderedB[i].Length) < 0.0001f,
+                $"노트 #{i} 불일치");
+        }
+    }
+
+    private static void ParseBmsFromText_HandlesMixedWidthBpmDefinitions()
+    {
+        string bms = """
+#BPM 120
+#BPM01 180
+#BPM002 240
+#00108:002000
+#00211:01
+""";
+        var chart = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(chart, "혼합 폭 BPM 차트 파싱 실패");
+        // 0~1마디(4박) @120 = 2.0초, 1~2마디(4박) @240 = 1.0초 → 3.0초
+        Assert.True(Math.Abs(chart!.Notes.Single().Time - 3.0f) < 0.0001f,
+            $"혼합 폭 BPM 예상 3.0초, 실제 {chart.Notes.Single().Time}");
+    }
+
+    private static void ParseBmsFromText_StopAppliesOnlyAfterNoteAtSameBeat()
+    {
+        string bms = """
+#BPM 120
+#STOP01 96
+#STOP02 192
+#00109:01
+#00109:02
+#00111:01
+#00211:01
+""";
+        var chart = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(chart, "STOP 차트 파싱 실패");
+        var times = chart!.Notes.OrderBy(n => n.Time).Select(n => n.Time).ToArray();
+        Assert.True(times.Length == 2, $"노트 수 2 기대, 실제 {times.Length}");
+        // 1마디 시작 노트(2.0초)는 정지 전, 2마디 시작 노트는 2.0 + 2.0(한 마디) + 2.0(STOP02=192 @120) = 6.0초
+        Assert.True(Math.Abs(times[0] - 2.0f) < 0.0001f, $"정지 시각 노트 예상 2.0초, 실제 {times[0]}");
+        Assert.True(Math.Abs(times[1] - 6.0f) < 0.0001f, $"정지 이후 노트 예상 6.0초, 실제 {times[1]}");
+    }
+
+    private static void ConfigValueParser_ToHalfWidth_ConvertsFullWidthAsciiSpacesAndMinus()
+    {
+        Assert.True(ConfigValueParser.ToHalfWidth(null) == string.Empty, "null 변환 실패");
+        Assert.True(ConfigValueParser.ToHalfWidth("　ＡＢＣ　１２３　") == "ABC 123", "전각 영숫자·공백 변환 실패");
+        Assert.True(ConfigValueParser.ToHalfWidth("－５．５") == "-5.5", "전각 마이너스·소수점 변환 실패");
+        Assert.True(ConfigValueParser.ToHalfWidth("\u221210") == "-10", "유니코드 마이너스 변환 실패");
+    }
+
+    private static void ConfigValueParser_ToFileUri_HandlesUnixPaths()
+    {
+        string uri = ConfigValueParser.ToFileUri("/tmp/song #1/a+b%20c.ogg");
+        Assert.True(uri == "file:///tmp/song%20%231/a%2Bb%2520c.ogg", $"Unix 경로 URI 변환 실패: {uri}");
+    }
+
+    private static void BgaSyncMath_HandlesZeroAndNegativeLengths()
+    {
+        Assert.True(!BgaSyncMath.IsPastEnd(10.0, -5.0, false), "음수 영상 길이는 끝으로 판정하지 않아야 합니다.");
+        Assert.True(Math.Abs(BgaSyncMath.ExpectedVideoTime(10.0, -5.0, true) - 10.0) < 1e-9, "음수 영상 길이는 BGM 시간 그대로여야 합니다.");
+        Assert.True(Math.Abs(BgaSyncMath.Difference(12.0, 10.0, -5.0, true) - 2.0) < 1e-9, "음수 영상 길이는 차이를 접지 않아야 합니다.");
+        Assert.True(!BgaSyncMath.IsPastEnd(0.0, BgaSyncMath.MinKnownLength, false), "MinKnownLength 이하 길이는 모르는 값으로 봐야 합니다.");
+        Assert.True(BgaSyncMath.IsPastEnd(1.0 - BgaSyncMath.EndMargin, 1.0, false), "끝 여유 경계는 끝으로 판정해야 합니다.");
     }
 
     private static void TryDelete(string path)
