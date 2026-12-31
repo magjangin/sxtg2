@@ -89,12 +89,12 @@ namespace sxtg2.Loaders
                     return null;
                 }
 
-                // 1. {searchKey}.txt 파일 찾기
+                // 1. {searchKey}.txt 파일 찾기 (macOS NFD 한글 파일명도 NFC로 정규화해 비교)
                 if (!string.IsNullOrEmpty(searchKey))
                 {
-                    string trackIdFileName = $"{searchKey}.txt";
-                    var exactMatch = txtFiles.FirstOrDefault(f => 
-                        Path.GetFileName(f).Equals(trackIdFileName, StringComparison.OrdinalIgnoreCase));
+                    string trackIdFileName = SharedFile.Compose($"{searchKey}.txt");
+                    var exactMatch = txtFiles.FirstOrDefault(f =>
+                        SharedFile.Compose(Path.GetFileName(f)).Equals(trackIdFileName, StringComparison.OrdinalIgnoreCase));
                     if (exactMatch != null)
                     {
                         return exactMatch;
@@ -104,8 +104,8 @@ namespace sxtg2.Loaders
                 // 2. 기본 파일명 찾기 (trackinfo.txt, info.txt)
                 foreach (var defaultFileName in TRACK_INFO_FILE_NAMES)
                 {
-                    var defaultFile = txtFiles.FirstOrDefault(f => 
-                        Path.GetFileName(f).Equals(defaultFileName, StringComparison.OrdinalIgnoreCase));
+                    var defaultFile = txtFiles.FirstOrDefault(f =>
+                        SharedFile.Compose(Path.GetFileName(f)).Equals(defaultFileName, StringComparison.OrdinalIgnoreCase));
                     if (defaultFile != null)
                     {
                         return defaultFile;

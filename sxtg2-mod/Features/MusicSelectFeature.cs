@@ -84,7 +84,8 @@ namespace sxtg2.Features
 
             folders.AddRange(Directory
                 .GetDirectories(hwaFolder)
-                .OrderBy(path => path, StringComparer.OrdinalIgnoreCase));
+                .Where(path => !string.Equals(Path.GetFileName(path), "__MACOSX", StringComparison.OrdinalIgnoreCase))
+                .OrderBy(path => SharedFile.Compose(path), StringComparer.OrdinalIgnoreCase));
             return folders;
         }
 
