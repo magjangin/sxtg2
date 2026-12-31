@@ -3,9 +3,9 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
-## [Unreleased]
+## [1.10.12] - 2026-12-31
 
-플레이 동작과 버전(`1.10.11`)은 유지하며, 1~8회차 감사·리팩토링·테스트 확충을 반영했습니다.
+플레이 동작은 그대로 유지하며, 10회차 풀코스 감사·리팩토링·테스트 확충을 반영한 버전입니다.
 
 ### 리팩토링
 - **파서·차트·설정 긴 메서드 분리:** `SaveCustomKeyConfig.Parsing.cs`(`ParseColorSetting`), `SaveCustomKeyConfig.IO.cs`(`LoadConfigFile`), `CustomChartInjector.cs`(`InjectBmsNotesToLaneData`, `CreateNote`), `BmsParser.cs`(`ParseBmsFromLines`), `BmsParser.Notes.cs`(`ParseNoteData`, `PairHoldNotes`), `BmsParser.Timeline.Build.cs`(`ReadEvents`), `TrackInfoParser.cs`(`ParseTrackInfoFile`).
