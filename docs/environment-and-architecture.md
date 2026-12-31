@@ -16,7 +16,7 @@
   - `origin`: `https://github.com/magjangin/sxtg2.git`
   - `local`: `H:\local-repos\sxtg2.git`
 - **디렉터리 구성:**
-  - `sxtg2-mod/`: 모드 소스 (C# 32개)
+  - `sxtg2-mod/`: 모드 소스 (C# 33개)
   - `sxtg2/`: 게임 `Assembly-CSharp` 디컴파일본 (`.gitignore` 제외)
   - `sxtg2.LogicTests/`: 로직 테스트 프로젝트
   - `tools/CsOutlineGenerator/`: C# 아웃라인 생성 도구
