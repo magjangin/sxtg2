@@ -280,13 +280,20 @@ namespace sxtg2.Helpers
             "LPT1", "LPT2", "LPT3", "LPT4", "LPT5", "LPT6", "LPT7", "LPT8", "LPT9"
         };
 
+        private static readonly char[] PathSeparators = { '/', '\\' };
+
         /// <summary>Windows 예약 장치 이름(CON, NUL, COM1~9, LPT1~9 등, 확장자 포함)인지 확인한다.</summary>
         internal static bool IsReservedDeviceName(string fileName)
         {
             if (string.IsNullOrEmpty(fileName))
                 return false;
 
-            string trimmed = fileName.TrimEnd(' ', '.');
+            int slash = fileName.LastIndexOfAny(PathSeparators);
+            string baseName = slash >= 0 ? fileName.Substring(slash + 1) : fileName;
+            if (string.IsNullOrEmpty(baseName))
+                return false;
+
+            string trimmed = baseName.TrimEnd(' ', '.');
             int dot = trimmed.IndexOf('.');
             string stem = (dot >= 0 ? trimmed.Substring(0, dot) : trimmed).TrimEnd(' ');
             return ReservedDeviceNames.Contains(stem);
@@ -316,6 +323,8 @@ namespace sxtg2.Helpers
             using (var buffer = new MemoryStream((int)Math.Min(stream.Length, int.MaxValue)))
             {
                 stream.CopyTo(buffer);
+                if (buffer.Length == 0)
+                    return Array.Empty<byte>();
                 return buffer.Length == buffer.Capacity ? buffer.GetBuffer() : buffer.ToArray();
             }
         }
@@ -354,11 +363,15 @@ namespace sxtg2.Helpers
     {
         public static void WriteAllText(string path, string contents, Encoding encoding)
         {
-            string parentDir = Path.GetDirectoryName(path);
+            if (string.IsNullOrEmpty(path))
+                throw new ArgumentException("파일 경로가 비어 있습니다.", nameof(path));
+
+            string fullPath = Path.GetFullPath(path);
+            string parentDir = Path.GetDirectoryName(fullPath);
             if (!string.IsNullOrEmpty(parentDir))
                 Directory.CreateDirectory(parentDir);
 
-            string tempPath = path + "." + Guid.NewGuid().ToString("N") + ".tmp";
+            string tempPath = fullPath + "." + Guid.NewGuid().ToString("N") + ".tmp";
             bool moved = false;
             try
             {
@@ -370,11 +383,11 @@ namespace sxtg2.Helpers
                     stream.Flush(flushToDisk: true);
                 }
 
-                if (File.Exists(path))
+                if (File.Exists(fullPath))
                 {
                     try
                     {
-                        File.Replace(tempPath, path, null);
+                        File.Replace(tempPath, fullPath, null);
                         moved = true;
                         return;
                     }
@@ -386,10 +399,10 @@ namespace sxtg2.Helpers
                         // File.Replace가 안 되는 파일 시스템(일부 네트워크 드라이브 등)은 지우고 옮긴다.
                     }
 
-                    File.Delete(path);
+                    File.Delete(fullPath);
                 }
 
-                File.Move(tempPath, path);
+                File.Move(tempPath, fullPath);
                 moved = true;
             }
             finally
