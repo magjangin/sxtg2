@@ -76,6 +76,14 @@ namespace sxtg2.Features
             MelonLogger.Msg($"{LogPrefix} 커스텀 트랙 {addedCount}개 추가 완료");
         }
 
+        private static bool IsIgnoredAlbumDirectory(string path)
+        {
+            string name = Path.GetFileName(path);
+            return string.IsNullOrEmpty(name) ||
+                   string.Equals(name, "__MACOSX", StringComparison.OrdinalIgnoreCase) ||
+                   name.StartsWith("._", StringComparison.Ordinal);
+        }
+
         private static IEnumerable<string> EnumerateAlbumFolders(string hwaFolder)
         {
             var folders = new List<string>();
@@ -84,7 +92,7 @@ namespace sxtg2.Features
 
             folders.AddRange(Directory
                 .GetDirectories(hwaFolder)
-                .Where(path => !string.Equals(Path.GetFileName(path), "__MACOSX", StringComparison.OrdinalIgnoreCase))
+                .Where(path => !IsIgnoredAlbumDirectory(path))
                 .OrderBy(path => SharedFile.Compose(path), StringComparer.OrdinalIgnoreCase));
             return folders;
         }
