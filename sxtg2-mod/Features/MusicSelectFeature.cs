@@ -35,15 +35,9 @@ namespace sxtg2.Features
                 return;
             }
 
-            string gamePath = Path.GetDirectoryName(Application.dataPath);
-            if (string.IsNullOrEmpty(gamePath))
+            string hwaFolder = ResolveHwaFolder();
+            if (hwaFolder == null)
                 return;
-
-            string hwaFolder = Path.Combine(gamePath, "hwa");
-            if (!Directory.Exists(hwaFolder))
-            {
-                return;
-            }
 
             TrackData donor = trackDatas.FirstOrDefault(track => track != null);
             if (donor == null)
@@ -51,32 +45,49 @@ namespace sxtg2.Features
                 MelonLogger.Warning($"{LogPrefix} 복제할 유효한 원본 TrackData가 없습니다.");
                 return;
             }
-            int addedCount = 0;
 
+            int addedCount = 0;
             foreach (string albumFolder in EnumerateAlbumFolders(hwaFolder))
             {
-                // 폴더 하나가 접근 거부·경로 오류로 실패해도 나머지 앨범은 계속 추가한다.
-                try
-                {
-                    string bmsPath = FindFirstBms(albumFolder);
-                    if (string.IsNullOrEmpty(bmsPath))
-                        continue;
-
-                    var trackInfo = TrackInfoParser.ParseTrackInfo(
-                        albumFolder,
-                        Path.GetFileNameWithoutExtension(bmsPath));
-
-                    trackDatas.Add(CreateCustomTrack(donor, trackInfo, albumFolder, bmsPath));
+                if (TryAddAlbumTrack(donor, albumFolder, trackDatas))
                     addedCount++;
-                }
-                catch (Exception ex)
-                {
-                    MelonLogger.Warning(
-                        $"{LogPrefix} 앨범 추가 실패 ({Path.GetFileName(albumFolder)}): {ex.Message}");
-                }
             }
 
             MelonLogger.Msg($"{LogPrefix} 커스텀 트랙 {addedCount}개 추가 완료");
+        }
+
+        private static string ResolveHwaFolder()
+        {
+            string gamePath = Path.GetDirectoryName(Application.dataPath);
+            if (string.IsNullOrEmpty(gamePath))
+                return null;
+
+            string hwaFolder = Path.Combine(gamePath, "hwa");
+            return Directory.Exists(hwaFolder) ? hwaFolder : null;
+        }
+
+        private static bool TryAddAlbumTrack(TrackData donor, string albumFolder, List<TrackData> trackDatas)
+        {
+            // 폴더 하나가 접근 거부·경로 오류로 실패해도 나머지 앨범은 계속 추가한다.
+            try
+            {
+                string bmsPath = FindFirstBms(albumFolder);
+                if (string.IsNullOrEmpty(bmsPath))
+                    return false;
+
+                var trackInfo = TrackInfoParser.ParseTrackInfo(
+                    albumFolder,
+                    Path.GetFileNameWithoutExtension(bmsPath));
+
+                trackDatas.Add(CreateCustomTrack(donor, trackInfo, albumFolder, bmsPath));
+                return true;
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning(
+                    $"{LogPrefix} 앨범 추가 실패 ({Path.GetFileName(albumFolder)}): {ex.Message}");
+                return false;
+            }
         }
 
         private static bool IsIgnoredAlbumDirectory(string path)

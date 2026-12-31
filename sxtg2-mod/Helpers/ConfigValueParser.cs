@@ -375,49 +375,60 @@ namespace sxtg2.Helpers
             bool moved = false;
             try
             {
-                using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
-                using (var writer = new StreamWriter(stream, encoding))
-                {
-                    writer.Write(contents);
-                    writer.Flush();
-                    stream.Flush(flushToDisk: true);
-                }
-
-                if (File.Exists(fullPath))
-                {
-                    try
-                    {
-                        File.Replace(tempPath, fullPath, null);
-                        moved = true;
-                        return;
-                    }
-                    catch (PlatformNotSupportedException)
-                    {
-                    }
-                    catch (IOException)
-                    {
-                        // File.Replace가 안 되는 파일 시스템(일부 네트워크 드라이브 등)은 지우고 옮긴다.
-                    }
-
-                    File.Delete(fullPath);
-                }
-
-                File.Move(tempPath, fullPath);
+                WriteTempFile(tempPath, contents, encoding);
+                ReplaceOrMoveTemp(tempPath, fullPath);
                 moved = true;
             }
             finally
             {
                 if (!moved)
+                    TryDeleteTemp(tempPath);
+            }
+        }
+
+        private static void WriteTempFile(string tempPath, string contents, Encoding encoding)
+        {
+            using (var stream = new FileStream(tempPath, FileMode.CreateNew, FileAccess.Write, FileShare.None))
+            using (var writer = new StreamWriter(stream, encoding))
+            {
+                writer.Write(contents);
+                writer.Flush();
+                stream.Flush(flushToDisk: true);
+            }
+        }
+
+        private static void ReplaceOrMoveTemp(string tempPath, string fullPath)
+        {
+            if (File.Exists(fullPath))
+            {
+                try
                 {
-                    try
-                    {
-                        if (File.Exists(tempPath))
-                            File.Delete(tempPath);
-                    }
-                    catch
-                    {
-                    }
+                    File.Replace(tempPath, fullPath, null);
+                    return;
                 }
+                catch (PlatformNotSupportedException)
+                {
+                }
+                catch (IOException)
+                {
+                    // File.Replace가 안 되는 파일 시스템(일부 네트워크 드라이브 등)은 지우고 옮긴다.
+                }
+
+                File.Delete(fullPath);
+            }
+
+            File.Move(tempPath, fullPath);
+        }
+
+        private static void TryDeleteTemp(string tempPath)
+        {
+            try
+            {
+                if (File.Exists(tempPath))
+                    File.Delete(tempPath);
+            }
+            catch
+            {
             }
         }
     }
