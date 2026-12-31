@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using MelonLoader;
 using sxtg2.Helpers;
 
@@ -88,26 +87,28 @@ namespace sxtg2.Loaders
                     return null;
                 }
 
+                var normalizedNames = new string[txtFiles.Length];
+                for (int i = 0; i < txtFiles.Length; i++)
+                    normalizedNames[i] = SharedFile.Compose(Path.GetFileName(txtFiles[i]));
+
                 // 1. {searchKey}.txt 파일 찾기 (macOS NFD 한글 파일명도 NFC로 정규화해 비교)
                 if (!string.IsNullOrEmpty(searchKey))
                 {
                     string trackIdFileName = SharedFile.Compose($"{searchKey}.txt");
-                    var exactMatch = txtFiles.FirstOrDefault(f =>
-                        SharedFile.Compose(Path.GetFileName(f)).Equals(trackIdFileName, StringComparison.OrdinalIgnoreCase));
-                    if (exactMatch != null)
+                    for (int i = 0; i < normalizedNames.Length; i++)
                     {
-                        return exactMatch;
+                        if (normalizedNames[i].Equals(trackIdFileName, StringComparison.OrdinalIgnoreCase))
+                            return txtFiles[i];
                     }
                 }
 
                 // 2. 기본 파일명 찾기 (trackinfo.txt, info.txt)
                 foreach (var defaultFileName in TRACK_INFO_FILE_NAMES)
                 {
-                    var defaultFile = txtFiles.FirstOrDefault(f =>
-                        SharedFile.Compose(Path.GetFileName(f)).Equals(defaultFileName, StringComparison.OrdinalIgnoreCase));
-                    if (defaultFile != null)
+                    for (int i = 0; i < normalizedNames.Length; i++)
                     {
-                        return defaultFile;
+                        if (normalizedNames[i].Equals(defaultFileName, StringComparison.OrdinalIgnoreCase))
+                            return txtFiles[i];
                     }
                 }
 
@@ -255,7 +256,16 @@ namespace sxtg2.Loaders
                         difficulties.Add(UnreadableLevel);
                 }
 
-                if (!difficulties.Exists(level => level >= 0))
+                bool hasValidLevel = false;
+                for (int i = 0; i < difficulties.Count; i++)
+                {
+                    if (difficulties[i] >= 0)
+                    {
+                        hasValidLevel = true;
+                        break;
+                    }
+                }
+                if (!hasValidLevel)
                     difficulties.Clear(); // 이름만 적은 줄("난이도 : comet, nova")
             }
             catch (Exception ex)

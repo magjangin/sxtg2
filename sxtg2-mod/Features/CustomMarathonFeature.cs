@@ -74,20 +74,23 @@ namespace sxtg2.Features
             if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected) || string.IsNullOrEmpty(selected.ID))
                 return;
 
-            var tracks = new List<CustomTrackData>();
+            var rest = new List<CustomTrackData>();
             var seenIds = new HashSet<string>(StringComparer.Ordinal);
-            foreach (var track in musicSelect.trackDatas.OfType<CustomTrackData>())
+            CustomTrackData firstTrack = null;
+            foreach (var raw in musicSelect.trackDatas)
             {
-                if (seenIds.Add(track.ID))
-                    tracks.Add(track);
+                if (!(raw is CustomTrackData track) || !seenIds.Add(track.ID))
+                    continue;
+                if (firstTrack == null && string.Equals(track.ID, selected.ID, StringComparison.Ordinal))
+                    firstTrack = track;
+                else
+                    rest.Add(track);
             }
 
-            int start = tracks.FindIndex(track => track.ID == selected.ID);
-            if (start < 0)
+            if (firstTrack == null)
                 return;
 
             // 고른 곡은 1번에 두고 나머지만 섞는다(Fisher–Yates). 한 곡이 두 번 나오는 일은 없다.
-            var rest = tracks.Where((track, index) => index != start).ToList();
             for (int i = rest.Count - 1; i > 0; i--)
             {
                 int j = Shuffler.Next(i + 1);
@@ -95,7 +98,7 @@ namespace sxtg2.Features
                 rest[i] = rest[j];
                 rest[j] = swap;
             }
-            rest.Insert(0, tracks[start]);
+            rest.Insert(0, firstTrack);
 
             _run = new Run
             {

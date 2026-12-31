@@ -90,7 +90,7 @@ namespace sxtg2.Helpers
             for (int i = 1; i < value.Length; i++)
             {
                 bool startsComment = value[i] == '#' || (value[i] == '/' && i + 1 < value.Length && value[i + 1] == '/');
-                if (startsComment && char.IsWhiteSpace(value[i - 1]) && value.Substring(0, i).Trim().Length > 0)
+                if (startsComment && char.IsWhiteSpace(value[i - 1]) && HasNonWhitespaceBefore(value, i))
                 {
                     value = value.Substring(0, i);
                     break;
@@ -98,6 +98,16 @@ namespace sxtg2.Helpers
             }
             value = value.Trim();
             return true;
+        }
+
+        private static bool HasNonWhitespaceBefore(string text, int endIndex)
+        {
+            for (int i = 0; i < endIndex; i++)
+            {
+                if (!char.IsWhiteSpace(text[i]))
+                    return true;
+            }
+            return false;
         }
 
         public static bool TryParseShapeSetting(string val, bool allowFollow, out int shape)
