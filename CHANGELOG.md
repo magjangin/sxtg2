@@ -3,6 +3,24 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [Unreleased]
+
+플레이 동작은 그대로 유지하며, 3차 10회차 풀코스 감사·리팩토링·테스트 확충을 반영했습니다.
+
+### 리팩토링
+- **긴 메서드 단계별 분리 (1~2회차):** `ConfigValueParser.cs`(`AtomicFile.WriteAllText`), `MusicSelectFeature.cs`(`InjectCustomTracks`), `LaneCoverHook.cs`(`TryComputeClip`), `AudioHooks.cs`(`SyncPlayingVideo`), `SaveCustomKeyConfig.IO.cs`(`SetCustomNotesFromInventory`)를 단계별 헬퍼로 분리했습니다.
+- **중복 경로·상수 통합 (3회차):** 4곳에 중복된 `Path.GetDirectoryName(Application.dataPath)` 계산을 `ModHelpers.cs`의 `GamePaths`로 통합하고, `AudioHooks.cs`의 싱크 임계값(`SyncCheckIntervalSeconds`, `HardResyncThresholdSeconds`)을 상수화했습니다.
+
+### 감사·안전성·성능·경계 보강
+- **Unity 생존·텍스처 가드 (4회차):** `AudioHooks.cs`(`ReleaseClip`, `ApplyLoadedClip`)의 `gameObject == null` 가드와 `GuiTextures.LoadSpriteFromBytes`의 빈 바이트 조기 반환을 보강했습니다.
+- **업데이트 내성 보강 (5회차):** `SafeReflect.FieldRef` 빈 필드명 가드, `SafeReflect.MethodDelegate` 열린 제네릭 메서드 가드, `SafePatcher.PatchAll`/`Describe` null 방어를 추가했습니다.
+- **성능·할당 최적화 (6회차):** `AudioHooks.GetAudioType`, `ConfigValueParser.IsPlaySceneName`, `TrackInfoParser.ApplyTrackInfoEntry`의 `ToLowerInvariant` 할당을 제거하고 `OrdinalIgnoreCase` 비교로 전환했습니다.
+- **경로·인코딩·I/O 경계 (7회차):** `ConfigValueParser.ToFileUri`의 루트(`/`, `C:/`, `C:\`) 슬래시 보존, `ConfigFileText.Decode` null/빈 바이트 방어, `AtomicFile.WriteAllText` `encoding == null` 방어를 보강했습니다.
+
+### 테스트·문서
+- `sxtg2.LogicTests` 단위 테스트 6건 추가(81개 → 87개).
+- `AGENTS.md` 및 다국어 `README*.md` 테스트 수(87개)를 동기화했습니다.
+
 ## [1.10.13] - 2026-12-31
 
 플레이 동작은 그대로 유지하며, 2차 10회차 풀코스 감사·리팩토링·테스트 확충을 반영했습니다.
