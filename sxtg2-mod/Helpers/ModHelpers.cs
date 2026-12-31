@@ -27,6 +27,9 @@ namespace sxtg2.Helpers
     {
         public static AccessTools.FieldRef<TInstance, TField> FieldRef<TInstance, TField>(string fieldName)
         {
+            if (string.IsNullOrEmpty(fieldName))
+                return null;
+
             try
             {
                 var field = AccessTools.Field(typeof(TInstance), fieldName);
@@ -58,6 +61,11 @@ namespace sxtg2.Helpers
         {
             if (method == null)
                 return null;
+            if (method.IsGenericMethodDefinition)
+            {
+                MelonLogger.Warning($"[SafeReflect] 열린 제네릭 메서드는 델리게이트로 만들 수 없습니다 ({method.DeclaringType?.FullName}.{method.Name})");
+                return null;
+            }
             try
             {
                 return AccessTools.MethodDelegate<TDelegate>(method);
