@@ -32,9 +32,18 @@ namespace sxtg2.Features
         private static readonly string[] JudgeNames = { "BLUESTAR", "WHITESTAR", "YELLOWSTAR", "REDSTAR" };
 
         // 게임의 RG_PS_Judgement.JudgeRange(초)를 ms로 캐시. 초기값은 SuperNova/Quasar 기준 폴백.
+        private static readonly float[] DefaultRangeMs = { 36f, 85f, 136f, 187f };
         private static readonly float[] RangeMs = { 36f, 85f, 136f, 187f };
 
+        private const int MaxHitHistory = 512;
+        private const int MaxTexCacheEntries = 64;
         private const float TickSeconds = 1.5f; // 틱과 ms 글자가 남아 있는 시간
+        private const float BarThickness = 24f;
+        private const float BarLength = 300f;
+        private const float BarEdgeMargin = 60f;
+        private const float LabelWidth = 260f;
+        private const float LabelHeight = 24f;
+        private const float LabelShadowOffset = 1.5f;
         private static GUIStyle _labelStyle;
         private static readonly Dictionary<(int, int), Texture2D> CapsuleTexCache = new Dictionary<(int, int), Texture2D>();
         private static readonly Dictionary<(int, int), Texture2D> TriangleTexCache = new Dictionary<(int, int), Texture2D>();
@@ -49,10 +58,7 @@ namespace sxtg2.Features
             _lastHitColor = Color.white;
             _lastHitJudge = -1;
             _lastHitText = string.Empty;
-            RangeMs[0] = 36f;
-            RangeMs[1] = 85f;
-            RangeMs[2] = 136f;
-            RangeMs[3] = 187f;
+            Array.Copy(DefaultRangeMs, RangeMs, RangeMs.Length);
         }
 
         private static void ClearTextureCache(Dictionary<(int, int), Texture2D> cache)
@@ -128,8 +134,8 @@ namespace sxtg2.Features
                 _trend.Add(offsetMs, hitAt);
                 _glow.Add(judgeIndex == 0, hitAt);
 
-                if (HitHistory.Count >= 512)
-                    HitHistory.RemoveRange(0, HitHistory.Count - 511);
+                if (HitHistory.Count >= MaxHitHistory)
+                    HitHistory.RemoveRange(0, HitHistory.Count - (MaxHitHistory - 1));
 
                 HitHistory.Add(new HitTick
                 {
@@ -204,24 +210,23 @@ namespace sxtg2.Features
 
         private static BarLayout GetLayout()
         {
-            const float edgeMargin = 60f;
             bool vertical = SaveCustomKeyConfig.JudgmentBarVertical;
-            string side = SaveCustomKeyConfig.JudgmentBarSide;
+            string side = SaveCustomKeyConfig.JudgmentBarSide ?? string.Empty;
             bool left = side.Equals("Left", StringComparison.OrdinalIgnoreCase);
             bool right = side.Equals("Right", StringComparison.OrdinalIgnoreCase);
             var bar = new BarLayout
             {
                 Vertical = vertical,
                 RightSide = right,
-                Width = vertical ? 24f : 300f,
-                Height = vertical ? 300f : 24f,
+                Width = vertical ? BarThickness : BarLength,
+                Height = vertical ? BarLength : BarThickness,
                 CenterY = (float)Screen.height / 2f,
                 // 눈금 범위는 게임의 최대 판정 폭(REDSTAR 경계)에 맞춘다.
-                MaxMs = RangeMs[3] > 0f ? RangeMs[3] : 187f
+                MaxMs = RangeMs[3] > 0f ? RangeMs[3] : DefaultRangeMs[3]
             };
             bar.Scale = (vertical ? bar.Height : bar.Width) / 2f / bar.MaxMs;
 
-            float inset = vertical ? edgeMargin : edgeMargin + bar.Width / 2f;
+            float inset = vertical ? BarEdgeMargin : BarEdgeMargin + bar.Width / 2f;
             if (right)
                 bar.CenterX = Screen.width - inset;
             else if (left || vertical) // Center(기본값): 세로는 왼쪽 고정, 가로는 화면 정중앙
@@ -302,12 +307,11 @@ namespace sxtg2.Features
                 _labelStyle = new GUIStyle(GUI.skin.label) { fontStyle = FontStyle.Bold, fontSize = 16 };
 
             // 세로 바가 화면 오른쪽에 있으면 라벨이 화면 밖으로 나가므로 바 왼쪽에 붙인다.
-            const float labelWidth = 260f;
             bool leftOfBar = bar.Vertical && bar.RightSide;
             _labelStyle.alignment = leftOfBar ? TextAnchor.MiddleRight : TextAnchor.MiddleLeft;
             float x, y = bar.CenterY - 12f;
             if (leftOfBar)
-                x = bar.CenterX - bar.Width / 2f - 10f - labelWidth;
+                x = bar.CenterX - bar.Width / 2f - 10f - LabelWidth;
             else if (bar.Vertical)
                 x = bar.CenterX + bar.Width / 2f + 10f;
             else
@@ -317,15 +321,22 @@ namespace sxtg2.Features
             }
 
             float alpha = Mathf.Clamp01(1f - (elapsed / TickSeconds));
-            const float shadow = 1.5f;
-            _labelStyle.normal.textColor = new Color(0f, 0f, 0f, alpha * 0.8f);
-            GUI.Label(new Rect(x - shadow, y - shadow, labelWidth, 24f), _lastHitText, _labelStyle);
-            GUI.Label(new Rect(x + shadow, y - shadow, labelWidth, 24f), _lastHitText, _labelStyle);
-            GUI.Label(new Rect(x - shadow, y + shadow, labelWidth, 24f), _lastHitText, _labelStyle);
-            GUI.Label(new Rect(x + shadow, y + shadow, labelWidth, 24f), _lastHitText, _labelStyle);
+            DrawShadowedLabel(
+                x, y, LabelWidth, LabelHeight, _lastHitText, _labelStyle,
+                Highlight(_lastHitColor, alpha, HudMotion.Pop(elapsed)),
+                new Color(0f, 0f, 0f, alpha * 0.8f));
+        }
 
-            _labelStyle.normal.textColor = Highlight(_lastHitColor, alpha, HudMotion.Pop(elapsed));
-            GUI.Label(new Rect(x, y, labelWidth, 24f), _lastHitText, _labelStyle);
+        private static void DrawShadowedLabel(float x, float y, float width, float height, string text, GUIStyle style, Color textColor, Color shadowColor)
+        {
+            style.normal.textColor = shadowColor;
+            GUI.Label(new Rect(x - LabelShadowOffset, y - LabelShadowOffset, width, height), text, style);
+            GUI.Label(new Rect(x + LabelShadowOffset, y - LabelShadowOffset, width, height), text, style);
+            GUI.Label(new Rect(x - LabelShadowOffset, y + LabelShadowOffset, width, height), text, style);
+            GUI.Label(new Rect(x + LabelShadowOffset, y + LabelShadowOffset, width, height), text, style);
+
+            style.normal.textColor = textColor;
+            GUI.Label(new Rect(x, y, width, height), text, style);
         }
 
         /// <summary>등급 색에 pop(1 → 0)만큼 흰빛을 섞는다.</summary>
@@ -362,16 +373,19 @@ namespace sxtg2.Features
             GUI.color = Color.white;
         }
 
-        /// <summary>양끝이 반원인 알약(스타디움) 모양의 알파 마스크 텍스처를 생성/캐시한다.</summary>
-        private static Texture2D GetCapsuleTexture(int w, int h)
+        private static Texture2D GetOrCreateMaskTexture(
+            Dictionary<(int, int), Texture2D> cache,
+            int w,
+            int h,
+            Action<Color32[], int, int> fillPixels)
         {
             var key = (w, h);
-            if (CapsuleTexCache.TryGetValue(key, out var cached) && cached != null)
+            if (cache.TryGetValue(key, out var cached) && cached != null)
                 return cached;
 
             // 판정 범위가 자잘하게 바뀔 때마다 캐시가 무한정 쌓이는 걸 막는 안전장치
-            if (CapsuleTexCache.Count > 64)
-                ClearTextureCache(CapsuleTexCache);
+            if (cache.Count > MaxTexCacheEntries)
+                ClearTextureCache(cache);
 
             var tex = new Texture2D(w, h, TextureFormat.ARGB32, false)
             {
@@ -379,81 +393,70 @@ namespace sxtg2.Features
                 filterMode = FilterMode.Bilinear
             };
 
-            float radius = Mathf.Min(w, h) / 2f;
-            float ax, ay, bx, by;
-            if (w >= h)
-            {
-                ax = radius; ay = h / 2f;
-                bx = w - radius; by = h / 2f;
-            }
-            else
-            {
-                ax = w / 2f; ay = radius;
-                bx = w / 2f; by = h - radius;
-            }
-
             var pixels = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-            {
-                float py = y + 0.5f;
-                for (int x = 0; x < w; x++)
-                {
-                    float px = x + 0.5f;
-                    float signedDist = DistanceToSegment(px, py, ax, ay, bx, by) - radius;
-                    float alpha = Mathf.Clamp01(0.5f - signedDist);
-                    pixels[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
-                }
-            }
-
+            fillPixels(pixels, w, h);
             tex.SetPixels32(pixels);
             tex.Apply();
-            CapsuleTexCache[key] = tex;
+            cache[key] = tex;
             return tex;
+        }
+
+        /// <summary>양끝이 반원인 알약(스타디움) 모양의 알파 마스크 텍스처를 생성/캐시한다.</summary>
+        private static Texture2D GetCapsuleTexture(int w, int h)
+        {
+            return GetOrCreateMaskTexture(CapsuleTexCache, w, h, (pixels, width, height) =>
+            {
+                float radius = Mathf.Min(width, height) / 2f;
+                float ax, ay, bx, by;
+                if (width >= height)
+                {
+                    ax = radius; ay = height / 2f;
+                    bx = width - radius; by = height / 2f;
+                }
+                else
+                {
+                    ax = width / 2f; ay = radius;
+                    bx = width / 2f; by = height - radius;
+                }
+
+                for (int y = 0; y < height; y++)
+                {
+                    float py = y + 0.5f;
+                    int row = y * width;
+                    for (int x = 0; x < width; x++)
+                    {
+                        float px = x + 0.5f;
+                        float signedDist = DistanceToSegment(px, py, ax, ay, bx, by) - radius;
+                        float alpha = Mathf.Clamp01(0.5f - signedDist);
+                        pixels[row + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                    }
+                }
+            });
         }
 
         /// <summary>중앙이 가장 넓고 양끝이 뾰족해지는 삼각/다이아몬드 모양의 알파 마스크 텍스처를 생성/캐시한다.</summary>
         private static Texture2D GetTriangleTexture(int w, int h)
         {
-            var key = (w, h);
-            if (TriangleTexCache.TryGetValue(key, out var cached) && cached != null)
-                return cached;
-
-            if (TriangleTexCache.Count > 64)
-                ClearTextureCache(TriangleTexCache);
-
-            var tex = new Texture2D(w, h, TextureFormat.ARGB32, false)
+            return GetOrCreateMaskTexture(TriangleTexCache, w, h, (pixels, width, height) =>
             {
-                wrapMode = TextureWrapMode.Clamp,
-                filterMode = FilterMode.Bilinear
-            };
+                float halfW = width / 2f;
+                float halfH = height / 2f;
+                float hyp = Mathf.Sqrt(halfW * halfW + halfH * halfH);
 
-            float cx = w / 2f;
-            float cy = h / 2f;
-            float halfW = w / 2f;
-            float halfH = h / 2f;
-            float hyp = Mathf.Sqrt(halfW * halfW + halfH * halfH);
-
-            var pixels = new Color32[w * h];
-            for (int y = 0; y < h; y++)
-            {
-                float py = y + 0.5f;
-                float dy = Mathf.Abs(py - cy);
-                for (int x = 0; x < w; x++)
+                for (int y = 0; y < height; y++)
                 {
-                    float px = x + 0.5f;
-                    float dx = Mathf.Abs(px - cx);
-
-                    // 다이아몬드/삼각 빗면 직선방정식 기반 부호있는 거리 계산 (halfH * dx + halfW * dy - halfW * halfH = 0)
-                    float signedDist = (halfH * dx + halfW * dy - halfW * halfH) / hyp;
-                    float alpha = Mathf.Clamp01(0.5f - signedDist);
-                    pixels[y * w + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                    float dy = Mathf.Abs((y + 0.5f) - halfH);
+                    int row = y * width;
+                    for (int x = 0; x < width; x++)
+                    {
+                        float dx = Mathf.Abs((x + 0.5f) - halfW);
+                        // 다이아몬드/삼각 빗면 직선방정식 기반 부호있는 거리 계산 (halfH * dx + halfW * dy - halfW * halfH = 0)
+                        float signedDist = (halfH * dx + halfW * dy - halfW * halfH) / hyp;
+                        float alpha = Mathf.Clamp01(0.5f - signedDist);
+                        pixels[row + x] = new Color32(255, 255, 255, (byte)Mathf.RoundToInt(alpha * 255f));
+                    }
                 }
-            }
-
-            tex.SetPixels32(pixels);
-            tex.Apply();
-            TriangleTexCache[key] = tex;
-            return tex;
+            });
         }
 
         private static float DistanceToSegment(float px, float py, float ax, float ay, float bx, float by)
