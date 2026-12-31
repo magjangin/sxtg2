@@ -486,7 +486,7 @@ namespace sxtg2.Features
         {
             try
             {
-                if (!__result || __instance == null || _note == null)
+                if (!__result || __instance == null || _note == null || float.IsNaN(__state) || float.IsInfinity(__state))
                     return;
 
                 float adjustSyncSec = 0f;

@@ -362,6 +362,8 @@ namespace sxtg2.Hooks
             if ((farthest - edge) * sign < 0f)
                 edge = farthest;
             float span = edge - judge.y;
+            if (Mathf.Abs(span) < 1f || float.IsNaN(span) || float.IsInfinity(span))
+                return false;
 
             lane = new LaneDistances(
                 Time.frameCount,

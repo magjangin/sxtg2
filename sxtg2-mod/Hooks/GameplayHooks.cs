@@ -60,7 +60,8 @@ namespace sxtg2.Hooks
             try
             {
                 BGMPlayerHook.ResetReplacementFlag();
-                BGMPlayerHook.ReplacePlaySceneBGM(__instance.bgm, customTrack.AlbumFolder);
+                if (__instance != null)
+                    BGMPlayerHook.ReplacePlaySceneBGM(__instance.bgm, customTrack.AlbumFolder);
 
                 BGAPlayerHook.ResetReplacementFlag();
                 var userData = UserAccountModule.Instance != null ? UserAccountModule.Instance.userData : null;

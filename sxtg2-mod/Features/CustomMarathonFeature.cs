@@ -71,7 +71,7 @@ namespace sxtg2.Features
         {
             _run = null;
             _advancedFromResult = 0;
-            if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected))
+            if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected) || string.IsNullOrEmpty(selected.ID))
                 return;
 
             var tracks = new List<CustomTrackData>();

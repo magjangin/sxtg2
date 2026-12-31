@@ -146,7 +146,7 @@ namespace sxtg2.Hooks
         [HarmonyPostfix]
         private static void CalculatePositionPostfix(RG_NoteObject __instance, float __0)
         {
-            if (!SaveCustomKeyConfig.EnableNoteSway)
+            if (__instance == null || !SaveCustomKeyConfig.EnableNoteSway || float.IsNaN(__0) || float.IsInfinity(__0))
                 return;
 
             try
@@ -173,6 +173,8 @@ namespace sxtg2.Hooks
 
                 float angle = __0 * SaveCustomKeyConfig.NoteSwaySpeed * 2f * Mathf.PI + state.Phase;
                 float offset = amplitude * Mathf.Sin(angle);
+                if (float.IsNaN(offset) || float.IsInfinity(offset))
+                    return;
 
                 var pos = state.Root.anchoredPosition;
                 state.Root.anchoredPosition = new Vector2(state.BaseX + offset, pos.y);
@@ -252,7 +254,7 @@ namespace sxtg2.Hooks
         [HarmonyPostfix]
         private static void CalculatePositionPostfix(RG_NoteObject __instance)
         {
-            if (!SaveCustomKeyConfig.EnableNoteSpeedChaos)
+            if (__instance == null || !SaveCustomKeyConfig.EnableNoteSpeedChaos)
                 return;
 
             try
@@ -317,7 +319,7 @@ namespace sxtg2.Hooks
         [HarmonyPostfix]
         private static void NoteGeneratorStartPostfix(NoteGenerator __instance)
         {
-            if (!SaveCustomKeyConfig.EnableNoteSpeedChaos)
+            if (__instance == null || !SaveCustomKeyConfig.EnableNoteSpeedChaos)
                 return;
 
             float slowest = SaveCustomKeyConfig.NoteSpeedChaosMin;

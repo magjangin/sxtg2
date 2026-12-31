@@ -42,7 +42,12 @@ namespace sxtg2.Features
                 return;
             }
 
-            TrackData donor = trackDatas[0];
+            TrackData donor = trackDatas.FirstOrDefault(track => track != null);
+            if (donor == null)
+            {
+                MelonLogger.Warning($"{LogPrefix} 복제할 유효한 원본 TrackData가 없습니다.");
+                return;
+            }
             int addedCount = 0;
 
             foreach (string albumFolder in EnumerateAlbumFolders(hwaFolder))
