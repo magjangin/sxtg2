@@ -58,7 +58,7 @@ namespace sxtg2.Loaders
         }
 
         private static readonly Dictionary<string, int> LaneMapping =
-            new Dictionary<string, int>
+            new Dictionary<string, int>(StringComparer.Ordinal)
             {
                 { "16", 0 },
                 { "11", 1 },
@@ -70,7 +70,7 @@ namespace sxtg2.Loaders
             };
 
         private static readonly Dictionary<string, NoteType> NoteTypeMapping =
-            new Dictionary<string, NoteType>
+            new Dictionary<string, NoteType>(StringComparer.Ordinal)
             {
                 { "01", NoteType.Normal },
                 { "02", NoteType.Long },

@@ -75,7 +75,7 @@ namespace sxtg2.Features
                 return;
 
             var tracks = new List<CustomTrackData>();
-            var seenIds = new HashSet<string>();
+            var seenIds = new HashSet<string>(StringComparer.Ordinal);
             foreach (var track in musicSelect.trackDatas.OfType<CustomTrackData>())
             {
                 if (seenIds.Add(track.ID))
@@ -335,7 +335,7 @@ namespace sxtg2.Features
         // 결과창에서 넘어온 직후 로딩 화면 위쪽에 지금 시작하는 곡을 띄운다.
         private static void DrawLoadingBanner()
         {
-            if (SceneManager.GetActiveScene().name != "PlayLoading")
+            if (!string.Equals(SceneManager.GetActiveScene().name, "PlayLoading", StringComparison.Ordinal))
                 return;
 
             var track = _run.Tracks[_run.Current];

@@ -125,8 +125,8 @@ namespace sxtg2.Features
                 Level = BuildLevelArray(trackInfo.Difficulties, donor.Level),
                 Level_LITE = BuildLevelArray(trackInfo.Difficulties, donor.Level_LITE),
                 artistInfoDic = donor.artistInfoDic != null
-                    ? new Dictionary<string, string>(donor.artistInfoDic)
-                    : new Dictionary<string, string>()
+                    ? new Dictionary<string, string>(donor.artistInfoDic, donor.artistInfoDic.Comparer)
+                    : new Dictionary<string, string>(StringComparer.Ordinal)
             };
         }
 
