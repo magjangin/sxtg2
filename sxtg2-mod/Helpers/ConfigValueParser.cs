@@ -191,6 +191,7 @@ namespace sxtg2.Helpers
             }
 
             int pos = restStart;
+            int builderStartLen = builder.Length;
             while (pos < normalized.Length)
             {
                 int slash = normalized.IndexOf('/', pos);
@@ -202,6 +203,12 @@ namespace sxtg2.Helpers
                     break;
 
                 pos = slash + 1;
+            }
+
+            if (builder.Length == builderStartLen &&
+                (normalized == "/" || (restStart == 2 && normalized.Length == 3 && normalized[2] == '/')))
+            {
+                builder.Append('/');
             }
 
             return builder.ToString();
@@ -230,6 +237,11 @@ namespace sxtg2.Helpers
     {
         public static string Decode(byte[] raw, out Encoding encoding)
         {
+            if (raw == null || raw.Length == 0)
+            {
+                encoding = new UTF8Encoding(false);
+                return string.Empty;
+            }
             if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
             {
                 encoding = new UTF8Encoding(true);
@@ -369,6 +381,8 @@ namespace sxtg2.Helpers
         {
             if (string.IsNullOrEmpty(path))
                 throw new ArgumentException("파일 경로가 비어 있습니다.", nameof(path));
+            if (encoding == null)
+                throw new ArgumentNullException(nameof(encoding));
 
             string fullPath = Path.GetFullPath(path);
             string parentDir = Path.GetDirectoryName(fullPath);
