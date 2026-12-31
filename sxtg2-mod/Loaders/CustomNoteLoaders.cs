@@ -111,51 +111,55 @@ namespace sxtg2.Loaders
 
             foreach (string file in files)
             {
-                try
-                {
-                    byte[] bytes = SharedFile.ReadAllBytes(file);
-                    var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-
-                    if (texture.LoadImage(bytes))
-                    {
-                        string noteName = Path.GetFileNameWithoutExtension(file);
-                        Sprite sprite;
-                        try
-                        {
-                            sprite = Sprite.Create(
-                                texture,
-                                new Rect(0, 0, texture.width, texture.height),
-                                new Vector2(0.5f, 0.5f));
-                        }
-                        catch
-                        {
-                            UnityEngine.Object.Destroy(texture);
-                            throw;
-                        }
-
-                        if (noteName.Equals(ThumbnailName, StringComparison.OrdinalIgnoreCase))
-                        {
-                            ThumbnailSprite = sprite;
-                            MelonLogger.Msg($"{LogPrefix} 인벤토리 썸네일 로드: {Path.GetFileName(file)}");
-                            continue;
-                        }
-
-                        LoadedCustomSprites[noteName] = sprite;
-                        MelonLogger.Msg($"{LogPrefix} 커스텀 노트 스프라이트 로드: {noteName}");
-                    }
-                    else
-                    {
-                        UnityEngine.Object.Destroy(texture);
-                    }
-                }
-                catch (Exception ex)
-                {
-                    MelonLogger.Warning($"{LogPrefix} 스프라이트 로드 실패 ({Path.GetFileName(file)}): {ex.Message}");
-                }
+                TryLoadSpriteFile(file);
             }
 
             HasNoteSprites = LoadedCustomSprites.Count > 0;
             MelonLogger.Msg($"{LogPrefix} 총 {LoadedCustomSprites.Count}개의 커스텀 노트 스프라이트 로드 완료");
+        }
+
+        private static void TryLoadSpriteFile(string file)
+        {
+            try
+            {
+                byte[] bytes = SharedFile.ReadAllBytes(file);
+                var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+
+                if (!texture.LoadImage(bytes))
+                {
+                    UnityEngine.Object.Destroy(texture);
+                    return;
+                }
+
+                Sprite sprite;
+                try
+                {
+                    sprite = Sprite.Create(
+                        texture,
+                        new Rect(0, 0, texture.width, texture.height),
+                        new Vector2(0.5f, 0.5f));
+                }
+                catch
+                {
+                    UnityEngine.Object.Destroy(texture);
+                    throw;
+                }
+
+                string noteName = Path.GetFileNameWithoutExtension(file);
+                if (noteName.Equals(ThumbnailName, StringComparison.OrdinalIgnoreCase))
+                {
+                    ThumbnailSprite = sprite;
+                    MelonLogger.Msg($"{LogPrefix} 인벤토리 썸네일 로드: {Path.GetFileName(file)}");
+                    return;
+                }
+
+                LoadedCustomSprites[noteName] = sprite;
+                MelonLogger.Msg($"{LogPrefix} 커스텀 노트 스프라이트 로드: {noteName}");
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"{LogPrefix} 스프라이트 로드 실패 ({Path.GetFileName(file)}): {ex.Message}");
+            }
         }
     }
 }

@@ -271,37 +271,41 @@ namespace sxtg2.Hooks
                 float headY = head.anchoredPosition.y * multiplier;
                 head.anchoredPosition = new Vector2(head.anchoredPosition.x, headY);
 
-                if (__instance.Duration == 0f || _holdMaskRef == null)
-                    return;
-
-                var mask = _holdMaskRef(__instance);
-                if (mask == null)
-                    return;
-
-                // 원본이 방금 세팅한 sizeDelta.y가 (꼬리y - 헤드y)라서 길이만 배율을 걸면 된다.
-                float length = mask.sizeDelta.y * multiplier;
-                mask.sizeDelta = new Vector2(mask.sizeDelta.x, length);
-                mask.anchoredPosition = new Vector2(mask.anchoredPosition.x, headY + length / 2f);
-
-                var texture = _holdTextureRef != null ? _holdTextureRef(__instance) : null;
-                if (texture != null && _holdTextureYOffsetRef != null)
-                {
-                    // 마스크를 옮겼으면 무늬가 반대로 밀리지 않도록 원본과 같은 상쇄를 다시 건다.
-                    texture.anchoredPosition = new Vector2(
-                        texture.anchoredPosition.x,
-                        mask.anchoredPosition.y * -1f + _holdTextureYOffsetRef(__instance));
-                }
-
-                var tail = _tailNoteRef != null ? _tailNoteRef(__instance) : null;
-                if (tail != null)
-                {
-                    tail.anchoredPosition = new Vector2(tail.anchoredPosition.x, headY + length);
-                }
+                if (__instance.Duration != 0f)
+                    ApplyHoldMultiplier(__instance, headY, multiplier);
             }
             catch (Exception ex)
             {
                 ModLog.WarningOnChange("note-speed-chaos", $"[NoteSpeedChaos] 속도 배율 계산 오류: {ex.Message}");
             }
+        }
+
+        private static void ApplyHoldMultiplier(RG_NoteObject note, float headY, float multiplier)
+        {
+            if (_holdMaskRef == null)
+                return;
+
+            var mask = _holdMaskRef(note);
+            if (mask == null)
+                return;
+
+            // 원본이 방금 세팅한 sizeDelta.y가 (꼬리y - 헤드y)라서 길이만 배율을 걸면 된다.
+            float length = mask.sizeDelta.y * multiplier;
+            mask.sizeDelta = new Vector2(mask.sizeDelta.x, length);
+            mask.anchoredPosition = new Vector2(mask.anchoredPosition.x, headY + length / 2f);
+
+            var texture = _holdTextureRef != null ? _holdTextureRef(note) : null;
+            if (texture != null && _holdTextureYOffsetRef != null)
+            {
+                // 마스크를 옮겼으면 무늬가 반대로 밀리지 않도록 원본과 같은 상쇄를 다시 건다.
+                texture.anchoredPosition = new Vector2(
+                    texture.anchoredPosition.x,
+                    mask.anchoredPosition.y * -1f + _holdTextureYOffsetRef(note));
+            }
+
+            var tail = _tailNoteRef != null ? _tailNoteRef(note) : null;
+            if (tail != null)
+                tail.anchoredPosition = new Vector2(tail.anchoredPosition.x, headY + length);
         }
 
         /// <summary>

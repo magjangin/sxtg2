@@ -309,23 +309,10 @@ namespace sxtg2.Features
             string filePath,
             int requestVersion)
         {
-            UnityWebRequest created = null;
-            try
+            UnityWebRequest created = CreatePreviewRequest(filePath);
+            if (created == null)
             {
-                string url = ConfigValueParser.ToFileUri(Path.GetFullPath(filePath));
-                created = UnityWebRequestMultimedia.GetAudioClip(url, BGMPlayerHook.GetAudioType(Path.GetExtension(filePath)));
-                if (created.downloadHandler is DownloadHandlerAudioClip handler)
-                {
-                    handler.streamAudio =
-                        Path.GetExtension(filePath).Equals(".wav", StringComparison.OrdinalIgnoreCase) ||
-                        new FileInfo(filePath).Length > 5 * 1024 * 1024;
-                }
-            }
-            catch (Exception ex)
-            {
-                try { created?.Dispose(); } catch { }
                 // 요청을 못 만들면 PlayPreviewPrefix가 이미 멈춘 메뉴 BGM이 무음으로 남으므로 되살린다.
-                MelonLogger.Warning($"[ManagerMusicSelectHook] 프리뷰 요청 생성 실패: {ex.Message}");
                 RestoreMenuBgm(bgmSource);
                 yield break;
             }
@@ -368,13 +355,7 @@ namespace sxtg2.Features
                 yield break;
             }
 
-            ReleaseLoadedPreviewClip(previewSource);
-            _loadedPreviewClip = clip;
-            previewSource.clip = clip;
-            previewSource.volume = Util.GetGameplayVolume();
-            previewSource.Play();
-            MelonLogger.Msg(
-                $"[ManagerMusicSelectHook] 프리뷰 재생: {Path.GetFileName(filePath)}");
+            PlayPreviewClip(previewSource, clip, filePath);
 
             if (clip.length > 0f && !float.IsNaN(clip.length) && !float.IsInfinity(clip.length))
                 yield return new WaitForSeconds(clip.length);
@@ -385,6 +366,40 @@ namespace sxtg2.Features
                     previewSource.Stop();
                 RestoreMenuBgm(bgmSource);
             }
+        }
+
+        private static UnityWebRequest CreatePreviewRequest(string filePath)
+        {
+            UnityWebRequest created = null;
+            try
+            {
+                string url = ConfigValueParser.ToFileUri(Path.GetFullPath(filePath));
+                created = UnityWebRequestMultimedia.GetAudioClip(url, BGMPlayerHook.GetAudioType(Path.GetExtension(filePath)));
+                if (created.downloadHandler is DownloadHandlerAudioClip handler)
+                {
+                    handler.streamAudio =
+                        Path.GetExtension(filePath).Equals(".wav", StringComparison.OrdinalIgnoreCase) ||
+                        new FileInfo(filePath).Length > 5 * 1024 * 1024;
+                }
+                return created;
+            }
+            catch (Exception ex)
+            {
+                try { created?.Dispose(); } catch { }
+                MelonLogger.Warning($"[ManagerMusicSelectHook] 프리뷰 요청 생성 실패: {ex.Message}");
+                return null;
+            }
+        }
+
+        private static void PlayPreviewClip(AudioSource previewSource, AudioClip clip, string filePath)
+        {
+            ReleaseLoadedPreviewClip(previewSource);
+            _loadedPreviewClip = clip;
+            previewSource.clip = clip;
+            previewSource.volume = Util.GetGameplayVolume();
+            previewSource.Play();
+            MelonLogger.Msg(
+                $"[ManagerMusicSelectHook] 프리뷰 재생: {Path.GetFileName(filePath)}");
         }
 
         private static void RestoreMenuBgm(AudioSource bgmSource)

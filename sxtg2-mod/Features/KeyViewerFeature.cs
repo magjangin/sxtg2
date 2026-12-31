@@ -94,61 +94,65 @@ namespace sxtg2.Features
 
             try
             {
-                if (_keyStyle == null)
-                {
-                    _keyStyle = new GUIStyle(GUI.skin.label)
-                    {
-                        fontStyle = FontStyle.Bold,
-                        alignment = TextAnchor.MiddleCenter,
-                        fontSize = 15
-                    };
-                }
+                EnsureKeyStyle();
 
-                const float boxW = 44f;
-                const float boxH = 44f;
+                const float boxSize = 44f;
                 const float gap = 6f;
                 const float bottomMargin = 56f;
 
-                float totalW = Lanes.Length * boxW + (Lanes.Length - 1) * gap;
+                float totalW = Lanes.Length * boxSize + (Lanes.Length - 1) * gap;
                 float startX = (Screen.width - totalW) / 2f;
-                float y = Screen.height - bottomMargin - boxH;
+                float y = Screen.height - bottomMargin - boxSize;
                 double now = HudMotion.Now();
 
                 for (int i = 0; i < Lanes.Length; i++)
                 {
-                    float x = startX + i * (boxW + gap);
-                    var box = new Rect(x, y, boxW, boxH);
-
-                    bool pressed = Pressed[i];
-                    bool unbound = Keys[i] == KeyCode.None;
-                    bool isGate = Lanes[i] == SixtarInput.RhythmGame_GATE;
-
-                    Color normalBg = SaveCustomKeyConfig.KeyViewerNormalColor;
-                    Color pressedBg = isGate
-                        ? SaveCustomKeyConfig.KeyViewerGatePressedColor
-                        : SaveCustomKeyConfig.KeyViewerPressedColor;
-
-                    // 박스 배경
-                    Color bg = unbound
-                        ? new Color(normalBg.r, normalBg.g, normalBg.b, normalBg.a * 0.5f)
-                        : KeyColor(normalBg, pressedBg, Glow[i].Step(pressed, now));
-                    GuiTextures.Fill(box, bg);
-
-                    // 테두리
-                    Color border = pressed ? new Color(1f, 1f, 1f, 0.95f) : new Color(1f, 1f, 1f, 0.35f);
-                    DrawBorder(box, border);
-
-                    // 키 라벨
-                    _keyStyle.normal.textColor = pressed
-                        ? new Color(0.05f, 0.05f, 0.05f, 1f)
-                        : new Color(1f, 1f, 1f, unbound ? 0.35f : 0.9f);
-                    GUI.Label(box, Labels[i] ?? "-", _keyStyle);
+                    DrawKeyBox(i, startX + i * (boxSize + gap), y, boxSize, now);
                 }
             }
             catch (Exception ex)
             {
                 ModLog.WarningOnChange("keyviewer-draw", $"[KeyViewer] OnGUI 드로우 에러: {ex.Message}");
             }
+        }
+
+        private static void EnsureKeyStyle()
+        {
+            if (_keyStyle != null)
+                return;
+
+            _keyStyle = new GUIStyle(GUI.skin.label)
+            {
+                fontStyle = FontStyle.Bold,
+                alignment = TextAnchor.MiddleCenter,
+                fontSize = 15
+            };
+        }
+
+        private static void DrawKeyBox(int index, float x, float y, float size, double now)
+        {
+            var box = new Rect(x, y, size, size);
+            bool pressed = Pressed[index];
+            bool unbound = Keys[index] == KeyCode.None;
+            bool isGate = Lanes[index] == SixtarInput.RhythmGame_GATE;
+
+            Color normalBg = SaveCustomKeyConfig.KeyViewerNormalColor;
+            Color pressedBg = isGate
+                ? SaveCustomKeyConfig.KeyViewerGatePressedColor
+                : SaveCustomKeyConfig.KeyViewerPressedColor;
+
+            Color bg = unbound
+                ? new Color(normalBg.r, normalBg.g, normalBg.b, normalBg.a * 0.5f)
+                : KeyColor(normalBg, pressedBg, Glow[index].Step(pressed, now));
+            GuiTextures.Fill(box, bg);
+
+            Color border = pressed ? new Color(1f, 1f, 1f, 0.95f) : new Color(1f, 1f, 1f, 0.35f);
+            DrawBorder(box, border);
+
+            _keyStyle.normal.textColor = pressed
+                ? new Color(0.05f, 0.05f, 0.05f, 1f)
+                : new Color(1f, 1f, 1f, unbound ? 0.35f : 0.9f);
+            GUI.Label(box, Labels[index] ?? "-", _keyStyle);
         }
 
         /// <summary>누르는 동안은 눌린 색, 떼면 잠깐 남은 빛이 빠지며 평소 색으로.</summary>
