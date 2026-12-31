@@ -179,7 +179,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("note-sway", $"[NoteSway] 흔들림 계산 오류: {ex.Message}");
+                ModLog.WarningOnChange("note-sway", "[NoteSway] 흔들림 계산 오류", ex);
             }
         }
 
@@ -276,7 +276,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("note-speed-chaos", $"[NoteSpeedChaos] 속도 배율 계산 오류: {ex.Message}");
+                ModLog.WarningOnChange("note-speed-chaos", "[NoteSpeedChaos] 속도 배율 계산 오류", ex);
             }
         }
 

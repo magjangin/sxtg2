@@ -59,7 +59,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("keyviewer-poll", $"[KeyViewer] 입력 폴링 에러: {ex.Message}");
+                ModLog.WarningOnChange("keyviewer-poll", "[KeyViewer] 입력 폴링 에러", ex);
             }
         }
 
@@ -112,7 +112,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("keyviewer-draw", $"[KeyViewer] OnGUI 드로우 에러: {ex.Message}");
+                ModLog.WarningOnChange("keyviewer-draw", "[KeyViewer] OnGUI 드로우 에러", ex);
             }
         }
 

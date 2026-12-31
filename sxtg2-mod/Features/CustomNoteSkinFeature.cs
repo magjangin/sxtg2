@@ -208,7 +208,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                MelonLogger.Warning($"[CustomNoteSkin] 미리보기 노트에 커스텀 스킨 적용 실패: {ex.Message}");
+                ModLog.WarningOnChange("customnoteskin-preview", "[CustomNoteSkin] 미리보기 노트에 커스텀 스킨 적용 실패", ex);
             }
         }
 

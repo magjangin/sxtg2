@@ -198,6 +198,7 @@ namespace sxtg2.Helpers
             MelonLogger.Warning(message);
         }
 
+        private static readonly object WarningLock = new object();
         private static readonly Dictionary<string, string> LastRepeatedWarnings = new Dictionary<string, string>(StringComparer.Ordinal);
 
         /// <summary>
@@ -206,10 +207,26 @@ namespace sxtg2.Helpers
         /// </summary>
         public static void WarningOnChange(string key, string message)
         {
-            if (LastRepeatedWarnings.TryGetValue(key, out string last) && last == message)
+            if (Level == ModLogLevel.ErrorsOnly)
                 return;
-            LastRepeatedWarnings[key] = message;
+
+            lock (WarningLock)
+            {
+                if (LastRepeatedWarnings.TryGetValue(key, out string last) && last == message)
+                    return;
+                LastRepeatedWarnings[key] = message;
+            }
             Warning(message + " (같은 경고는 이후 생략)");
+        }
+
+        public static void WarningOnChange(string key, string message, Exception ex)
+        {
+            if (ex == null)
+            {
+                WarningOnChange(key, message);
+                return;
+            }
+            WarningOnChange(key, $"{message}: {ex.GetType().Name}: {ex.Message}");
         }
 
         public static void Verbose(string message)

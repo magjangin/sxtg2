@@ -167,7 +167,7 @@ namespace sxtg2.Helpers.UI
             }
             catch (Exception ex)
             {
-                MelonLogger.Warning($"[NoteRendererRecovery] 렌더러 복구 오류: {ex.Message}");
+                ModLog.WarningOnChange("note-renderer-recover", "[NoteRendererRecovery] 렌더러 복구 오류", ex);
             }
         }
 

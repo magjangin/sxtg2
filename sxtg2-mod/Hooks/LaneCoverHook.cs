@@ -155,7 +155,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                LogFailureOnce($"가림 준비 오류: {ex.Message}");
+                LogFailureOnce($"가림 준비 오류: {ex.GetType().Name}: {ex.Message}");
             }
         }
 
@@ -173,7 +173,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                LogFailureOnce($"가림 갱신 오류: {ex.Message}");
+                LogFailureOnce($"가림 갱신 오류: {ex.GetType().Name}: {ex.Message}");
             }
         }
 

@@ -69,7 +69,7 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[TrackInfoParser] 곡 정보 파싱 중 오류: {ex.Message}");
+                MelonLogger.Error($"[TrackInfoParser] 곡 정보 파싱 중 오류: {ex.GetType().Name}: {ex.Message}");
             }
 
             return trackInfo;
@@ -117,7 +117,7 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[TrackInfoParser] 파일 검색 중 오류: {ex.Message}");
+                MelonLogger.Error($"[TrackInfoParser] 파일 검색 중 오류: {ex.GetType().Name}: {ex.Message}");
                 return null;
             }
         }
@@ -162,7 +162,7 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[TrackInfoParser] 파일 파싱 중 오류: {ex.Message}");
+                MelonLogger.Error($"[TrackInfoParser] 파일 파싱 중 오류: {ex.GetType().Name}: {ex.Message}");
             }
         }
 

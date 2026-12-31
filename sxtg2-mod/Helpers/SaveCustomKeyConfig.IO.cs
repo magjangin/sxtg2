@@ -145,7 +145,7 @@ namespace sxtg2.Helpers
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[SaveCustomKey] 설정 재로드 실패 ({reason}): {ex.Message}");
+                MelonLogger.Error($"[SaveCustomKey] 설정 재로드 실패 ({reason}): {ex}");
             }
         }
 
@@ -171,7 +171,7 @@ namespace sxtg2.Helpers
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[SaveCustomKey] 설정 파일 {stage} 중 오류: {ex.Message}");
+                MelonLogger.Error($"[SaveCustomKey] 설정 파일 {stage} 중 오류: {ex.GetType().Name}: {ex.Message}");
             }
         }
 
@@ -216,7 +216,7 @@ namespace sxtg2.Helpers
             {
                 // 에디터가 저장하는 중이면 파일이 잠겨 있을 수 있다. 여기서 값을 기본값으로 밀어버리면
                 // 멀쩡히 쓰던 설정이 통째로 날아가므로, 손대지 않고 물러난다(다음 플레이 때 다시 시도).
-                MelonLogger.Error($"[SaveCustomKey] 설정 파일 읽기 실패 - 기존 값을 유지합니다: {ex.Message}");
+                MelonLogger.Error($"[SaveCustomKey] 설정 파일 읽기 실패 - 기존 값을 유지합니다: {ex.GetType().Name}: {ex.Message}");
                 return;
             }
 
@@ -247,7 +247,7 @@ namespace sxtg2.Helpers
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[SaveCustomKey] 설정 파싱 실패: {ex.Message}");
+                MelonLogger.Error($"[SaveCustomKey] 설정 파싱 실패: {ex}");
             }
         }
 

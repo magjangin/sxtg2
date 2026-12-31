@@ -78,7 +78,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("lanecover-debug-draw", $"[LaneCover] 디버그 선 그리기 오류: {ex.Message}");
+                ModLog.WarningOnChange("lanecover-debug-draw", "[LaneCover] 디버그 선 그리기 오류", ex);
             }
         }
 

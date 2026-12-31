@@ -133,7 +133,7 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[BmsParser] 파일 읽기 오류 ({filePath}): {ex.Message}");
+                MelonLogger.Error($"[BmsParser] 파일 읽기 오류 ({filePath}): {ex.GetType().Name}: {ex.Message}");
                 return null;
             }
         }
@@ -180,7 +180,7 @@ namespace sxtg2.Loaders
             }
             catch (Exception ex)
             {
-                MelonLogger.Error($"[BmsParser] 파싱 오류: {ex.Message}");
+                MelonLogger.Error($"[BmsParser] 파싱 오류: {ex}");
                 return null;
             }
         }

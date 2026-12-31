@@ -286,7 +286,7 @@ namespace sxtg2.Features
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("marathon-draw", $"[CustomMarathon] OnGUI 드로우 에러: {ex.Message}");
+                ModLog.WarningOnChange("marathon-draw", "[CustomMarathon] OnGUI 드로우 에러", ex);
             }
         }
 

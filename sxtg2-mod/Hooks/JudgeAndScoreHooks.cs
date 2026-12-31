@@ -73,7 +73,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("autoplay-update", $"[AutoPlay] 업데이트 후처리 오류: {ex.Message}");
+                ModLog.WarningOnChange("autoplay-update", "[AutoPlay] 업데이트 후처리 오류", ex);
             }
         }
 
@@ -121,7 +121,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("autoplay-lanecount", $"[AutoPlay] 레인 수 조회 실패: {ex.Message}");
+                ModLog.WarningOnChange("autoplay-lanecount", "[AutoPlay] 레인 수 조회 실패", ex);
             }
 
             return 10;
@@ -250,7 +250,7 @@ namespace sxtg2.Hooks
             }
             catch (Exception ex)
             {
-                ModLog.WarningOnChange("result-save-block-track", $"[ResultSaveBlock] trackData 확인 실패: {ex.Message}");
+                ModLog.WarningOnChange("result-save-block-track", "[ResultSaveBlock] trackData 확인 실패", ex);
                 return false;
             }
         }
