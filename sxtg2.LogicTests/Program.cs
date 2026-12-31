@@ -83,6 +83,14 @@ internal static class Program
             ("ConfigValueParser_ToHalfWidth_ConvertsFullWidthAsciiSpacesAndMinus", ConfigValueParser_ToHalfWidth_ConvertsFullWidthAsciiSpacesAndMinus),
             ("ConfigValueParser_ToFileUri_HandlesUnixPaths", ConfigValueParser_ToFileUri_HandlesUnixPaths),
             ("BgaSyncMath_HandlesZeroAndNegativeLengths", BgaSyncMath_HandlesZeroAndNegativeLengths),
+            ("SharedFile_IsReservedDeviceName_HandlesSubdirectoryPaths", SharedFile_IsReservedDeviceName_HandlesSubdirectoryPaths),
+            ("SharedFile_ReadAllBytes_HandlesEmptyFile", SharedFile_ReadAllBytes_HandlesEmptyFile),
+            ("AtomicFile_WriteAllText_RejectsEmptyPathAndHandlesRelativeOverwrite", AtomicFile_WriteAllText_RejectsEmptyPathAndHandlesRelativeOverwrite),
+            ("ConfigValueParser_TrySplitSetting_HandlesInlineCommentsWithoutAllocating", ConfigValueParser_TrySplitSetting_HandlesInlineCommentsWithoutAllocating),
+            ("ConfigValueParser_TryParseNumber_HandlesFullWidthCommaAndRejectsInvalid", ConfigValueParser_TryParseNumber_HandlesFullWidthCommaAndRejectsInvalid),
+            ("TrackInfo_PrioritizesExactMatchWithNfdAndSkipsInvalidOnlyDifficulty", TrackInfo_PrioritizesExactMatchWithNfdAndSkipsInvalidOnlyDifficulty),
+            ("BmsParser_ParseBmsFromLines_HandlesNullAndCommentOnly", BmsParser_ParseBmsFromLines_HandlesNullAndCommentOnly),
+            ("ConfigValueParser_ParseFlexibleBool_HandlesFullWidthMultilingual", ConfigValueParser_ParseFlexibleBool_HandlesFullWidthMultilingual),
         };
 
         var failed = new List<string>();
@@ -1298,6 +1306,129 @@ internal static class Program
         Assert.True(Math.Abs(BgaSyncMath.Difference(12.0, 10.0, -5.0, true) - 2.0) < 1e-9, "음수 영상 길이는 차이를 접지 않아야 합니다.");
         Assert.True(!BgaSyncMath.IsPastEnd(0.0, BgaSyncMath.MinKnownLength, false), "MinKnownLength 이하 길이는 모르는 값으로 봐야 합니다.");
         Assert.True(BgaSyncMath.IsPastEnd(1.0 - BgaSyncMath.EndMargin, 1.0, false), "끝 여유 경계는 끝으로 판정해야 합니다.");
+    }
+
+    private static void SharedFile_IsReservedDeviceName_HandlesSubdirectoryPaths()
+    {
+        Assert.True(SharedFile.IsReservedDeviceName(@"sub\CON.txt"), @"sub\CON.txt 예약명 감지 실패");
+        Assert.True(SharedFile.IsReservedDeviceName("sub/NUL.bms"), "sub/NUL.bms 예약명 감지 실패");
+        Assert.True(SharedFile.IsReservedDeviceName(@"dir\aux.tar.gz"), "다중 확장자 aux 예약명 감지 실패");
+        Assert.True(SharedFile.IsReservedDeviceName("COM9 .bms"), "끝 공백 COM9 예약명 감지 실패");
+        Assert.True(!SharedFile.IsReservedDeviceName(@"sub\con_song.bms"), "일반 파일명 con_song 오탐");
+        Assert.True(!SharedFile.IsReservedDeviceName("sub/"), "빈 파일명 오탐");
+    }
+
+    private static void SharedFile_ReadAllBytes_HandlesEmptyFile()
+    {
+        string tempPath = Path.Combine(Path.GetTempPath(), $"sxtg2_empty_{Guid.NewGuid():N}.bin");
+        try
+        {
+            File.WriteAllBytes(tempPath, Array.Empty<byte>());
+            byte[] read = SharedFile.ReadAllBytes(tempPath);
+            Assert.True(read.Length == 0, $"빈 파일 길이 0 기대, 실제 {read.Length}");
+        }
+        finally
+        {
+            TryDelete(tempPath);
+        }
+    }
+
+    private static void AtomicFile_WriteAllText_RejectsEmptyPathAndHandlesRelativeOverwrite()
+    {
+        bool threw = false;
+        try
+        {
+            AtomicFile.WriteAllText("", "x", System.Text.Encoding.UTF8);
+        }
+        catch (ArgumentException)
+        {
+            threw = true;
+        }
+        Assert.True(threw, "빈 경로에 ArgumentException이 발생해야 합니다.");
+
+        string oldCwd = Environment.CurrentDirectory;
+        string tempDir = Path.Combine(Path.GetTempPath(), $"sxtg2_atomic_rel_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            Environment.CurrentDirectory = tempDir;
+            AtomicFile.WriteAllText("config.txt", "first=1", System.Text.Encoding.UTF8);
+            AtomicFile.WriteAllText("config.txt", "second=한글", System.Text.Encoding.UTF8);
+            Assert.True(File.ReadAllText("config.txt", System.Text.Encoding.UTF8) == "second=한글", "상대 경로 덮어쓰기 실패");
+            Assert.True(Directory.GetFiles(tempDir, "*.tmp").Length == 0, "임시 파일이 남았습니다.");
+        }
+        finally
+        {
+            Environment.CurrentDirectory = oldCwd;
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    private static void ConfigValueParser_TrySplitSetting_HandlesInlineCommentsWithoutAllocating()
+    {
+        Assert.True(ConfigValueParser.TrySplitSetting("Speed = 1.5 # 속도", out var k1, out var v1), "인라인 # 주석 분리 실패");
+        Assert.True(k1 == "Speed" && v1 == "1.5", $"기대 Speed/1.5, 실제 {k1}/{v1}");
+
+        Assert.True(ConfigValueParser.TrySplitSetting("Color：#FF00AA // 핑크", out var k2, out var v2), "전각 콜론+// 주석 분리 실패");
+        Assert.True(k2 == "Color" && v2 == "#FF00AA", $"기대 Color/#FF00AA, 실제 {k2}/{v2}");
+
+        Assert.True(ConfigValueParser.TrySplitSetting("Empty =   # 메모", out var k3, out var v3), "공백+주석 값 파싱 실패");
+        Assert.True(k3 == "Empty" && v3 == "# 메모", $"기대 Empty/'# 메모', 실제 {k3}/'{v3}'");
+
+        Assert.True(!ConfigValueParser.TrySplitSetting("   // 주석", out _, out _), "// 주석 줄은 무시해야 합니다.");
+        Assert.True(!ConfigValueParser.TrySplitSetting("NoSeparator", out _, out _), "구분자 없는 줄은 무시해야 합니다.");
+    }
+
+    private static void ConfigValueParser_TryParseNumber_HandlesFullWidthCommaAndRejectsInvalid()
+    {
+        Assert.True(ConfigValueParser.TryParseNumber("１２．５", out float n1) && Math.Abs(n1 - 12.5f) < 1e-4f, "전각 소수 파싱 실패");
+        Assert.True(ConfigValueParser.TryParseNumber("\u22120,75", out float n2) && Math.Abs(n2 - (-0.75f)) < 1e-4f, "유니코드 마이너스+쉼표 소수 파싱 실패");
+        Assert.True(!ConfigValueParser.TryParseNumber("1,2,3", out _), "쉼표 여러 개 숫자는 거부해야 합니다.");
+        Assert.True(!ConfigValueParser.TryParseNumber("NaN", out _), "NaN은 거부해야 합니다.");
+        Assert.True(!ConfigValueParser.TryParseNumber("Infinity", out _), "Infinity는 거부해야 합니다.");
+    }
+
+    private static void TrackInfo_PrioritizesExactMatchWithNfdAndSkipsInvalidOnlyDifficulty()
+    {
+        string tempDir = Path.Combine(Path.GetTempPath(), $"sxtg2_ti_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(tempDir);
+        try
+        {
+            string nfdBase = "가을".Normalize(System.Text.NormalizationForm.FormD);
+            string nfcBase = "가을".Normalize(System.Text.NormalizationForm.FormC);
+            File.WriteAllText(Path.Combine(tempDir, "info.txt"), "Title: Fallback\nDifficulty: 1,2", System.Text.Encoding.UTF8);
+            File.WriteAllText(Path.Combine(tempDir, nfdBase + ".txt"), "제목　：　봄\n아티스트 : 화영왕\n난이도 : comet, nova", System.Text.Encoding.UTF8);
+
+            var info = TrackInfoParser.ParseTrackInfo(tempDir, nfcBase);
+            Assert.True(info.Title == "봄" && info.Artist == "화영왕", $"NFD 일치 파일 우선 선택 실패: {info.Title}/{info.Artist}");
+            Assert.True(info.Difficulties.Count == 0, $"이름만 있는 난이도 줄은 비워야 합니다: {info.Difficulties.Count}");
+        }
+        finally
+        {
+            if (Directory.Exists(tempDir))
+                Directory.Delete(tempDir, recursive: true);
+        }
+    }
+
+    private static void BmsParser_ParseBmsFromLines_HandlesNullAndCommentOnly()
+    {
+        Assert.True(BmsParser.ParseBmsFromLines(null) is null, "null 줄 배열은 null을 반환해야 합니다.");
+        var empty = BmsParser.ParseBmsFromLines(new[] { "", "   ", "; comment" });
+        Assert.NotNull(empty, "빈/주석 차트도 기본 결과를 반환해야 합니다.");
+        Assert.True(empty!.Notes.Count == 0, "주석만 있는 차트는 노트가 0개여야 합니다.");
+    }
+
+    private static void ConfigValueParser_ParseFlexibleBool_HandlesFullWidthMultilingual()
+    {
+        Assert.True(ConfigValueParser.ParseFlexibleBool("　１　", false), "전각 1은 true여야 합니다.");
+        Assert.True(!ConfigValueParser.ParseFlexibleBool("０", true), "전각 0은 false여야 합니다.");
+        Assert.True(ConfigValueParser.ParseFlexibleBool("ＴＲＵＥ", false), "전각 TRUE는 true여야 합니다.");
+        Assert.True(!ConfigValueParser.ParseFlexibleBool("ＯＦＦ", true), "전각 OFF는 false여야 합니다.");
+        Assert.True(ConfigValueParser.ParseFlexibleBool("켜짐", false), "한글 켜짐은 true여야 합니다.");
+        Assert.True(!ConfigValueParser.ParseFlexibleBool("無効", true), "일본어 無効는 false여야 합니다.");
+        Assert.True(ConfigValueParser.ParseFlexibleBool("启用", false), "중국어 启用은 true여야 합니다.");
+        Assert.True(ConfigValueParser.ParseFlexibleBool("unknown", true), "알 수 없는 값은 기본값 유지");
     }
 
     private static void TryDelete(string path)
