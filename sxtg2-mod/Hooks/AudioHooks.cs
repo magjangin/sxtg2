@@ -350,19 +350,10 @@ namespace sxtg2.Hooks.Audio
             return _currentAudioSource;
         }
 
-        public static void ResetReplacementFlag()
+        internal static void CancelAndDisposeRequest(ref UnityWebRequest activeRequest)
         {
-            _requestVersion++;
-            _isLoading = false;
-            CancelActiveRequest();
-            ReleaseLoadedCustomClip();
-            _currentAudioSource = null;
-        }
-
-        private static void CancelActiveRequest()
-        {
-            var req = _activeRequest;
-            _activeRequest = null;
+            var req = activeRequest;
+            activeRequest = null;
             if (req == null)
                 return;
 
@@ -370,20 +361,53 @@ namespace sxtg2.Hooks.Audio
             try { req.Dispose(); } catch { }
         }
 
-        private static void ReleaseLoadedCustomClip()
+        internal static void ReleaseClip(ref AudioClip loadedClip, AudioSource source = null)
         {
-            if (_loadedCustomClip == null)
+            if (loadedClip == null)
                 return;
 
-            if (_currentAudioSource != null && _currentAudioSource.clip == _loadedCustomClip)
+            if (source != null && source.clip == loadedClip)
             {
-                if (_currentAudioSource.isPlaying)
-                    _currentAudioSource.Stop();
-                _currentAudioSource.clip = null;
+                if (source.isPlaying)
+                    source.Stop();
+                source.clip = null;
             }
 
-            UnityEngine.Object.Destroy(_loadedCustomClip);
-            _loadedCustomClip = null;
+            UnityEngine.Object.Destroy(loadedClip);
+            loadedClip = null;
+        }
+
+        internal static UnityWebRequest CreateAudioRequest(string filePath, string logTag)
+        {
+            UnityWebRequest request = null;
+            try
+            {
+                string url = ConfigValueParser.ToFileUri(Path.GetFullPath(filePath));
+                AudioType audioType = GetAudioType(Path.GetExtension(filePath));
+                request = UnityWebRequestMultimedia.GetAudioClip(url, audioType);
+                if (request.downloadHandler is DownloadHandlerAudioClip handler)
+                {
+                    handler.streamAudio =
+                        Path.GetExtension(filePath).Equals(".wav", StringComparison.OrdinalIgnoreCase) ||
+                        new FileInfo(filePath).Length > 5 * 1024 * 1024;
+                }
+                return request;
+            }
+            catch (Exception ex)
+            {
+                try { request?.Dispose(); } catch { }
+                MelonLogger.Warning($"{logTag} 요청 생성 실패: {ex.Message}");
+                return null;
+            }
+        }
+
+        public static void ResetReplacementFlag()
+        {
+            _requestVersion++;
+            _isLoading = false;
+            CancelAndDisposeRequest(ref _activeRequest);
+            ReleaseClip(ref _loadedCustomClip, _currentAudioSource);
+            _currentAudioSource = null;
         }
 
         public static void ReplacePlaySceneBGM(AudioSource target, string albumFolder)
@@ -398,7 +422,7 @@ namespace sxtg2.Hooks.Audio
             int version = ++_requestVersion;
             _isLoading = true;
             _currentAudioSource = target;
-            CancelActiveRequest();
+            CancelAndDisposeRequest(ref _activeRequest);
             try
             {
                 GetRunner().StartCoroutine(LoadAudio(target, filePath, version));
@@ -413,7 +437,7 @@ namespace sxtg2.Hooks.Audio
         private static IEnumerator LoadAudio(AudioSource target, string filePath, int version)
         {
             // 요청을 못 만들면(경로 오류 등) 여기서 끝낸다. _isLoading이 남으면 CheckBGMStart가 영원히 BGM 시작을 막는다.
-            var request = CreateRequest(filePath);
+            var request = CreateAudioRequest(filePath, "[BGMPlayerHook] BGM");
             if (request == null)
             {
                 FinishLoading(version);
@@ -460,35 +484,11 @@ namespace sxtg2.Hooks.Audio
             if (target.isPlaying)
                 target.Stop();
 
-            ReleaseLoadedCustomClip();
+            ReleaseClip(ref _loadedCustomClip, _currentAudioSource);
             _loadedCustomClip = clip;
             target.clip = clip;
             target.loop = false;
             MelonLogger.Msg($"[BGMPlayerHook] BGM 교체 완료: {Path.GetFileName(filePath)}");
-        }
-
-        private static UnityWebRequest CreateRequest(string filePath)
-        {
-            UnityWebRequest request = null;
-            try
-            {
-                string url = ConfigValueParser.ToFileUri(Path.GetFullPath(filePath));
-                AudioType audioType = GetAudioType(Path.GetExtension(filePath));
-                request = UnityWebRequestMultimedia.GetAudioClip(url, audioType);
-                if (request.downloadHandler is DownloadHandlerAudioClip handler)
-                {
-                    handler.streamAudio =
-                        Path.GetExtension(filePath).Equals(".wav", StringComparison.OrdinalIgnoreCase) ||
-                        new FileInfo(filePath).Length > 5 * 1024 * 1024;
-                }
-                return request;
-            }
-            catch (Exception ex)
-            {
-                try { request?.Dispose(); } catch { }
-                MelonLogger.Warning($"[BGMPlayerHook] BGM 요청 생성 실패: {ex.Message}");
-                return null;
-            }
         }
 
         private static void FinishLoading(int version)

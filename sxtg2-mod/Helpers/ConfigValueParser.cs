@@ -12,6 +12,8 @@ namespace sxtg2.Helpers
     /// </summary>
     public static class ConfigValueParser
     {
+        internal static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
+
         /// <summary>커스텀 모드들이 같은 뜻으로 읽는 낱말. 한 모드의 config.txt에서 되던 낱말이 다른 모드에서 "알 수 없는 값"이 되지 않게 목록을 맞춘다.</summary>
         private static readonly HashSet<string> TrueWords = new HashSet<string>(StringComparer.OrdinalIgnoreCase)
         {

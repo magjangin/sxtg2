@@ -125,38 +125,11 @@ namespace sxtg2.Loaders
         /// <summary>
         /// txt 파일 내용을 파싱하여 TrackInfo에 저장합니다.
         /// </summary>
-        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
-
         private static string[] ReadLinesWithFallback(string filePath)
         {
             byte[] raw = SharedFile.ReadAllBytes(filePath);
-            string text;
-            if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
-                text = new UTF8Encoding(false, false).GetString(raw, 3, raw.Length - 3);
-            else if (raw.Length >= 4 && raw[0] == 0xFF && raw[1] == 0xFE && raw[2] == 0x00 && raw[3] == 0x00)
-                text = Encoding.UTF32.GetString(raw, 4, raw.Length - 4);
-            else if (raw.Length >= 4 && raw[0] == 0x00 && raw[1] == 0x00 && raw[2] == 0xFE && raw[3] == 0xFF)
-                text = new UTF32Encoding(true, false, false).GetString(raw, 4, raw.Length - 4);
-            else if (raw.Length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
-                text = Encoding.Unicode.GetString(raw, 2, raw.Length - 2);
-            else if (raw.Length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
-                text = Encoding.BigEndianUnicode.GetString(raw, 2, raw.Length - 2);
-            else
-                text = DecodeWithoutBom(raw);
-
-            return SharedFile.Compose(text).Split(LineSeparators, StringSplitOptions.None);
-        }
-
-        private static string DecodeWithoutBom(byte[] raw)
-        {
-            try
-            {
-                return new UTF8Encoding(false, throwOnInvalidBytes: true).GetString(raw);
-            }
-            catch (DecoderFallbackException)
-            {
-                return LegacyTextDecoder.Decode(raw, preferJapanese: false) ?? Encoding.UTF8.GetString(raw);
-            }
+            return SharedFile.Compose(ConfigFileText.Decode(raw, out _))
+                .Split(ConfigValueParser.LineSeparators, StringSplitOptions.None);
         }
 
         private static void ParseTrackInfoFile(string filePath, TrackInfo trackInfo)

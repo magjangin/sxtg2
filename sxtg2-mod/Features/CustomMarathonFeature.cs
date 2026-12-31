@@ -313,11 +313,8 @@ namespace sxtg2.Features
 
         private static void DrawBannerBox(Rect box, Color accentColor)
         {
-            GUI.color = new Color(0.04f, 0.04f, 0.08f, 0.82f);
-            GUI.DrawTexture(box, GuiTextures.White);
-            GUI.color = accentColor;
-            GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3f), GuiTextures.White);
-            GUI.color = Color.white;
+            GuiTextures.Fill(box, new Color(0.04f, 0.04f, 0.08f, 0.82f));
+            GuiTextures.Fill(new Rect(box.x, box.y, box.width, 3f), accentColor);
         }
 
         // "다음 곡" 뒤에 이어질 곡을 두 개까지 붙여 순서가 보이게 한다. 예: " → press start → rise …"
@@ -346,11 +343,7 @@ namespace sxtg2.Features
 
             const float width = 520f;
             var box = new Rect((Screen.width - width) / 2f, 18f, width, 40f);
-            GUI.color = new Color(0.04f, 0.04f, 0.08f, 0.82f);
-            GUI.DrawTexture(box, GuiTextures.White);
-            GUI.color = new Color(0.45f, 0.8f, 1f, 1f);
-            GUI.DrawTexture(new Rect(box.x, box.y, box.width, 3f), GuiTextures.White);
-            GUI.color = Color.white;
+            DrawBannerBox(box, new Color(0.45f, 0.8f, 1f, 1f));
             GUI.Label(new Rect(box.x, box.y + 4f, box.width, 36f), text, _titleStyle);
         }
 

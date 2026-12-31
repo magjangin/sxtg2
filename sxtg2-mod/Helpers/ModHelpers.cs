@@ -93,6 +93,32 @@ namespace sxtg2.Helpers
             GUI.DrawTexture(rect, White);
             GUI.color = Color.white;
         }
+
+        /// <summary>PNG/JPG 바이트에서 Sprite와 Texture2D를 만들고 실패 시 텍스처를 즉시 정리한다.</summary>
+        public static Sprite LoadSpriteFromBytes(byte[] bytes, out Texture2D texture)
+        {
+            texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
+            if (!texture.LoadImage(bytes))
+            {
+                UnityEngine.Object.Destroy(texture);
+                texture = null;
+                return null;
+            }
+
+            try
+            {
+                return Sprite.Create(
+                    texture,
+                    new Rect(0, 0, texture.width, texture.height),
+                    new Vector2(0.5f, 0.5f));
+            }
+            catch
+            {
+                UnityEngine.Object.Destroy(texture);
+                texture = null;
+                throw;
+            }
+        }
     }
 
     public static class ModLog
@@ -313,30 +339,14 @@ namespace sxtg2.Helpers.Track
         private static Sprite LoadSprite(string path, out Texture2D texture)
         {
             byte[] bytes = SharedFile.ReadAllBytes(path);
-            texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-            if (!texture.LoadImage(bytes))
+            Sprite sprite = GuiTextures.LoadSpriteFromBytes(bytes, out texture);
+            if (sprite != null && texture != null)
             {
-                UnityEngine.Object.Destroy(texture);
-                texture = null;
-                return null;
+                MelonLogger.Msg(
+                    $"[ThumbnailLoader] 자켓 로드: {Path.GetFileName(path)} " +
+                    $"({texture.width}x{texture.height})");
             }
-
-            MelonLogger.Msg(
-                $"[ThumbnailLoader] 자켓 로드: {Path.GetFileName(path)} " +
-                $"({texture.width}x{texture.height})");
-            try
-            {
-                return Sprite.Create(
-                    texture,
-                    new Rect(0, 0, texture.width, texture.height),
-                    new Vector2(0.5f, 0.5f));
-            }
-            catch
-            {
-                UnityEngine.Object.Destroy(texture);
-                texture = null;
-                throw;
-            }
+            return sprite;
         }
     }
 }

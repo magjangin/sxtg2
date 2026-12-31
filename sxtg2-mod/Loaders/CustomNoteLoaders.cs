@@ -123,27 +123,9 @@ namespace sxtg2.Loaders
             try
             {
                 byte[] bytes = SharedFile.ReadAllBytes(file);
-                var texture = new Texture2D(2, 2, TextureFormat.RGBA32, false);
-
-                if (!texture.LoadImage(bytes))
-                {
-                    UnityEngine.Object.Destroy(texture);
+                Sprite sprite = GuiTextures.LoadSpriteFromBytes(bytes, out _);
+                if (sprite == null)
                     return;
-                }
-
-                Sprite sprite;
-                try
-                {
-                    sprite = Sprite.Create(
-                        texture,
-                        new Rect(0, 0, texture.width, texture.height),
-                        new Vector2(0.5f, 0.5f));
-                }
-                catch
-                {
-                    UnityEngine.Object.Destroy(texture);
-                    throw;
-                }
 
                 string noteName = Path.GetFileNameWithoutExtension(file);
                 if (noteName.Equals(ThumbnailName, StringComparison.OrdinalIgnoreCase))

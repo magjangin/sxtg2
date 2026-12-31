@@ -179,32 +179,11 @@ namespace sxtg2.Features
         // 진행 중인 UnityWebRequest를 직접 Dispose해 네이티브 누수를 막는다.
         private static UnityWebRequest _activePreviewRequest;
 
-        private static void CancelActivePreviewRequest()
-        {
-            var req = _activePreviewRequest;
-            _activePreviewRequest = null;
-            if (req == null)
-                return;
+        private static void CancelActivePreviewRequest() =>
+            BGMPlayerHook.CancelAndDisposeRequest(ref _activePreviewRequest);
 
-            try { req.Abort(); } catch { }
-            try { req.Dispose(); } catch { }
-        }
-
-        private static void ReleaseLoadedPreviewClip(AudioSource previewSource = null)
-        {
-            if (_loadedPreviewClip == null)
-                return;
-
-            if (previewSource != null && previewSource.clip == _loadedPreviewClip)
-            {
-                if (previewSource.isPlaying)
-                    previewSource.Stop();
-                previewSource.clip = null;
-            }
-
-            UnityEngine.Object.Destroy(_loadedPreviewClip);
-            _loadedPreviewClip = null;
-        }
+        private static void ReleaseLoadedPreviewClip(AudioSource previewSource = null) =>
+            BGMPlayerHook.ReleaseClip(ref _loadedPreviewClip, previewSource);
 
         [HarmonyPatch("Awake")]
         [HarmonyPostfix]
@@ -309,7 +288,7 @@ namespace sxtg2.Features
             string filePath,
             int requestVersion)
         {
-            UnityWebRequest created = CreatePreviewRequest(filePath);
+            UnityWebRequest created = BGMPlayerHook.CreateAudioRequest(filePath, "[ManagerMusicSelectHook] 프리뷰");
             if (created == null)
             {
                 // 요청을 못 만들면 PlayPreviewPrefix가 이미 멈춘 메뉴 BGM이 무음으로 남으므로 되살린다.
@@ -365,29 +344,6 @@ namespace sxtg2.Features
                 if (previewSource != null)
                     previewSource.Stop();
                 RestoreMenuBgm(bgmSource);
-            }
-        }
-
-        private static UnityWebRequest CreatePreviewRequest(string filePath)
-        {
-            UnityWebRequest created = null;
-            try
-            {
-                string url = ConfigValueParser.ToFileUri(Path.GetFullPath(filePath));
-                created = UnityWebRequestMultimedia.GetAudioClip(url, BGMPlayerHook.GetAudioType(Path.GetExtension(filePath)));
-                if (created.downloadHandler is DownloadHandlerAudioClip handler)
-                {
-                    handler.streamAudio =
-                        Path.GetExtension(filePath).Equals(".wav", StringComparison.OrdinalIgnoreCase) ||
-                        new FileInfo(filePath).Length > 5 * 1024 * 1024;
-                }
-                return created;
-            }
-            catch (Exception ex)
-            {
-                try { created?.Dispose(); } catch { }
-                MelonLogger.Warning($"[ManagerMusicSelectHook] 프리뷰 요청 생성 실패: {ex.Message}");
-                return null;
             }
         }
 

@@ -30,8 +30,6 @@ namespace sxtg2.Helpers
         private static string ConfigFilePath =>
             Path.Combine(Path.GetDirectoryName(Application.dataPath), "SaveCustomKey", "config.txt");
 
-        private static readonly string[] LineSeparators = { "\r\n", "\n", "\r" };
-
         private static readonly string[] LaneCoverKeys = { "Sudden", "SuddenPlus", "Hidden", "HiddenPlus", "FadeIn", "FadeOut" };
 
         private static readonly string[] CustomNotesKeys = { "CustomNotes", "EnableCustomNotes" };
@@ -212,7 +210,7 @@ namespace sxtg2.Helpers
             string[] lines;
             try
             {
-                lines = ConfigFileText.Decode(File.ReadAllBytes(filePath), out _).Split(LineSeparators, StringSplitOptions.None);
+                lines = ConfigFileText.Decode(File.ReadAllBytes(filePath), out _).Split(ConfigValueParser.LineSeparators, StringSplitOptions.None);
             }
             catch (Exception ex)
             {
