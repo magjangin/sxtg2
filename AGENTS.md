@@ -2,7 +2,7 @@
 
 Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.5 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.10.12`, 2026-12-31).
 2026-11-06 IL2CPP 전환 이후 현행 후속 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**이며, 이 저장소의 대상 게임 경로는 스팀 라이브러리 밖 수동 사본 `H:\Sixtar Gate STARTRAIL custom mode`(원본 버전 미확인, `Mods\sxtg2.dll`)다.
-타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 33개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 73개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
+타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 33개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 81개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
 
 ## 상시 불변식 (Invariants)
 
@@ -35,7 +35,7 @@ python "tools\playtest\run.py" --dll "sxtg2-mod\bin\Release\sxtg2.dll"
 ## 인수인계 6대 항목 (요약 → 상세 문서)
 
 1. **게임 버전·고정:** 스팀 라이브러리 밖 수동 사본이라 Steam Build ID·`.acf` 패치 차단 대상 아님(원본 버전 미확인). 모드는 시작 시 Unity 버전이 `2020.3.9f1`이 아니면 경고한다 → [environment-and-architecture.md §2](docs/environment-and-architecture.md)
-2. **런타임·디컴파일:** Mono, MelonLoader `0.7.3.0 (net6)`, `ilspycmd` 디컴파일본 `sxtg2/`·아웃라인 `sxtg2-outline/`(둘 다 `.gitignore`) → [§3](docs/environment-and-architecture.md)
+2. **런타임·디컴파일:** Mono, MelonLoader `0.7.5 (net6)`, `ilspycmd` 디컴파일본 `sxtg2/`·아웃라인 `sxtg2-outline/`(둘 다 `.gitignore`) → [§3](docs/environment-and-architecture.md)
 3. **설계 의도(Rationale):** [rationale-and-dead-ends.md §1](docs/rationale-and-dead-ends.md)
 4. **핵심 훅·주입 파이프라인:** [hooks-and-pipeline.md](docs/hooks-and-pipeline.md)
 5. **실패 기록(Dead Ends):** [rationale-and-dead-ends.md §2](docs/rationale-and-dead-ends.md)
