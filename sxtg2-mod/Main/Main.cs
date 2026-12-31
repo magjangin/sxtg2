@@ -75,7 +75,8 @@ namespace sxtg2
             try
             {
                 string unityVersion = Application.unityVersion;
-                MelonLogger.Msg($"[Main] 게임 버전 {Application.version}, Unity {unityVersion}");
+                var modVersion = typeof(Main).Assembly.GetName().Version;
+                MelonLogger.Msg($"[Main] sxtg2 v{modVersion}, 게임 버전 {Application.version}, Unity {unityVersion}");
                 if (!string.Equals(unityVersion, ExpectedUnityVersion, StringComparison.Ordinal))
                 {
                     MelonLogger.Warning(

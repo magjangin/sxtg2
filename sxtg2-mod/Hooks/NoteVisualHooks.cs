@@ -249,7 +249,7 @@ namespace sxtg2.Hooks
                     return;
 
                 float multiplier = GetMultiplier(__instance);
-                if (Mathf.Approximately(multiplier, 1f))
+                if (float.IsNaN(multiplier) || float.IsInfinity(multiplier) || Mathf.Approximately(multiplier, 1f))
                     return;
 
                 var head = _shortNoteRef(__instance);
@@ -257,6 +257,8 @@ namespace sxtg2.Hooks
                     return;
 
                 float headY = head.anchoredPosition.y * multiplier;
+                if (float.IsNaN(headY) || float.IsInfinity(headY))
+                    return;
                 head.anchoredPosition = new Vector2(head.anchoredPosition.x, headY);
 
                 if (__instance.Duration != 0f)
@@ -279,6 +281,8 @@ namespace sxtg2.Hooks
 
             // 원본이 방금 세팅한 sizeDelta.y가 (꼬리y - 헤드y)라서 길이만 배율을 걸면 된다.
             float length = mask.sizeDelta.y * multiplier;
+            if (float.IsNaN(length) || float.IsInfinity(length))
+                return;
             mask.sizeDelta = new Vector2(mask.sizeDelta.x, length);
             mask.anchoredPosition = new Vector2(mask.anchoredPosition.x, headY + length / 2f);
 
