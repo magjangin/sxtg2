@@ -148,35 +148,30 @@ namespace sxtg2.Helpers
             return defaultColor;
         }
 
-        private static bool TryParseColorKeyword(string s, out Color color)
+        private static bool TryParseColorKeyword(string s, out Color color) => ColorKeywords.TryGetValue(s, out color);
+
+        private static readonly Dictionary<string, Color> ColorKeywords = BuildColorKeywords(
+            ("cyan 시안 청록 청록색 민트 민트색", new Color(0.15f, 0.75f, 0.85f, 0.85f)),
+            ("magenta pink 마젠타 분홍 분홍색 핑 핫핑크", new Color(1.0f, 0.25f, 0.5f, 0.9f)),
+            ("yellow 노랑 노란색 황색", new Color(1.0f, 0.85f, 0.20f, 0.9f)),
+            ("red 빨강 빨간색 적색", new Color(0.95f, 0.25f, 0.25f, 0.9f)),
+            ("blue 파랑 파란색 청색", new Color(0.20f, 0.50f, 0.85f, 0.9f)),
+            ("green 초록 초록색 녹색", new Color(0.25f, 0.85f, 0.35f, 0.9f)),
+            ("white 흰색 하양 백색", new Color(0.95f, 0.95f, 0.95f, 0.9f)),
+            ("black 검정 검은색 흑색", new Color(0.08f, 0.08f, 0.08f, 0.85f)),
+            ("orange 주황 주황색", new Color(1.0f, 0.55f, 0.15f, 0.9f)),
+            ("purple violet 보라 보라색 자색", new Color(0.65f, 0.35f, 0.85f, 0.9f)),
+            ("sky skyblue 하늘 하늘색", new Color(0.40f, 0.75f, 1.0f, 0.9f)));
+
+        private static Dictionary<string, Color> BuildColorKeywords(params (string Names, Color Color)[] rows)
         {
-            switch (s)
+            var table = new Dictionary<string, Color>(StringComparer.Ordinal);
+            foreach (var (names, color) in rows)
             {
-                case "cyan": case "시안": case "청록": case "청록색": case "민트": case "민트색":
-                    color = new Color(0.15f, 0.75f, 0.85f, 0.85f); return true;
-                case "magenta": case "pink": case "마젠타": case "분홍": case "분홍색": case "핑": case "핫핑크":
-                    color = new Color(1.0f, 0.25f, 0.5f, 0.9f); return true;
-                case "yellow": case "노랑": case "노란색": case "황색":
-                    color = new Color(1.0f, 0.85f, 0.20f, 0.9f); return true;
-                case "red": case "빨강": case "빨간색": case "적색":
-                    color = new Color(0.95f, 0.25f, 0.25f, 0.9f); return true;
-                case "blue": case "파랑": case "파란색": case "청색":
-                    color = new Color(0.20f, 0.50f, 0.85f, 0.9f); return true;
-                case "green": case "초록": case "초록색": case "녹색":
-                    color = new Color(0.25f, 0.85f, 0.35f, 0.9f); return true;
-                case "white": case "흰색": case "하양": case "백색":
-                    color = new Color(0.95f, 0.95f, 0.95f, 0.9f); return true;
-                case "black": case "검정": case "검은색": case "흑색":
-                    color = new Color(0.08f, 0.08f, 0.08f, 0.85f); return true;
-                case "orange": case "주황": case "주황색":
-                    color = new Color(1.0f, 0.55f, 0.15f, 0.9f); return true;
-                case "purple": case "violet": case "보라": case "보라색": case "자색":
-                    color = new Color(0.65f, 0.35f, 0.85f, 0.9f); return true;
-                case "sky": case "skyblue": case "하늘": case "하늘색":
-                    color = new Color(0.40f, 0.75f, 1.0f, 0.9f); return true;
-                default:
-                    color = default; return false;
+                foreach (string name in names.Split(' '))
+                    table.Add(name, color);
             }
+            return table;
         }
 
         private static bool TryParseCommaSeparatedColor(string s, out Color color)

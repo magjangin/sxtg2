@@ -117,40 +117,27 @@ namespace sxtg2.Helpers
                 return false;
 
             var s = ToHalfWidth(val).ToLowerInvariant();
+            int min = allowFollow ? ShapeFollow : 0;
+            if (!ShapeNames.TryGetValue(s, out int parsed) &&
+                !int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out parsed))
+                return false;
+            if (parsed < min || parsed > 2)
+                return false;
 
-            if (s == "0" || s == "rect" || s == "rectangle" || s == "square" || s == "사각" || s == "사각형" || s == "false" || s == "off")
-            {
-                shape = 0;
-                return true;
-            }
-
-            if (s == "1" || s == "capsule" || s == "pill" || s == "알약" || s == "캡슐" || s == "true" || s == "on")
-            {
-                shape = 1;
-                return true;
-            }
-
-            if (s == "2" || s == "triangle" || s == "diamond" || s == "삼각" || s == "삼각형" || s == "다이아몬드")
-            {
-                shape = 2;
-                return true;
-            }
-
-            if (allowFollow && (s == "-1" || s == "same" || s == "default" || s == "기본" || s == "추종"))
-            {
-                shape = -1;
-                return true;
-            }
-
-            int min = allowFollow ? -1 : 0;
-            if (int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out int parsedInt) && parsedInt >= min && parsedInt <= 2)
-            {
-                shape = parsedInt;
-                return true;
-            }
-
-            return false;
+            shape = parsed;
+            return true;
         }
+
+        /// <summary>판정바 모양을 따라가는 값(키뷰어 전용).</summary>
+        private const int ShapeFollow = -1;
+
+        private static readonly Dictionary<string, int> ShapeNames = new Dictionary<string, int>(StringComparer.Ordinal)
+        {
+            ["rect"] = 0, ["rectangle"] = 0, ["square"] = 0, ["사각"] = 0, ["사각형"] = 0, ["false"] = 0, ["off"] = 0,
+            ["capsule"] = 1, ["pill"] = 1, ["알약"] = 1, ["캡슐"] = 1, ["true"] = 1, ["on"] = 1,
+            ["triangle"] = 2, ["diamond"] = 2, ["삼각"] = 2, ["삼각형"] = 2, ["다이아몬드"] = 2,
+            ["same"] = ShapeFollow, ["default"] = ShapeFollow, ["기본"] = ShapeFollow, ["추종"] = ShapeFollow,
+        };
 
         /// <summary>
         /// UnityWebRequest용 file:// URI를 세그먼트별 퍼센트 인코딩으로 만든다.
