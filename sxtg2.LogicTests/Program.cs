@@ -176,6 +176,7 @@ internal static class Program
             new[] { "제목：A", "아티스트：B", "난이도：1, 4" },
             new[] { "歌名：A", "曲师：B", "难度：1, 4" },
             new[] { "曲名: A", "作曲: B", "難易度: 1, 4" },
+            new[] { "제목 = A", "artist=B", "난이도＝1, 4" },
         })
         {
             var info = ReadInfo(lines);

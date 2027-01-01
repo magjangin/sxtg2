@@ -348,7 +348,7 @@ namespace sxtg2.Features
             {
                 if (ReferenceEquals(_activePreviewRequest, created))
                     _activePreviewRequest = null;
-                try { created.Dispose(); } catch { }
+                BGMPlayerHook.DisposeQuietly(created);
             }
 
             if (previewSource == null)

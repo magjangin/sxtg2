@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using GameSetting;
 using UnityEngine;
 using sxtg2.Helpers;
@@ -165,6 +166,31 @@ namespace sxtg2.Features
                 HudMotion.KeyMix(normal.a, pressed.a, step));
         }
 
+        private static readonly Dictionary<KeyCode, string> KeyLabels = new Dictionary<KeyCode, string>
+        {
+            { KeyCode.Space, "SPC" },
+            { KeyCode.LeftShift, "LSFT" },
+            { KeyCode.RightShift, "RSFT" },
+            { KeyCode.LeftControl, "LCTL" },
+            { KeyCode.RightControl, "RCTL" },
+            { KeyCode.LeftAlt, "LALT" },
+            { KeyCode.RightAlt, "RALT" },
+            { KeyCode.Semicolon, ";" },
+            { KeyCode.Quote, "'" },
+            { KeyCode.Comma, "," },
+            { KeyCode.Period, "." },
+            { KeyCode.Slash, "/" },
+            { KeyCode.Backslash, "\\" },
+            { KeyCode.LeftBracket, "[" },
+            { KeyCode.RightBracket, "]" },
+            { KeyCode.Minus, "-" },
+            { KeyCode.Equals, "=" },
+            { KeyCode.UpArrow, "↑" },
+            { KeyCode.DownArrow, "↓" },
+            { KeyCode.LeftArrow, "←" },
+            { KeyCode.RightArrow, "→" },
+        };
+
         private static string ToLabel(KeyCode kc)
         {
             if (kc == KeyCode.None)
@@ -177,30 +203,9 @@ namespace sxtg2.Features
             if (name.StartsWith("Keypad", StringComparison.Ordinal))
                 return "#" + name.Substring(6);
 
-            switch (kc)
-            {
-                case KeyCode.Space: return "SPC";
-                case KeyCode.LeftShift: return "LSFT";
-                case KeyCode.RightShift: return "RSFT";
-                case KeyCode.LeftControl: return "LCTL";
-                case KeyCode.RightControl: return "RCTL";
-                case KeyCode.LeftAlt: return "LALT";
-                case KeyCode.RightAlt: return "RALT";
-                case KeyCode.Semicolon: return ";";
-                case KeyCode.Quote: return "'";
-                case KeyCode.Comma: return ",";
-                case KeyCode.Period: return ".";
-                case KeyCode.Slash: return "/";
-                case KeyCode.Backslash: return "\\";
-                case KeyCode.LeftBracket: return "[";
-                case KeyCode.RightBracket: return "]";
-                case KeyCode.Minus: return "-";
-                case KeyCode.Equals: return "=";
-                case KeyCode.UpArrow: return "↑";
-                case KeyCode.DownArrow: return "↓";
-                case KeyCode.LeftArrow: return "←";
-                case KeyCode.RightArrow: return "→";
-            }
+            string label;
+            if (KeyLabels.TryGetValue(kc, out label))
+                return label;
 
             return name.Length <= 4 ? name : name.Substring(0, 4);
         }

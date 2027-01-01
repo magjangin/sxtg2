@@ -222,6 +222,28 @@ namespace sxtg2.Helpers
     /// </summary>
     public static class ConfigFileText
     {
+        // 값은 고쳐 쓸 때도 쓰므로 모두 BOM을 붙이는 인코딩이다. UTF-16 LE의 표식은 UTF-32 LE 표식의 앞부분이라 UTF-32를 먼저 본다.
+        private static readonly KeyValuePair<byte[], Encoding>[] ByteOrderMarks =
+        {
+            new KeyValuePair<byte[], Encoding>(new byte[] { 0xEF, 0xBB, 0xBF }, new UTF8Encoding(true)),
+            new KeyValuePair<byte[], Encoding>(new byte[] { 0xFF, 0xFE, 0x00, 0x00 }, new UTF32Encoding(false, true)),
+            new KeyValuePair<byte[], Encoding>(new byte[] { 0x00, 0x00, 0xFE, 0xFF }, new UTF32Encoding(true, true)),
+            new KeyValuePair<byte[], Encoding>(new byte[] { 0xFF, 0xFE }, new UnicodeEncoding(false, true)),
+            new KeyValuePair<byte[], Encoding>(new byte[] { 0xFE, 0xFF }, new UnicodeEncoding(true, true)),
+        };
+
+        private static bool StartsWith(byte[] raw, byte[] mark)
+        {
+            if (raw.Length < mark.Length)
+                return false;
+            for (int i = 0; i < mark.Length; i++)
+            {
+                if (raw[i] != mark[i])
+                    return false;
+            }
+            return true;
+        }
+
         public static string Decode(byte[] raw, out Encoding encoding)
         {
             if (raw == null || raw.Length == 0)
@@ -229,30 +251,12 @@ namespace sxtg2.Helpers
                 encoding = new UTF8Encoding(false);
                 return string.Empty;
             }
-            if (raw.Length >= 3 && raw[0] == 0xEF && raw[1] == 0xBB && raw[2] == 0xBF)
+            foreach (var bom in ByteOrderMarks)
             {
-                encoding = new UTF8Encoding(true);
-                return new UTF8Encoding(false).GetString(raw, 3, raw.Length - 3);
-            }
-            if (raw.Length >= 4 && raw[0] == 0xFF && raw[1] == 0xFE && raw[2] == 0x00 && raw[3] == 0x00)
-            {
-                encoding = new UTF32Encoding(false, true);
-                return Encoding.UTF32.GetString(raw, 4, raw.Length - 4);
-            }
-            if (raw.Length >= 4 && raw[0] == 0x00 && raw[1] == 0x00 && raw[2] == 0xFE && raw[3] == 0xFF)
-            {
-                encoding = new UTF32Encoding(true, true);
-                return new UTF32Encoding(true, false).GetString(raw, 4, raw.Length - 4);
-            }
-            if (raw.Length >= 2 && raw[0] == 0xFF && raw[1] == 0xFE)
-            {
-                encoding = new UnicodeEncoding(false, true);
-                return Encoding.Unicode.GetString(raw, 2, raw.Length - 2);
-            }
-            if (raw.Length >= 2 && raw[0] == 0xFE && raw[1] == 0xFF)
-            {
-                encoding = new UnicodeEncoding(true, true);
-                return Encoding.BigEndianUnicode.GetString(raw, 2, raw.Length - 2);
+                if (!StartsWith(raw, bom.Key))
+                    continue;
+                encoding = bom.Value;
+                return encoding.GetString(raw, bom.Key.Length, raw.Length - bom.Key.Length);
             }
             encoding = new UTF8Encoding(false);
             try

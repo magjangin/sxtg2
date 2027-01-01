@@ -20,7 +20,7 @@ namespace sxtg2.Loaders
         // 자리를 나누는 구분자. 이것이 하나라도 있으면 읽지 못한 칸도 자리를 지킨다.
         private static readonly char[] DifficultySlotSeparators = { ',', '，', '、', '/', '／', ';', '；' };
         private static readonly char[] DifficultySpaces = { ' ', '\t', '　' };
-        private static readonly char[] KeyValueSeparators = { ':', '：' };
+        private static readonly char[] KeyValueSeparators = { ':', '：', '=', '＝' };
 
         /// <summary>읽을 수 없는 난이도 칸. 그 칸만 바탕 곡의 값을 쓴다.</summary>
         public const int UnreadableLevel = -1;
