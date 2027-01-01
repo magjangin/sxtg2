@@ -365,8 +365,16 @@ namespace sxtg2.Hooks.Audio
             if (req == null)
                 return;
 
-            try { req.Abort(); } catch { }
-            try { req.Dispose(); } catch { }
+            try { req.Abort(); }
+            catch { /* 이미 끝났거나 해제된 요청이면 멈출 것이 없다 */ }
+            DisposeQuietly(req);
+        }
+
+        /// <summary>요청을 해제한다. 취소 쪽에서 먼저 해제했을 수 있어 예외는 무시한다.</summary>
+        internal static void DisposeQuietly(UnityWebRequest request)
+        {
+            try { request?.Dispose(); }
+            catch { /* 정리 실패로 다음 곡 재생을 막지 않는다 */ }
         }
 
         internal static void ReleaseClip(ref AudioClip loadedClip, AudioSource source = null)
@@ -404,7 +412,7 @@ namespace sxtg2.Hooks.Audio
             }
             catch (Exception ex)
             {
-                try { request?.Dispose(); } catch { }
+                DisposeQuietly(request);
                 MelonLogger.Warning($"{logTag} 요청 생성 실패: {ex.Message}");
                 return null;
             }
@@ -477,7 +485,7 @@ namespace sxtg2.Hooks.Audio
             {
                 if (ReferenceEquals(_activeRequest, request))
                     _activeRequest = null;
-                try { request.Dispose(); } catch { }
+                DisposeQuietly(request);
                 FinishLoading(version);
             }
         }
