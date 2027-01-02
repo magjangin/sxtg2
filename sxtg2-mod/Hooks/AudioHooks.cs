@@ -190,7 +190,7 @@ namespace sxtg2.Hooks.Audio
             }
             else
             {
-                AdjustPlaybackSpeed(videoPlayer, timeDifference, absDifference);
+                AdjustPlaybackSpeed(videoPlayer, timeDifference);
             }
         }
 
@@ -205,31 +205,23 @@ namespace sxtg2.Hooks.Audio
                 ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
         }
 
-        private static void AdjustPlaybackSpeed(VideoPlayer videoPlayer, float timeDifference, float absDifference)
+        private static void AdjustPlaybackSpeed(VideoPlayer videoPlayer, float timeDifference)
         {
             if (!videoPlayer.canSetPlaybackSpeed)
                 return;
 
-            bool isAdjusting = Mathf.Abs(videoPlayer.playbackSpeed - 1.0f) > 0.001f;
-            float threshold = isAdjusting ? 0.01f : 0.05f;
+            float currentSpeed = videoPlayer.playbackSpeed;
+            if (!BgaSyncMath.ComputeTargetPlaybackSpeed(currentSpeed, timeDifference, out float targetSpeed))
+                return;
 
-            if (absDifference > threshold)
-            {
-                float adjustmentFactor = (absDifference > 0.1f) ? 0.05f : 0.02f;
-                float targetSpeed = (timeDifference > 0) ? (1.0f - adjustmentFactor) : (1.0f + adjustmentFactor);
+            videoPlayer.playbackSpeed = targetSpeed;
+            if (ModLog.Level != ModLogLevel.Verbose)
+                return;
 
-                if (Mathf.Abs(videoPlayer.playbackSpeed - targetSpeed) > 0.001f)
-                {
-                    videoPlayer.playbackSpeed = targetSpeed;
-                    if (ModLog.Level == ModLogLevel.Verbose)
-                        ModLog.Verbose($"[BGABGMSyncHook] 소프트 동기화: 속도 {targetSpeed:F3} (차이 {timeDifference:F4})");
-                }
-            }
-            else if (isAdjusting)
-            {
-                videoPlayer.playbackSpeed = 1.0f;
+            if (Mathf.Abs(targetSpeed - 1.0f) <= 0.001f)
                 ModLog.Verbose("[BGABGMSyncHook] 동기화 안정: 속도 1.0 복귀");
-            }
+            else
+                ModLog.Verbose($"[BGABGMSyncHook] 소프트 동기화: 속도 {targetSpeed:F3} (차이 {timeDifference:F4})");
         }
     }
 

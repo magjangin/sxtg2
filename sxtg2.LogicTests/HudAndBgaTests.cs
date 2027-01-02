@@ -184,4 +184,22 @@ internal static partial class Program
         Assert.True(!BgaSyncMath.IsPastEnd(0.0, BgaSyncMath.MinKnownLength, false), "MinKnownLength 이하 길이는 모르는 값으로 봐야 합니다.");
         Assert.True(BgaSyncMath.IsPastEnd(1.0 - BgaSyncMath.EndMargin, 1.0, false), "끝 여유 경계는 끝으로 판정해야 합니다.");
     }
+
+    private static void BgaSyncMath_ComputeTargetPlaybackSpeed_FollowsHysteresis()
+    {
+        // 오차가 작으면 속도 1.0 유지
+        Assert.True(!BgaSyncMath.ComputeTargetPlaybackSpeed(1.0f, 0.03f, out _), "0.03초 오차는 속도를 바꾸지 않아야 합니다.");
+        // 오차가 0.05초 초과이면 ±2% 보정
+        Assert.True(BgaSyncMath.ComputeTargetPlaybackSpeed(1.0f, 0.07f, out float slow) && Math.Abs(slow - 0.98f) < 1e-5f, $"빠른 영상 보정 오류: {slow}");
+        Assert.True(BgaSyncMath.ComputeTargetPlaybackSpeed(1.0f, -0.07f, out float fast) && Math.Abs(fast - 1.02f) < 1e-5f, $"느린 영상 보정 오류: {fast}");
+        // 오차가 0.10초 초과이면 ±5% 보정
+        Assert.True(BgaSyncMath.ComputeTargetPlaybackSpeed(1.0f, 0.15f, out float slowBig) && Math.Abs(slowBig - 0.95f) < 1e-5f, $"큰 오차 감속 오류: {slowBig}");
+        Assert.True(BgaSyncMath.ComputeTargetPlaybackSpeed(0.98f, -0.15f, out float fastBig) && Math.Abs(fastBig - 1.05f) < 1e-5f, $"큰 오차 가속 오류: {fastBig}");
+        // 이미 보정 중일 때는 0.01초 이하로 들어와야 1.0으로 복귀(히스테리시스)
+        Assert.True(!BgaSyncMath.ComputeTargetPlaybackSpeed(0.98f, 0.03f, out _), "보정 중 0.03초 오차는 기존 보정 속도를 유지해야 합니다.");
+        Assert.True(BgaSyncMath.ComputeTargetPlaybackSpeed(0.98f, 0.005f, out float reset) && Math.Abs(reset - 1.0f) < 1e-5f, $"안정 시 1.0 복귀 오류: {reset}");
+        // 비유한 입력은 무시
+        Assert.True(!BgaSyncMath.ComputeTargetPlaybackSpeed(float.NaN, 0.2f, out _), "NaN 현재 속도는 무시해야 합니다.");
+        Assert.True(!BgaSyncMath.ComputeTargetPlaybackSpeed(1.0f, float.PositiveInfinity, out _), "무한대 차이는 무시해야 합니다.");
+    }
 }

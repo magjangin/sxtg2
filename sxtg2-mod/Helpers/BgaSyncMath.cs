@@ -19,6 +19,55 @@ namespace sxtg2.Helpers
         /// <summary>끝 판정 여유. 마지막 프레임 근처에서 되감지 않게 한다.</summary>
         public const double EndMargin = 0.05;
 
+        private const float SpeedTolerance = 0.001f;
+        private const float StartAdjustThresholdSeconds = 0.05f;
+        private const float StopAdjustThresholdSeconds = 0.01f;
+        private const float LargeDiffThresholdSeconds = 0.1f;
+        private const float SmallSpeedAdjustment = 0.02f;
+        private const float LargeSpeedAdjustment = 0.05f;
+
+        /// <summary>
+        /// 영상-BGM 시간 차이에 따라 소프트 동기화 목표 재생 속도를 계산한다.
+        /// 속도를 바꿔야 하면 true와 목표 속도(targetSpeed)를 돌려주고, 그대로 두면 false.
+        /// </summary>
+        public static bool ComputeTargetPlaybackSpeed(float currentSpeed, float timeDifference, out float targetSpeed)
+        {
+            targetSpeed = currentSpeed;
+            if (float.IsNaN(currentSpeed) || float.IsInfinity(currentSpeed) ||
+                float.IsNaN(timeDifference) || float.IsInfinity(timeDifference))
+            {
+                return false;
+            }
+
+            float absDifference = Math.Abs(timeDifference);
+            bool isAdjusting = Math.Abs(currentSpeed - 1.0f) > SpeedTolerance;
+            float threshold = isAdjusting ? StopAdjustThresholdSeconds : StartAdjustThresholdSeconds;
+
+            if (absDifference > threshold)
+            {
+                float adjustmentFactor = absDifference > LargeDiffThresholdSeconds
+                    ? LargeSpeedAdjustment
+                    : SmallSpeedAdjustment;
+                float desired = timeDifference > 0f
+                    ? 1.0f - adjustmentFactor
+                    : 1.0f + adjustmentFactor;
+                if (Math.Abs(currentSpeed - desired) > SpeedTolerance)
+                {
+                    targetSpeed = desired;
+                    return true;
+                }
+                return false;
+            }
+
+            if (isAdjusting)
+            {
+                targetSpeed = 1.0f;
+                return true;
+            }
+
+            return false;
+        }
+
         /// <summary>루프가 아닌 영상이 이미 끝났어야 하는 BGM 시점인가. 이때는 재생·탐색을 하지 않는다.</summary>
         public static bool IsPastEnd(double bgmTime, double videoLength, bool isLooping)
         {
