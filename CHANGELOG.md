@@ -3,7 +3,7 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
-## [Unreleased]
+## [1.11.3] - 2027-01-02
 
 6차 10회차 풀코스 리팩토링·안전성·성능·도구 감사(오프라인 빌드·단위 테스트 검증, 실기 게임 실행 점검은 미실시)입니다.
 

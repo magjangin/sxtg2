@@ -22,7 +22,7 @@
 ## リポジトリ構成
 
 ```text
-sxtg2-mod/              # メインの MelonLoader MOD プロジェクト（v1.11.2、C# ファイル 46 個）
+sxtg2-mod/              # メインの MelonLoader MOD プロジェクト（v1.11.3、C# ファイル 46 個）
 sxtg2.LogicTests/       # .NET 8 ロジックテスト実行プロジェクト（テスト 101 件）
 sxtg2 커스텀 리드미/    # プロジェクト・システム・ユーザー向けドキュメント
 CHANGELOG.md            # バージョンごとの変更履歴（v1.6.0 以降）

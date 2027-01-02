@@ -22,7 +22,7 @@
 ## Repository layout
 
 ```text
-sxtg2-mod/              # Main MelonLoader mod project (v1.11.2, 46 C# files)
+sxtg2-mod/              # Main MelonLoader mod project (v1.11.3, 46 C# files)
 sxtg2.LogicTests/       # .NET 8 logic test runner project (101 tests)
 sxtg2 커스텀 리드미/    # Project, system, and user documentation
 CHANGELOG.md            # Changelog by version (v1.6.0 onward)
