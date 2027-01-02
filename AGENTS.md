@@ -1,8 +1,8 @@
 # sxtg2 (AGENTS.md)
 
-Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.5 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.10.19`, 2027-01-02).
+Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.5 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.11.0`, 2027-01-02).
 2026-11-06 IL2CPP 전환 이후 현행 후속 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**이며, 이 저장소의 대상 게임 경로는 스팀 라이브러리 밖 수동 사본 `H:\Sixtar Gate STARTRAIL custom mode`(원본 버전 미확인, `Mods\sxtg2.dll`)다.
-타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 33개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 95개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
+타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 34개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 95개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
 
 ## 상시 불변식 (Invariants)
 
@@ -23,7 +23,8 @@ dotnet run --project "sxtg2.LogicTests\sxtg2.LogicTests.csproj" --configuration 
 dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
 
 # 게임을 켜서 시험 곡을 직접 치고 노트 시각 대조(약 2분, 소리·저장·서버 전송 없음, 끝나면 설정과 시험 곡을 되돌림)
-# v1.10.19: 풀코스 감사·리팩토링·단위 테스트(95개) 통과, 게임 실행 미실시(빌드+로직 테스트만 검증).
+# v1.11.0부터 화면을 넘기고 치는 일은 모드 안의 Features\SmokeTest.cs가 한다. 스크립트는 SaveCustomKey\config.txt에 SmokeTest=1만 켠다.
+# v1.11.0: 2027-01-02 PASS(183노트, 최대 오차 0.003ms, 놓친 노트 0). 시험 곡 없이 켠 경우도 실제 곡 497노트로 PASS
 # v1.10.18: 노트 183개, 시각 오차 최대 0.003ms, 놓친 노트 0개로 통과.
 # v1.10.17: 2027-01-01 게시 전 PASS(183노트, 최대 오차 0.003ms, 놓친 노트 0)
 # v1.10.11: 2026-12-30 MelonLoader 0.7.5에서 게시 전 PASS(183노트, 최대 오차 0.003ms). 플레이 동작은 v1.10.9와 같음(리팩토링)
@@ -61,7 +62,7 @@ python "tools\playtest\run.py" --dll "sxtg2-mod\bin\Release\sxtg2.dll"
 | 작업 영역 | 문서 | 포함 내용 |
 | --- | --- | --- |
 | 환경·버전·빌드·배포 | [docs/environment-and-architecture.md](docs/environment-and-architecture.md) | 게임/런타임/MelonLoader 버전, git 원격, csproj TFM, 디컴파일 경로, 릴리스·인수인계 규칙 |
-| 훅 시그니처·파이프라인 | [docs/hooks-and-pipeline.md](docs/hooks-and-pipeline.md) | Melon 특성, Harmony 패치 대상 전체 시그니처·역할, 시작 순서·주입 파이프라인, `sxtg2-mod/` C# 33개 목록 |
+| 훅 시그니처·파이프라인 | [docs/hooks-and-pipeline.md](docs/hooks-and-pipeline.md) | Melon 특성, Harmony 패치 대상 전체 시그니처·역할, 시작 순서·주입 파이프라인, `sxtg2-mod/` C# 34개 목록 |
 | 설계 의도·실패 기록 | [docs/rationale-and-dead-ends.md](docs/rationale-and-dead-ends.md) | 우회 사유(Rationale), 실게임 버그·크래시·금지 사항(Dead Ends, `파일:줄` 원문 인용) |
 | 기존 개요·변경 이력 | [README.md](README.md) · [CHANGELOG.md](CHANGELOG.md) | 프로젝트 소개 및 버전별 변경 내역 |
 | 기존 상세 리드미 | [CURRENT_STATUS.md](sxtg2%20커스텀%20리드미/CURRENT_STATUS.md) · [ARCHITECTURE.md](sxtg2%20커스텀%20리드미/00-overview/ARCHITECTURE.md) | 아키텍처, [PROJECT_OVERVIEW](sxtg2%20커스텀%20리드미/00-overview/PROJECT_OVERVIEW.md), [INSTALL_AND_LAYOUT](sxtg2%20커스텀%20리드미/01-user-guide/INSTALL_AND_LAYOUT.md), [PLAY_OVERLAY](sxtg2%20커스텀%20리드미/02-systems/PLAY_OVERLAY.md) |

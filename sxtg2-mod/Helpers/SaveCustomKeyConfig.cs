@@ -49,6 +49,9 @@ namespace sxtg2.Helpers
         public static float LaneCoverSoftness { get; set; }
         public static bool LaneCoverDebug { get; set; }
 
+        /// <summary>무인 점검(<see cref="Features.SmokeTest"/>).</summary>
+        public static bool SmokeTest { get; set; }
+
         // 페이드 인/아웃. 위치와 길이는 판정선 = 0%, 화면 끝 = 100% 기준.
         public static bool EnableFadeIn { get; set; }
         public static float FadeInStart { get; set; }
@@ -288,6 +291,9 @@ namespace sxtg2.Helpers
                 {
                     Bool("LaneCoverDebug", () => LaneCoverDebug, v => LaneCoverDebug = v,
                         "서든/히든/페이드 계산선을 화면에 그림 (빨강 = 판정선, 하늘색 = 가림 경계, 연두 = 페이드가 끝나는 곳). 확인이 끝나면 0으로"),
+                    Bool("SmokeTest", () => SmokeTest, v => SmokeTest = v,
+                        "무인 점검: 1로 두고 게임을 켜면 소리 없이 커스텀 곡 하나를 스스로 플레이하고 로그에 [SmokeTest] PASS/FAIL을 남김. 기록은 저장되지 않음",
+                        "모드가 잘 도는지 볼 때만 켜고, 다 보았으면 0으로. 다른 설정과 달리 게임을 켤 때만 읽습니다."),
                 }
             },
         };
@@ -352,6 +358,7 @@ namespace sxtg2.Helpers
             HiddenPercent = 0f;
             LaneCoverSoftness = 24f;
             LaneCoverDebug = false;
+            SmokeTest = false;
 
             EnableFadeIn = false;
             FadeInStart = 100f;

@@ -74,6 +74,7 @@
     <Compile Include="Features\JudgmentLabel.cs" />
     <Compile Include="Features\KeyViewerFeature.cs" />
     <Compile Include="Features\MusicSelectFeature.cs" />
+    <Compile Include="Features\SmokeTest.cs" />
     <Compile Include="Helpers\BgaSyncMath.cs" />
     <Compile Include="Helpers\ConfigValueParser.cs" />
     <Compile Include="Helpers\LaneCoverBand.cs" />

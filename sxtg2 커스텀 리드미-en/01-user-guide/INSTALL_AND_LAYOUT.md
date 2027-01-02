@@ -181,6 +181,7 @@ All positions are measured with **judgment line = 0%, top screen edge where note
 | `CustomMarathon` | `0` | Custom Song Marathon: Enter on result screen starts the next custom song immediately, returning to list after playing every song once (Section 7). Alias `EnableCustomMarathon` |
 | `CustomMarathonAutoNext` | `0` | Seconds on result screen before auto-advancing during marathon (0 = only when Enter is pressed) |
 | `LaneCoverDebug` | `0` | Draws Sudden/Hidden/Fade guide lines on screen (red = judgment line, cyan = cover edge, lime = fade end) |
+| `SmokeTest` | `0` | Unattended check. Set to 1 and start the game: with the sound muted it plays one custom song by itself through to the result screen and logs `[SmokeTest] PASS`/`FAIL`. Nothing is saved. Set it back to 0 afterwards (read only at game start) |
 
 - **`Sudden`/`Hidden`/`FadeIn`/`FadeOut` reset to 0 (off) every time the game starts.** When the mod loads, it resets both in-memory values and those lines in `config.txt` to 0 (preserving all other lines, comments, encoding, and line endings). Fade positions and lengths (`FadeInStart`, etc.) are preserved, so toggling `FadeIn=1` after launching applies from the next song for that session.
 - For JudgmentBar/KeyViewer display rules and behavior, see `02-systems/PLAY_OVERLAY.md`.
