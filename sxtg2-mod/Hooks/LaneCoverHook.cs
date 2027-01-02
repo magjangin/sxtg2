@@ -225,86 +225,73 @@ namespace sxtg2.Hooks
             if (!TryGetLaneDistances(state.Root, cam, judgeWorld, upWorld, band, out var lane))
                 return false;
 
-            bool hasHidden = band.HasNear;
-            bool hasSudden = band.HasFar;
-            Vector3 nearWorld = judgeWorld + upWorld * lane.Near;
-            Vector3 farWorld = judgeWorld + upWorld * lane.Far;
-
             // 여기부터는 RectMask2D가 실제로 쓰는 캔버스·사각형 기준(Clipping.FindCullAndClipWorldRect와 같은 계산).
-            float nearY = canvasSpace.InverseTransformPoint(nearWorld).y;
-            float farY = canvasSpace.InverseTransformPoint(farWorld).y;
+            // 경계마다 흐림 폭: 페이드 구간이 있으면 그 길이의 2배(셰이더는 softness/2 안쪽에서 알파 1), 없으면 LaneCoverSoftness.
+            var hidden = new CoverEdge(canvasSpace, band.HasNear, band.NearFades, judgeWorld + upWorld * lane.Near, judgeWorld + upWorld * lane.NearOpaque);
+            var sudden = new CoverEdge(canvasSpace, band.HasFar, band.FarFades, judgeWorld + upWorld * lane.Far, judgeWorld + upWorld * lane.FarOpaque);
             bool upward = canvasSpace.InverseTransformVector(upWorld).y > 0f;
-            bool hasLower = upward ? hasHidden : hasSudden;
-            bool hasUpper = upward ? hasSudden : hasHidden;
-            float lower = upward ? nearY : farY;
-            float upper = upward ? farY : nearY;
+            CoverEdge lower = upward ? hidden : sudden;
+            CoverEdge upper = upward ? sudden : hidden;
             Rect maskRect = state.Mask.canvasRect;
 
             // RectMask2D는 클립 띠가 자기 사각형과 겹치지 않으면 자식을 전부 컬링한다. 그럴 바엔 가리지 않는다.
-            float clipBottom = hasLower ? lower : maskRect.yMin - Unbounded;
-            float clipTop = hasUpper ? upper : maskRect.yMax + Unbounded;
+            float clipBottom = lower.Present ? lower.Y : maskRect.yMin - Unbounded;
+            float clipTop = upper.Present ? upper.Y : maskRect.yMax + Unbounded;
             if (clipTop <= maskRect.yMin || clipBottom >= maskRect.yMax || clipTop <= clipBottom)
             {
                 LogFailureOnce($"보이는 띠({clipBottom:0.#} ~ {clipTop:0.#})가 노트 사각형({maskRect.yMin:0.#} ~ {maskRect.yMax:0.#})과 겹치지 않아 가리지 않습니다.");
                 return false;
             }
 
-            // 경계마다 흐림 폭: 페이드 구간이 있으면 그 길이의 2배(셰이더는 softness/2 안쪽에서 알파 1), 없으면 LaneCoverSoftness.
-            Vector3 nearFadeWorld = judgeWorld + upWorld * lane.NearOpaque;
-            Vector3 farFadeWorld = judgeWorld + upWorld * lane.FarOpaque;
-            bool hiddenFades = band.NearFades;
-            bool suddenFades = band.FarFades;
-            RecordDebug(maskCanvas, judgeWorld, space, shortNote,
-                nearWorld, farWorld, nearFadeWorld, farFadeWorld,
-                hasHidden, hasSudden, hasHidden && hiddenFades, hasSudden && suddenFades);
-            LogJudgeLine(cam, lane.JudgeScreenY, band, nearWorld, farWorld, nearFadeWorld, farFadeWorld, shortNote);
+            RecordDebug(maskCanvas, judgeWorld, space, shortNote, hidden, sudden);
+            LogJudgeLine(cam, lane.JudgeScreenY, band, hidden, sudden, shortNote);
 
-            clip = CreateClipResult(
-                canvasSpace, headWorld, nearY, farY, nearFadeWorld, farFadeWorld,
-                lower, upper, maskRect, hasLower, hasUpper, hasHidden, hasSudden, hiddenFades, suddenFades);
+            float softness = ComputeSoftness(canvasSpace, headWorld, hidden, sudden);
+            clip = new ClipResult(
+                new Vector4(
+                    -Unbounded,
+                    lower.Present ? lower.Y - maskRect.yMin : -Unbounded,
+                    -Unbounded,
+                    upper.Present ? maskRect.yMax - upper.Y : -Unbounded),
+                Mathf.RoundToInt(Mathf.Clamp(softness, 0f, MaxSoftness)));
             return true;
         }
 
-        private static ClipResult CreateClipResult(
-            Transform canvasSpace, Vector3 headWorld, float nearY, float farY,
-            Vector3 nearFadeWorld, Vector3 farFadeWorld,
-            float lower, float upper, Rect maskRect,
-            bool hasLower, bool hasUpper, bool hasHidden, bool hasSudden, bool hiddenFades, bool suddenFades)
+        private static float ComputeSoftness(Transform canvasSpace, Vector3 headWorld, in CoverEdge hidden, in CoverEdge sudden)
         {
-            float softness = ComputeSoftness(
-                canvasSpace, headWorld, nearY, farY, nearFadeWorld, farFadeWorld,
-                hasHidden, hasSudden, hiddenFades, suddenFades);
-            return new ClipResult(
-                new Vector4(
-                    -Unbounded,
-                    hasLower ? lower - maskRect.yMin : -Unbounded,
-                    -Unbounded,
-                    hasUpper ? maskRect.yMax - upper : -Unbounded),
-                Mathf.RoundToInt(Mathf.Clamp(softness, 0f, MaxSoftness)));
-        }
-
-        private static float ComputeSoftness(
-            Transform canvasSpace, Vector3 headWorld, float nearY, float farY,
-            Vector3 nearFadeWorld, Vector3 farFadeWorld,
-            bool hasHidden, bool hasSudden, bool hiddenFades, bool suddenFades)
-        {
-            float hiddenSoftness = hiddenFades
-                ? 2f * Mathf.Abs(canvasSpace.InverseTransformPoint(nearFadeWorld).y - nearY)
-                : SaveCustomKeyConfig.LaneCoverSoftness;
-            float suddenSoftness = suddenFades
-                ? 2f * Mathf.Abs(canvasSpace.InverseTransformPoint(farFadeWorld).y - farY)
-                : SaveCustomKeyConfig.LaneCoverSoftness;
-
             // softness는 위아래 경계에 똑같이 걸려서 경계마다 따로 줄 수 없다. 마스크는 노트마다 따로 있으니
             // 노트 머리가 가까운 쪽 경계의 폭을 쓴다. 머리는 한 번에 한 경계 근처에만 있으므로 머리가 드러나고 사라지는 건
             // 정확하다. 두 경계에 동시에 걸칠 만큼 긴 홀드 몸통만 먼 쪽 경계의 흐림 폭이 달라질 수 있다.
-            if (!hasSudden)
-                return hiddenSoftness;
-            if (!hasHidden)
-                return suddenSoftness;
+            if (!sudden.Present)
+                return hidden.Softness(canvasSpace);
+            if (!hidden.Present)
+                return sudden.Softness(canvasSpace);
 
             float headY = canvasSpace.InverseTransformPoint(headWorld).y;
-            return Mathf.Abs(headY - nearY) <= Mathf.Abs(headY - farY) ? hiddenSoftness : suddenSoftness;
+            return (Mathf.Abs(headY - hidden.Y) <= Mathf.Abs(headY - sudden.Y) ? hidden : sudden).Softness(canvasSpace);
+        }
+
+        /// <summary>보이는 띠의 한쪽 경계(판정선 쪽 = 히든·페이드 아웃, 화면 끝 쪽 = 서든·페이드 인).</summary>
+        private readonly struct CoverEdge
+        {
+            public readonly bool Present;       // 이쪽을 가리는가
+            public readonly bool Fades;         // 서서히 가리는가
+            public readonly Vector3 World;      // 완전히 안 보이기 시작하는 곳
+            public readonly Vector3 FadeWorld;  // 완전히 보이기 시작하는 곳(Fades일 때만 뜻이 있다)
+            public readonly float Y;            // World의 캔버스 y
+
+            public CoverEdge(Transform canvasSpace, bool present, bool fades, Vector3 world, Vector3 fadeWorld)
+            {
+                Present = present;
+                Fades = fades;
+                World = world;
+                FadeWorld = fadeWorld;
+                Y = canvasSpace.InverseTransformPoint(world).y;
+            }
+
+            public float Softness(Transform canvasSpace) => Fades
+                ? 2f * Mathf.Abs(canvasSpace.InverseTransformPoint(FadeWorld).y - Y)
+                : SaveCustomKeyConfig.LaneCoverSoftness;
         }
 
         private readonly struct LaneDistances
