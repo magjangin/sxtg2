@@ -4,6 +4,8 @@ Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoa
 2026-11-06 IL2CPP 전환 이후 현행 후속 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**이며, 이 저장소의 대상 게임 경로는 스팀 라이브러리 밖 수동 사본 `H:\Sixtar Gate STARTRAIL custom mode`(원본 버전 미확인, `Mods\sxtg2.dll`)다.
 타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 34개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 96개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
 
+> **게시 대기 (2027-01-02):** `v1.11.1`은 코드만 `main`에 있다. 빌드와 오프라인 시험은 통과했지만 게임 점검을 못 해서 태그·릴리스·설치본 교체를 하지 않았다. 지금 게시본은 `v1.11.0`이다. 게임 점검을 통과한 DLL을 다시 빌드하지 말고 그대로 게시한 뒤 이 줄을 지울 것.
+
 ## 상시 불변식 (Invariants)
 
 1. **레거시 Mono 전용 및 사전 확인:** 이 레포는 Mono 전용이며, 작업 전 대상 설치본 `.acf`의 `buildid` 변경 여부를 먼저 확인하고 달라졌으면 훅 시그니처부터 재검증한다.
