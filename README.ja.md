@@ -23,7 +23,7 @@
 
 ```text
 sxtg2-mod/              # メインの MelonLoader MOD プロジェクト（v1.11.0、C# ファイル 34 個）
-sxtg2.LogicTests/       # .NET 8 ロジックテスト実行プロジェクト（テスト 87 件）
+sxtg2.LogicTests/       # .NET 8 ロジックテスト実行プロジェクト（テスト 95 件）
 sxtg2 커스텀 리드미/    # プロジェクト・システム・ユーザー向けドキュメント
 CHANGELOG.md            # バージョンごとの変更履歴（v1.6.0 以降）
 sxtg2.sln               # Visual Studio ソリューション

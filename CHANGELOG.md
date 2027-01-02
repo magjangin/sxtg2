@@ -12,6 +12,22 @@
 ### 변경
 - 처음 켤 때 설정 파일에 `SmokeTest` 항목이 더해집니다. 쓰던 값은 그대로이고 이전 파일은 `config.txt.bak`으로 남습니다.
 
+## [1.10.19] - 2027-01-02
+
+4차 풀코스 감사(6회차 실행, 5~6회차 연속 실질 변경 없음 조기 종료)·리팩토링·단위 테스트 보강입니다.
+
+### 수정
+- **전각 `％` 숫자 설정 버그 수정 (`SaveCustomKeyConfig.cs`):** `Number()` 설정 파싱 시 `ToHalfWidth`를 먼저 적용해 `30％`, `３０％` 같은 전각 퍼센트 기호가 기본값(0)으로 초기화되던 문제를 수정했습니다.
+- **Unity `gameObject` 생존 가드·마라톤 방어 (`MusicSelectFeature.cs`, `AudioHooks.cs`, `GameplayHooks.cs`, `CustomMarathonFeature.cs`):** 프리뷰/BGA의 `gameObject == null` 가드, `CustomMarathon.Prepare`의 빈 ID 제외, `Update`의 `BackToMusicSelect` 누락 시 경고 후 중단, `DrawLoadingBanner`의 인덱스 범위 가드를 추가했습니다.
+- **개발 도구 수정 (`tools/CsOutlineGenerator/Program.cs`, `tools/method_length_scan.py`):** `IsOrHolds`의 드라이브 루트(`C:\`, `H:\`) 이중 구분자 버그를 수정하고, `method_length_scan.py`가 대상 폴더 및 `--threshold`·`--limit` 인자를 받도록 개선했습니다.
+
+### 리팩토링
+- **`TryParseSideSetting` 표 통합 (`ConfigValueParser.cs`, `SaveCustomKeyConfig.Parsing.cs`):** `JudgmentBarSide` 해석을 `SideNames` 사전 표 기반의 순수 메서드로 통합해 `ShapeNames`·`ColorKeywords`와 패턴을 맞췄습니다.
+
+### 테스트·검증
+- `sxtg2.LogicTests` 단위 테스트 8건 추가(87 → 95개, 실패 0개): `TryParseSideSetting`, `BmsControlFlow`(고정/중첩/미종료/불일치), 3자리 `#WAV`·`#BPM`·`#STOP`+변박 복합, 3연속 게이트, 한 마디 복수 16진 변속, `TrackInfo` 구분자 보존·빈/없는 폴더, `SharedFile.ListSongFiles` 정규화 정렬·부속 필터.
+- Release/Debug x64 빌드, `CsOutlineGenerator`, `playtest` 빌드 모두 경고 0·오류 0. **게임 실행 확인은 하지 않았습니다.**
+
 ## [1.10.18] - 2027-01-02
 
 리팩토링 중심이며 플레이 동작은 그대로입니다.
