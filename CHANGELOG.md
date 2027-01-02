@@ -3,6 +3,24 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [Unreleased]
+
+6차 10회차 풀코스 리팩토링·안전성·성능·도구 감사(오프라인 빌드·단위 테스트 검증, 실기 게임 실행 점검은 미실시)입니다.
+
+### 리팩토링
+- **대형 유틸 파일 역할별 분리 (r1, r4):** `ConfigValueParser.cs`에서 `ConfigFileText.cs`·`SharedFile.cs`·`AtomicFile.cs`를, `ModHelpers.cs`에서 `ModLog.cs`·`ThumbnailLoader.cs`를 별도 파일로 분리했습니다(C# 39 → 46개).
+- **순수 로직 분리 및 단위 테스트 확충 (r2, r3):** `KeyLabelFormatter.cs`(키뷰어 라벨 포맷)와 `CustomNoteRules.cs`(커스텀 노트 타입 판별·스프라이트 탐색 우선순위)를 Unity 비의존 순수 모듈로 분리하고 단위 테스트 2건을 추가했습니다(99 → 101개).
+- **긴 메서드 단계별 분리 (r5, r6, r7, r8):** `CustomNoteSkinFeature.cs`, `LaneCoverHook.cs`(`AttachCoverState`, `TryBuildClipResult`), `AudioHooks.cs`(`ApplySyncCorrection`, `ConfigureAndPrepareVideoPlayer`), `SaveCustomKeyConfig.IO.cs`(`ApplyLoadedConfigLines`), `BmsParser.cs`(`TryGetCachedResult`, `StoreCachedResult`), `Main.cs`(`InitializeCoreServices`, `ApplyPatches`, `RegisterSceneTracking`), `JudgeAndScoreHooks.cs`(`CollectMatchingMethods`)를 분리해 `sxtg2-mod` 내 40줄 이상 메서드를 0개로 줄였습니다.
+- **도구 정리 (r10):** `tools/CsOutlineGenerator/Program.cs`의 접근자 제거 중복 로직을 `CreateExpressionGetter`/`StripAccessorList`로 통합했습니다.
+
+### 수정·성능
+- **예외·화면 크기·비유한 값 방어 (r8):** `KeyViewer.Draw`·`JudgmentBar.DrawJudgmentBar`의 화면 크기 `<= 0` 가드, `CustomNoteSpriteLoader.Initialize` 폴더 생성 예외 격리, `NoteSpeedChaosHook.ApplyHoldMultiplier`의 `maskCenterY`/`tailY` 비유한 값 가드를 보강했습니다.
+- **할당·정렬 최적화 (r9):** `BmsParser.FindBaseBpm`의 `Split` 할당을 `IndexOfAny` 기반으로 제거하고, `CustomChartInjector.ClearLaneData`의 빈 `unfinished` 리스트 할당과 `PairHoldNotes`의 단건 정렬을 생략했습니다.
+- **스캔 도구 버그 수정 (r10):** `tools/method_length_scan.py`의 `strip_line_comment`가 이스케이프 따옴표(`\"`, `\'`)·축자 문자열(`@"..."`)과 문자열 내부 중괄호를 올바르게 처리하도록 수정했습니다.
+
+### 확인
+- 오프라인 빌드·단위 테스트 검증(이번 회차 실기 게임 실행 점검은 미실시): Release x64(`/p:TreatWarningsAsErrors=true`) 경고 0·오류 0, `CsOutlineGenerator` 경고 0·오류 0, `sxtg2.LogicTests` 101개 전체 통과(실패 0).
+
 ## [1.11.2] - 2027-01-02
 
 5차 10회차 풀코스 리팩토링·안전성·성능 감사(오프라인 빌드·단위 테스트 검증, 실기 게임 실행 점검은 미실시)입니다.
