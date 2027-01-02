@@ -87,6 +87,7 @@
     <Compile Include="Helpers\SaveCustomKeyConfig.cs" />
     <Compile Include="Helpers\SaveCustomKeyConfig.IO.cs" />
     <Compile Include="Helpers\SaveCustomKeyConfig.Parsing.cs" />
+    <Compile Include="Hooks\AudioFileResolvers.cs" />
     <Compile Include="Hooks\AudioHooks.cs" />
     <Compile Include="Hooks\GameplayHooks.cs" />
     <Compile Include="Hooks\JudgeAndScoreHooks.cs" />
