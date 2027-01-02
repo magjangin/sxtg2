@@ -30,6 +30,12 @@ namespace sxtg2.Hooks
             if (!(___playTrack is CustomTrackData customTrack))
                 return;
 
+            TryInjectCustomChart(_bms, customTrack);
+            TryReplaceCustomMedia(__instance, customTrack, ___bgaPlayer, ___defaultBGAcanvas);
+        }
+
+        private static void TryInjectCustomChart(SXGTData bms, CustomTrackData customTrack)
+        {
             try
             {
                 var chart = BmsParser.ParseBmsFileWithStatistics(customTrack.BmsPath);
@@ -41,30 +47,37 @@ namespace sxtg2.Hooks
                 else
                 {
                     CustomChartInjector.SetParsedChart(chart);
-                    CustomChartInjector.InjectBmsNotesToLaneData(_bms);
+                    CustomChartInjector.InjectBmsNotesToLaneData(bms);
                 }
             }
             catch (Exception ex)
             {
                 MelonLogger.Error($"[ManagerPlayHook] 커스텀 차트 주입 실패: {ex}");
             }
+        }
 
+        private static void TryReplaceCustomMedia(
+            ManagerPlay manager,
+            CustomTrackData customTrack,
+            VideoPlayer bgaPlayer,
+            GameObject defaultBgaCanvas)
+        {
             try
             {
                 BGMPlayerHook.ResetReplacementFlag();
-                if (__instance != null)
-                    BGMPlayerHook.ReplacePlaySceneBGM(__instance.bgm, customTrack.AlbumFolder);
+                if (manager != null)
+                    BGMPlayerHook.ReplacePlaySceneBGM(manager.bgm, customTrack.AlbumFolder);
 
                 BGAPlayerHook.ResetReplacementFlag();
                 var userData = UserAccountModule.Instance != null ? UserAccountModule.Instance.userData : null;
                 if (userData != null &&
                     userData.bgaMode == BGAMode.ON &&
-                    BGAPlayerHook.ReplacePlaySceneBGA(___bgaPlayer, customTrack.AlbumFolder))
+                    BGAPlayerHook.ReplacePlaySceneBGA(bgaPlayer, customTrack.AlbumFolder))
                 {
-                    if (___bgaPlayer != null && ___bgaPlayer.gameObject != null)
-                        ___bgaPlayer.gameObject.SetActive(true);
-                    if (___defaultBGAcanvas != null)
-                        ___defaultBGAcanvas.SetActive(false);
+                    if (bgaPlayer != null && bgaPlayer.gameObject != null)
+                        bgaPlayer.gameObject.SetActive(true);
+                    if (defaultBgaCanvas != null)
+                        defaultBgaCanvas.SetActive(false);
                 }
             }
             catch (Exception ex)
