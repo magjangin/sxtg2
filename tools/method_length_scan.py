@@ -13,20 +13,54 @@ METHOD_START = re.compile(
 
 
 def strip_line_comment(line: str) -> str:
-    in_sq = in_dq = False
+    in_sq = in_dq = verbatim = False
     out = []
     i = 0
-    while i < len(line):
+    n = len(line)
+    while i < n:
         c = line[i]
-        if not in_dq and not in_sq and c == "/" and i + 1 < len(line) and line[i + 1] == "/":
-            break
-        if c == '"' and not in_sq:
-            if in_dq and i > 0 and line[i - 1] == "@":
-                pass
-            in_dq = not in_dq
-        elif c == "'" and not in_dq:
-            in_sq = not in_sq
-        out.append(c)
+        if not in_dq and not in_sq:
+            if c == "/" and i + 1 < n and line[i + 1] == "/":
+                break
+            if c == "@" and i + 1 < n and line[i + 1] == '"':
+                in_dq = True
+                verbatim = True
+                i += 2
+                continue
+            if c == '"':
+                in_dq = True
+                verbatim = False
+                i += 1
+                continue
+            if c == "'":
+                in_sq = True
+                i += 1
+                continue
+            out.append(c)
+            i += 1
+            continue
+
+        if in_dq:
+            if verbatim:
+                if c == '"' and i + 1 < n and line[i + 1] == '"':
+                    i += 2
+                    continue
+                if c == '"':
+                    in_dq = False
+                    verbatim = False
+            elif c == "\\" and i + 1 < n:
+                i += 2
+                continue
+            elif c == '"':
+                in_dq = False
+            i += 1
+            continue
+
+        if c == "\\" and i + 1 < n:
+            i += 2
+            continue
+        if c == "'":
+            in_sq = False
         i += 1
     return "".join(out)
 

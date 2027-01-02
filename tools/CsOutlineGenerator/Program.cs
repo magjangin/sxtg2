@@ -173,21 +173,32 @@ namespace CsOutlineGenerator
             return base.VisitDestructorDeclaration(stripped);
         }
 
+        private static AccessorListSyntax CreateExpressionGetter()
+        {
+            var getter = SyntaxFactory.AccessorDeclaration(SyntaxKind.GetAccessorDeclaration)
+                .WithSemicolonToken(Semicolon);
+            return SyntaxFactory.AccessorList(SyntaxFactory.SingletonList(getter));
+        }
+
+        private static AccessorListSyntax StripAccessorList(AccessorListSyntax accessorList)
+        {
+            var accessors = accessorList.Accessors.Select(a =>
+                a.WithBody(null)
+                 .WithExpressionBody(null)
+                 .WithSemicolonToken(Semicolon));
+            return SyntaxFactory.AccessorList(SyntaxFactory.List(accessors));
+        }
+
         // 프로퍼티: 식 바디 제거 및 게터/세터 바디 제거
         public override SyntaxNode? VisitPropertyDeclaration(PropertyDeclarationSyntax node)
         {
             // 화살표 식 프로퍼티 (public int X => _x;) -> public int X { get; }
             if (node.ExpressionBody != null)
             {
-                var getter = SyntaxFactory.AccessorDeclaration(SyntaxKind.GetAccessorDeclaration)
-                    .WithSemicolonToken(Semicolon);
-
-                var accessorList = SyntaxFactory.AccessorList(SyntaxFactory.SingletonList(getter));
-
                 var rewritten = node
                     .WithExpressionBody(null)
                     .WithSemicolonToken(default)
-                    .WithAccessorList(accessorList);
+                    .WithAccessorList(CreateExpressionGetter());
 
                 return base.VisitPropertyDeclaration(rewritten);
             }
@@ -195,13 +206,7 @@ namespace CsOutlineGenerator
             // 블록 접근자 (get { ... } set { ... }) -> get; set;
             if (node.AccessorList != null)
             {
-                var accessors = node.AccessorList.Accessors.Select(a =>
-                    a.WithBody(null)
-                     .WithExpressionBody(null)
-                     .WithSemicolonToken(Semicolon)
-                );
-
-                var rewritten = node.WithAccessorList(SyntaxFactory.AccessorList(SyntaxFactory.List(accessors)));
+                var rewritten = node.WithAccessorList(StripAccessorList(node.AccessorList));
                 return base.VisitPropertyDeclaration(rewritten);
             }
 
@@ -213,26 +218,17 @@ namespace CsOutlineGenerator
         {
             if (node.ExpressionBody != null)
             {
-                var getter = SyntaxFactory.AccessorDeclaration(SyntaxKind.GetAccessorDeclaration)
-                    .WithSemicolonToken(Semicolon);
-
                 var rewritten = node
                     .WithExpressionBody(null)
                     .WithSemicolonToken(default)
-                    .WithAccessorList(SyntaxFactory.AccessorList(SyntaxFactory.SingletonList(getter)));
+                    .WithAccessorList(CreateExpressionGetter());
 
                 return base.VisitIndexerDeclaration(rewritten);
             }
 
             if (node.AccessorList != null)
             {
-                var accessors = node.AccessorList.Accessors.Select(a =>
-                    a.WithBody(null)
-                     .WithExpressionBody(null)
-                     .WithSemicolonToken(Semicolon)
-                );
-
-                var rewritten = node.WithAccessorList(SyntaxFactory.AccessorList(SyntaxFactory.List(accessors)));
+                var rewritten = node.WithAccessorList(StripAccessorList(node.AccessorList));
                 return base.VisitIndexerDeclaration(rewritten);
             }
 
@@ -244,13 +240,7 @@ namespace CsOutlineGenerator
         {
             if (node.AccessorList != null)
             {
-                var accessors = node.AccessorList.Accessors.Select(a =>
-                    a.WithBody(null)
-                     .WithExpressionBody(null)
-                     .WithSemicolonToken(Semicolon)
-                );
-
-                var rewritten = node.WithAccessorList(SyntaxFactory.AccessorList(SyntaxFactory.List(accessors)));
+                var rewritten = node.WithAccessorList(StripAccessorList(node.AccessorList));
                 return base.VisitEventDeclaration(rewritten);
             }
 
