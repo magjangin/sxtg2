@@ -3,6 +3,25 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [Unreleased]
+
+5차 10회차 풀코스 리팩토링·안전성·성능 감사(오프라인 빌드·단위 테스트 검증, 실기 게임 실행 점검은 미실시)입니다.
+
+### 리팩토링
+- **순수 로직 분리 및 단위 테스트 확충 (r1, r2, r7):** `BgaSyncMath.ComputeTargetPlaybackSpeed`, `CustomTrackRules`(안정 ID·난이도 배열·앨범 폴더 필터, OS 독립 구분자 처리), `ColorParser`(키워드·쉼표 RGBA 파서)를 순수 모듈로 분리하고 단위 테스트 3건을 추가했습니다(96 → 99개).
+- **대형 파일·긴 메서드 분리 (r2, r3, r4, r5, r6, r9, r10):**
+  - `JudgmentBarFeature.cs` → `JudgmentBarFeature.Rendering.cs` (`partial class JudgmentBar`, 텍스처 생성 예외 시 `Destroy` 누수 방지 포함)
+  - `CustomMarathonFeature.cs` → `CustomMarathonFeature.Overlay.cs` (`partial class CustomMarathon`, `UpcomingAfter` null 가드 포함) + `Prepare` 헬퍼 분리
+  - `AudioHooks.cs` → `AudioFileResolvers.cs` (`BgaFileResolver`, `BgmFileResolver`)
+  - `MusicSelectFeature.cs` 프리뷰 메서드(`PlayPreviewPrefix`, `LoadAndPlayPreview`), `GameplayHooks.cs`(`FetchBMSToModulesPrefix`), `TrackInfoParser.cs`(`FindTrackInfoFile`, `ParseDifficulties`), `SaveCustomKeyConfig.cs`(`ResetToDefaults`), `BmsParser.Timeline.Build.cs`(`Build`)를 단계별 헬퍼로 분리했습니다.
+
+### 수정·성능
+- **null·범위 방어 보강 (r8):** `SmokeTest.cs`의 `RG_SceneManager`·`laneData`·빈 레인 방어, `NoteVisualHooks.cs`(`NoteSpeedChaosHook.GetMultiplier`)의 `transform` null 가드, `CustomMarathonFeature.cs`(`StartTrack`)의 `_run == null` 경고 문구 정합성을 보강했습니다.
+- **노트 짝짓기 할당 최적화 (r9):** `BmsParser.Notes.cs`(`PairHoldNotes`)의 LINQ `GroupBy`/`OrderBy`를 안정 순서 보존 딕셔너리 그룹핑·인덱스 정렬로 전환했습니다.
+
+### 확인
+- 오프라인 빌드·단위 테스트 검증(이번 회차 실기 게임 실행 점검은 미실시): Release x64(`/p:TreatWarningsAsErrors=true`) 경고 0·오류 0, `sxtg2.LogicTests` 99개 전체 통과(실패 0).
+
 ## [1.11.1] - 2027-01-02
 
 ### 수정
