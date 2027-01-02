@@ -24,6 +24,7 @@
     <Compile Include="..\sxtg2-mod\Helpers\ConfigFileText.cs" Link="UnderTest\ConfigFileText.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\ConfigValueParser.cs" Link="UnderTest\ConfigValueParser.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\CustomTrackRules.cs" Link="UnderTest\CustomTrackRules.cs" />
+    <Compile Include="..\sxtg2-mod\Helpers\KeyLabelFormatter.cs" Link="UnderTest\KeyLabelFormatter.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\BgaSyncMath.cs" Link="UnderTest\BgaSyncMath.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\SharedFile.cs" Link="UnderTest\SharedFile.cs" />
   </ItemGroup>

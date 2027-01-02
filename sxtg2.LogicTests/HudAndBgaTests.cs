@@ -202,4 +202,21 @@ internal static partial class Program
         Assert.True(!BgaSyncMath.ComputeTargetPlaybackSpeed(float.NaN, 0.2f, out _), "NaN 현재 속도는 무시해야 합니다.");
         Assert.True(!BgaSyncMath.ComputeTargetPlaybackSpeed(1.0f, float.PositiveInfinity, out _), "무한대 차이는 무시해야 합니다.");
     }
+
+    private static void KeyLabelFormatter_FormatsSpecialDigitsAndTruncates()
+    {
+        foreach (var (keyName, expected) in new[]
+        {
+            (null, "-"), ("", "-"), ("None", "-"),
+            ("Alpha0", "0"), ("Alpha9", "9"), ("Alpha12", "Alph"),
+            ("Keypad1", "#1"), ("KeypadEnter", "#Enter"),
+            ("Space", "SPC"), ("LeftShift", "LSFT"), ("RightControl", "RCTL"),
+            ("Semicolon", ";"), ("UpArrow", "↑"), ("LeftBracket", "["),
+            ("A", "A"), ("F12", "F12"), ("Home", "Home"), ("Escape", "Esca"),
+        })
+        {
+            string got = KeyLabelFormatter.Format(keyName);
+            Assert.True(got == expected, $"{keyName ?? "(null)"} → '{got}' (기대 '{expected}')");
+        }
+    }
 }
