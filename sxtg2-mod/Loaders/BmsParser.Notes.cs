@@ -1,6 +1,5 @@
 using System.Collections.Generic;
 using System.Globalization;
-using System.Linq;
 
 namespace sxtg2.Loaders
 {
@@ -120,13 +119,35 @@ namespace sxtg2.Loaders
         }
 
         private static void PairHoldNotes(
-            IEnumerable<ParsedNote> notes,
+            List<ParsedNote> notes,
             ParseStatistics statistics)
         {
-            foreach (var laneGroup in notes.GroupBy(note => note.Lane))
+            var lanes = new Dictionary<int, List<(ParsedNote Note, int Order)>>();
+            for (int i = 0; i < notes.Count; i++)
             {
-                var ordered = laneGroup.OrderBy(note => note.Time).ToList();
-                PairLaneHoldNotes(laneGroup.Key, ordered, statistics);
+                var note = notes[i];
+                if (!lanes.TryGetValue(note.Lane, out var bucket))
+                {
+                    bucket = new List<(ParsedNote, int)>();
+                    lanes[note.Lane] = bucket;
+                }
+                bucket.Add((note, i));
+            }
+
+            foreach (var pair in lanes)
+            {
+                var bucket = pair.Value;
+                bucket.Sort((left, right) =>
+                {
+                    int cmp = left.Note.Time.CompareTo(right.Note.Time);
+                    return cmp != 0 ? cmp : left.Order.CompareTo(right.Order);
+                });
+
+                var ordered = new List<ParsedNote>(bucket.Count);
+                for (int i = 0; i < bucket.Count; i++)
+                    ordered.Add(bucket[i].Note);
+
+                PairLaneHoldNotes(pair.Key, ordered, statistics);
             }
         }
 

@@ -52,11 +52,30 @@ namespace sxtg2.Loaders
                 }
 
                 var startBeats = BuildMeasureStartBeats(events.MeasureLengths, events.MaxMeasure);
+                BuildBpmChanges(
+                    events.Bpms, startBeats, events.MeasureLengths, resolvedBaseBpm,
+                    out double[] changeBeats, out double[] changeBpms, out double[] changeSeconds);
+                BuildStops(
+                    events.Stops, startBeats, events.MeasureLengths, resolvedBaseBpm, changeBeats, changeBpms,
+                    out double[] stopBeats, out double[] stopPrefixSeconds);
 
-                var changes = ToBeats(events.Bpms, startBeats, events.MeasureLengths);
-                var changeBeats = new double[changes.Count];
-                var changeBpms = new double[changes.Count];
-                var changeSeconds = new double[changes.Count];
+                return new BmsTimeline(resolvedBaseBpm, isConstantBpm: false, events.MeasureLengths, events.MaxMeasure,
+                    changeBeats, changeBpms, changeSeconds, stopBeats, stopPrefixSeconds);
+            }
+
+            private static void BuildBpmChanges(
+                List<(int Measure, double Fraction, int Order, double Value)> bpmEvents,
+                double[] startBeats,
+                Dictionary<int, double> measureLengths,
+                double resolvedBaseBpm,
+                out double[] changeBeats,
+                out double[] changeBpms,
+                out double[] changeSeconds)
+            {
+                var changes = ToBeats(bpmEvents, startBeats, measureLengths);
+                changeBeats = new double[changes.Count];
+                changeBpms = new double[changes.Count];
+                changeSeconds = new double[changes.Count];
                 double curBeat = 0.0;
                 double curBpm = resolvedBaseBpm;
                 double curSeconds = 0.0;
@@ -67,11 +86,22 @@ namespace sxtg2.Loaders
                     changeBpms[i] = curBpm = changes[i].Value;
                     changeSeconds[i] = curSeconds;
                 }
+            }
 
-                // STOP 이벤트(#mmm09): 정지 위치의 BPM 기준으로 정지 시간(초) = (stopVal / 192) * (240 / bpmAtBeat) 누적
-                var stops = ToBeats(events.Stops, startBeats, events.MeasureLengths);
-                var stopBeats = new double[stops.Count];
-                var stopPrefixSeconds = new double[stops.Count];
+            // STOP 이벤트(#mmm09): 정지 위치의 BPM 기준으로 정지 시간(초) = (stopVal / 192) * (240 / bpmAtBeat) 누적
+            private static void BuildStops(
+                List<(int Measure, double Fraction, int Order, double Value)> stopEvents,
+                double[] startBeats,
+                Dictionary<int, double> measureLengths,
+                double resolvedBaseBpm,
+                double[] changeBeats,
+                double[] changeBpms,
+                out double[] stopBeats,
+                out double[] stopPrefixSeconds)
+            {
+                var stops = ToBeats(stopEvents, startBeats, measureLengths);
+                stopBeats = new double[stops.Count];
+                stopPrefixSeconds = new double[stops.Count];
                 double stopped = 0.0;
                 for (int i = 0; i < stops.Count; i++)
                 {
@@ -79,9 +109,6 @@ namespace sxtg2.Loaders
                     stopBeats[i] = stops[i].Beat;
                     stopPrefixSeconds[i] = stopped;
                 }
-
-                return new BmsTimeline(resolvedBaseBpm, isConstantBpm: false, events.MeasureLengths, events.MaxMeasure,
-                    changeBeats, changeBpms, changeSeconds, stopBeats, stopPrefixSeconds);
             }
 
             private static bool IsConstant(TimingEvents events, double baseBpm)
