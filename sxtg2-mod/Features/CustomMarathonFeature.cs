@@ -21,7 +21,7 @@ namespace sxtg2.Features
     /// 리트라이는 같은 곡을 다시 치는 것이라 순번이 넘어가지 않는다. 플레이 중 일시정지에서 목록으로
     /// 나가거나 결과창에서 Esc를 누르면 그 자리에서 마라톤이 끝난다.
     /// </summary>
-    public static class CustomMarathon
+    public static partial class CustomMarathon
     {
         private sealed class Run
         {
@@ -61,9 +61,6 @@ namespace sxtg2.Features
         // 같은 결과창에서 Enter를 연타하거나 자동 진행과 겹쳐도 한 곡만 넘어가게 한다.
         private static int _advancedFromResult;
 
-        private static GUIStyle _titleStyle;
-        private static GUIStyle _bodyStyle;
-
         internal static bool IsActive => _run != null && SaveCustomKeyConfig.EnableCustomMarathon;
 
         /// <summary>곡 목록에서 곡을 시작할 때 호출된다. 커스텀 곡이면 그 곡부터 새 마라톤을 준비한다.</summary>
@@ -74,35 +71,13 @@ namespace sxtg2.Features
             if (musicSelect == null || musicSelect.trackDatas == null || !(musicSelect.currentSelectedTrack is CustomTrackData selected) || string.IsNullOrEmpty(selected.ID))
                 return;
 
-            var rest = new List<CustomTrackData>();
-            var seenIds = new HashSet<string>(StringComparer.Ordinal);
-            CustomTrackData firstTrack = null;
-            foreach (var raw in musicSelect.trackDatas)
-            {
-                if (!(raw is CustomTrackData track) || string.IsNullOrEmpty(track.ID) || !seenIds.Add(track.ID))
-                    continue;
-                if (firstTrack == null && string.Equals(track.ID, selected.ID, StringComparison.Ordinal))
-                    firstTrack = track;
-                else
-                    rest.Add(track);
-            }
-
-            if (firstTrack == null)
+            var tracks = BuildShuffledPlaylist(musicSelect.trackDatas, selected.ID);
+            if (tracks == null)
                 return;
-
-            // 고른 곡은 1번에 두고 나머지만 섞는다(Fisher–Yates). 한 곡이 두 번 나오는 일은 없다.
-            for (int i = rest.Count - 1; i > 0; i--)
-            {
-                int j = Shuffler.Next(i + 1);
-                var swap = rest[i];
-                rest[i] = rest[j];
-                rest[j] = swap;
-            }
-            rest.Insert(0, firstTrack);
 
             _run = new Run
             {
-                Tracks = rest,
+                Tracks = tracks,
                 Current = 0,
                 Level = musicSelect.LevelCursor,
                 Style = musicSelect.playStyle
@@ -113,6 +88,36 @@ namespace sxtg2.Features
                 ModLog.Msg($"[CustomMarathon] 시작: 커스텀 곡 {_run.Tracks.Count}개를 한 번씩 순회 ({_run.Level}, {_run.Style}) - 1번 \"{selected.DisplayName}\"");
                 ModLog.Msg($"[CustomMarathon] 순서(무작위): {string.Join(" → ", _run.Tracks.Select(track => track.DisplayName))}");
             }
+        }
+
+        private static List<CustomTrackData> BuildShuffledPlaylist(IEnumerable<TrackData> trackDatas, string selectedId)
+        {
+            var rest = new List<CustomTrackData>();
+            var seenIds = new HashSet<string>(StringComparer.Ordinal);
+            CustomTrackData firstTrack = null;
+            foreach (var raw in trackDatas)
+            {
+                if (!(raw is CustomTrackData track) || string.IsNullOrEmpty(track.ID) || !seenIds.Add(track.ID))
+                    continue;
+                if (firstTrack == null && string.Equals(track.ID, selectedId, StringComparison.Ordinal))
+                    firstTrack = track;
+                else
+                    rest.Add(track);
+            }
+
+            if (firstTrack == null)
+                return null;
+
+            // 고른 곡은 1번에 두고 나머지만 섞는다(Fisher–Yates). 한 곡이 두 번 나오는 일은 없다.
+            for (int i = rest.Count - 1; i > 0; i--)
+            {
+                int j = Shuffler.Next(i + 1);
+                var swap = rest[i];
+                rest[i] = rest[j];
+                rest[j] = swap;
+            }
+            rest.Insert(0, firstTrack);
+            return rest;
         }
 
         internal static void Abort(string reason)
@@ -160,7 +165,7 @@ namespace sxtg2.Features
         private static void StartTrack(CustomTrackData track, ELevels level, EPlayStyle style, ManagerResult result)
         {
             _result = null;
-            if (track == null || RG_SceneManager.Instance == null)
+            if (_run == null || track == null || RG_SceneManager.Instance == null)
             {
                 MelonLogger.Warning("[CustomMarathon] 대상 트랙 또는 RG_SceneManager.Instance가 없어 마라톤을 종료합니다.");
                 Abort(track == null ? "트랙 없음" : "RG_SceneManager 없음");
@@ -261,128 +266,6 @@ namespace sxtg2.Features
             {
                 MelonLogger.Error($"[CustomMarathon] 자동 진행 실패 - 마라톤을 끝냅니다: {ex}");
                 Abort("자동 진행 오류");
-            }
-        }
-
-        public static void Draw()
-        {
-            if (!IsActive)
-                return;
-
-            try
-            {
-                EnsureStyles();
-
-                if (_result == null)
-                {
-                    DrawLoadingBanner();
-                    return;
-                }
-
-                int done = _run.Current + 1;
-                int total = _run.Tracks.Count;
-                bool isLast = done >= total;
-                BuildResultOverlayText(done, total, isLast, out string title, out string body);
-
-                const float width = 680f;
-                float height = isLast ? 70f : 94f;
-                var box = new Rect((Screen.width - width) / 2f, 18f, width, height);
-                Color accent = isLast ? new Color(1f, 0.82f, 0.3f, 1f) : new Color(0.45f, 0.8f, 1f, 1f);
-                DrawBannerBox(box, accent);
-
-                GUI.Label(new Rect(box.x, box.y + 8f, box.width, 30f), title, _titleStyle);
-                GUI.Label(new Rect(box.x, box.y + 38f, box.width, height - 42f), body, _bodyStyle);
-            }
-            catch (Exception ex)
-            {
-                ModLog.WarningOnChange("marathon-draw", "[CustomMarathon] OnGUI 드로우 에러", ex);
-            }
-        }
-
-        private static void BuildResultOverlayText(int done, int total, bool isLast, out string title, out string body)
-        {
-            title = isLast
-                ? $"커스텀 마라톤 완주!  {done} / {total}"
-                : $"커스텀 마라톤  {done} / {total}";
-
-            if (isLast)
-            {
-                body = "Enter: 곡 목록으로";
-                return;
-            }
-
-            var nextTrack = _run.Tracks[done];
-            body = $"다음 곡: {(nextTrack != null ? nextTrack.DisplayName : "(없음)")}{UpcomingAfter(done)}\nEnter: 다음 곡    Esc: 그만하기";
-            float delay = SaveCustomKeyConfig.CustomMarathonAutoNext;
-            if (delay > 0f)
-            {
-                float left = Mathf.Max(0f, delay - (Time.unscaledTime - _resultShownAt));
-                body += $"    ({left:0}초 뒤 자동 진행)";
-            }
-        }
-
-        private static void DrawBannerBox(Rect box, Color accentColor)
-        {
-            GuiTextures.Fill(box, new Color(0.04f, 0.04f, 0.08f, 0.82f));
-            GuiTextures.Fill(new Rect(box.x, box.y, box.width, 3f), accentColor);
-        }
-
-        // "다음 곡" 뒤에 이어질 곡을 두 개까지 붙여 순서가 보이게 한다. 예: " → press start → rise …"
-        private static string UpcomingAfter(int index)
-        {
-            int first = index + 1;
-            if (first >= _run.Tracks.Count)
-                return "  (마지막 곡)";
-
-            int second = index + 2;
-            if (second >= _run.Tracks.Count)
-                return " → " + _run.Tracks[first].DisplayName;
-
-            string tail = " → " + _run.Tracks[first].DisplayName + " → " + _run.Tracks[second].DisplayName;
-            return index + 3 < _run.Tracks.Count ? tail + " …" : tail;
-        }
-
-        // 결과창에서 넘어온 직후 로딩 화면 위쪽에 지금 시작하는 곡을 띄운다.
-        private static void DrawLoadingBanner()
-        {
-            if (!string.Equals(SceneManager.GetActiveScene().name, "PlayLoading", StringComparison.Ordinal))
-                return;
-
-            if (_run.Current < 0 || _run.Current >= _run.Tracks.Count)
-                return;
-
-            var track = _run.Tracks[_run.Current];
-            if (track == null)
-                return;
-            string text = $"커스텀 마라톤  {_run.Current + 1} / {_run.Tracks.Count}  ·  {track.DisplayName}";
-
-            const float width = 520f;
-            var box = new Rect((Screen.width - width) / 2f, 18f, width, 40f);
-            DrawBannerBox(box, new Color(0.45f, 0.8f, 1f, 1f));
-            GUI.Label(new Rect(box.x, box.y + 4f, box.width, 36f), text, _titleStyle);
-        }
-
-        private static void EnsureStyles()
-        {
-            if (_titleStyle == null)
-            {
-                _titleStyle = new GUIStyle(GUI.skin.label)
-                {
-                    fontStyle = FontStyle.Bold,
-                    alignment = TextAnchor.MiddleCenter,
-                    fontSize = 20
-                };
-                _titleStyle.normal.textColor = Color.white;
-            }
-
-            if (_bodyStyle == null)
-            {
-                _bodyStyle = new GUIStyle(GUI.skin.label)
-                {
-                    alignment = TextAnchor.UpperCenter,
-                    fontSize = 15
-                };
-                _bodyStyle.normal.textColor = new Color(1f, 1f, 1f, 0.85f);
             }
         }
     }

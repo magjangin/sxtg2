@@ -70,6 +70,7 @@
   </ItemGroup>
   <ItemGroup>
     <Compile Include="Features\CustomMarathonFeature.cs" />
+    <Compile Include="Features\CustomMarathonFeature.Overlay.cs" />
     <Compile Include="Features\CustomNoteSkinFeature.cs" />
     <Compile Include="Features\HudMotion.cs" />
     <Compile Include="Features\JudgmentBarFeature.cs" />
