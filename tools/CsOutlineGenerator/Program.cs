@@ -85,8 +85,12 @@ namespace CsOutlineGenerator
 
         private static bool IsOrHolds(string folder, string target)
         {
-            string outer = Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar;
-            string inner = Path.TrimEndingDirectorySeparator(target) + Path.DirectorySeparatorChar;
+            string outer = Path.TrimEndingDirectorySeparator(folder);
+            if (!outer.EndsWith(Path.DirectorySeparatorChar))
+                outer += Path.DirectorySeparatorChar;
+            string inner = Path.TrimEndingDirectorySeparator(target);
+            if (!inner.EndsWith(Path.DirectorySeparatorChar))
+                inner += Path.DirectorySeparatorChar;
             return inner.StartsWith(outer, StringComparison.OrdinalIgnoreCase);
         }
 
