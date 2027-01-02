@@ -24,6 +24,7 @@ dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
 
 # 게임을 켜서 시험 곡을 직접 치고 노트 시각 대조(약 2분, 소리·저장·서버 전송 없음, 끝나면 설정과 시험 곡을 되돌림)
 # v1.11.0부터 화면을 넘기고 치는 일은 모드 안의 Features\SmokeTest.cs가 한다. 스크립트는 SaveCustomKey\config.txt에 SmokeTest=1만 켠다.
+# v1.11.0: 2027-01-02 PASS(183노트, 최대 오차 0.003ms, 놓친 노트 0). 시험 곡 없이 켠 경우도 실제 곡 497노트로 PASS
 # v1.10.18: 노트 183개, 시각 오차 최대 0.003ms, 놓친 노트 0개로 통과.
 # v1.10.17: 2027-01-01 게시 전 PASS(183노트, 최대 오차 0.003ms, 놓친 노트 0)
 # v1.10.11: 2026-12-30 MelonLoader 0.7.5에서 게시 전 PASS(183노트, 최대 오차 0.003ms). 플레이 동작은 v1.10.9와 같음(리팩토링)
