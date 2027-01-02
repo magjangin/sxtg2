@@ -113,7 +113,7 @@ namespace sxtg2.Helpers
         {
             Key = key,
             Comments = comments,
-            Parse = val => set(ParseFloatSetting(key, val.TrimEnd('%', ' '), get(), min, max)),
+            Parse = val => set(ParseFloatSetting(key, ConfigValueParser.ToHalfWidth(val).TrimEnd('%', ' '), get(), min, max)),
             Format = () => NumText(get(), "0.###")
         };
 
