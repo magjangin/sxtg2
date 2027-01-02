@@ -167,8 +167,9 @@ namespace sxtg2.Features
             _result = null;
             if (_run == null || track == null || RG_SceneManager.Instance == null)
             {
-                MelonLogger.Warning("[CustomMarathon] 대상 트랙 또는 RG_SceneManager.Instance가 없어 마라톤을 종료합니다.");
-                Abort(track == null ? "트랙 없음" : "RG_SceneManager 없음");
+                string reason = _run == null ? "실행 상태 없음" : (track == null ? "트랙 없음" : "RG_SceneManager 없음");
+                MelonLogger.Warning($"[CustomMarathon] {reason}으로 마라톤을 종료합니다.");
+                Abort(reason);
                 return;
             }
 

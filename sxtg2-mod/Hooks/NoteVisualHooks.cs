@@ -354,7 +354,7 @@ namespace sxtg2.Hooks
             // 레인별 모드에서는 같은 레인(같은 NoteGroup 부모)의 노트가 같은 배율을 받는다.
             float seed;
             if (SaveCustomKeyConfig.NoteSpeedChaosPerLane)
-                seed = note.transform.parent != null ? note.transform.parent.GetInstanceID() % 1000 : 0f;
+                seed = note.transform != null && note.transform.parent != null ? note.transform.parent.GetInstanceID() % 1000 : 0f;
             else
                 seed = note.Timing;
 
