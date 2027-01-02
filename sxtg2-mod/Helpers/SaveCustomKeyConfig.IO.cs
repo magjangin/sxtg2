@@ -247,6 +247,12 @@ namespace sxtg2.Helpers
                 if (!isReload)
                     RewriteIfOutdated(filePath, lines, seenKeys);
 
+                // 파일을 다시 쓴 뒤에 바꿔야 점검용 값이 사용자의 설정 파일에 남지 않는다.
+                if (!isReload)
+                    _smokeTestSession = SmokeTest;
+                if (_smokeTestSession)
+                    ApplySmokeTestValues();
+
                 // 최초 로드는 전체를 남기고, 재로드는 바뀐 항목만 LogDiff가 남긴다.
                 // 플레이할 때마다 이 긴 줄이 찍히면 로그가 못 쓰게 되므로 재로드 시엔 상세 레벨로 내린다.
                 if (isReload)
@@ -261,6 +267,21 @@ namespace sxtg2.Helpers
             {
                 MelonLogger.Error($"[SaveCustomKey] 설정 파싱 실패: {ex}");
             }
+        }
+
+        /// <summary>게임을 켤 때 SmokeTest=1이었는지. 도중에 켜지면 하던 플레이가 바뀌므로 다시 읽기에서는 보지 않는다.</summary>
+        private static bool _smokeTestSession;
+
+        /// <summary>무인 점검은 늘 같은 조건으로 돈다. 판정바·키뷰어도 켜서 함께 확인한다.</summary>
+        private static void ApplySmokeTestValues()
+        {
+            SmokeTest = true;
+            AutoPlay = Features.SmokeTest.UsesAutoPlay;
+            AllPerfect = false;
+            BlockSave = true;
+            EnableCustomMarathon = false;
+            EnableJudgmentBar = true;
+            EnableKeyViewer = true;
         }
 
         private static HashSet<string> ApplyConfigLines(string[] lines, bool isReload)

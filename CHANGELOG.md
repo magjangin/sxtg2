@@ -3,6 +3,15 @@
 이 저장소(`sxtg2`)는 **Sixtar Gate STARTRAIL 레거시 Mono 빌드(Unity 2020.3.9f1)** 전용입니다.  
 2026-11-06 게임의 IL2CPP 전환 이후 버전은 후속 저장소 [magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)에서 이어집니다.
 
+## [1.11.0] - 2027-01-02
+
+### 추가
+- 무인 점검(스모크 테스트)을 모드 안에 합쳤습니다. `SaveCustomKey/config.txt`에서 `SmokeTest=1`로 두고 게임을 켜면 소리 없이 커스텀 곡 하나를 스스로 플레이해 결과 화면까지 가 보고, 로그에 `[SmokeTest] PASS` 또는 `FAIL`을 남깁니다. 기본은 꺼짐이고, 꺼져 있으면 훅도 붙지 않습니다. 켜져 있는 동안 저장 데이터와 서버에는 아무것도 쓰지 않습니다.
+- 점검할 때 `Mods`에 잠깐 넣던 도우미 모드(`zz_playtest.dll`)는 없앴습니다.
+
+### 변경
+- 처음 켤 때 설정 파일에 `SmokeTest` 항목이 더해집니다. 쓰던 값은 그대로이고 이전 파일은 `config.txt.bak`으로 남습니다.
+
 ## [1.10.18] - 2027-01-02
 
 리팩토링 중심이며 플레이 동작은 그대로입니다.

@@ -181,6 +181,7 @@
 | `CustomMarathon` | `0` | 自制曲目马拉松：结算界面按 Enter 立即开始下一首自制曲目，全部各打一遍后返回列表（第 7 节）。别名 `EnableCustomMarathon` |
 | `CustomMarathonAutoNext` | `0` | 马拉松期间在结算界面经过此秒数后自动下一首（0 = 仅在按 Enter 时） |
 | `LaneCoverDebug` | `0` | 在屏幕上绘制上隐/下隐/渐入渐出计算线（红 = 判定线，青 = 遮罩边界，黄绿 = 渐入渐出结束处） |
+| `SmokeTest` | `0` | 无人值守检查。设为 1 后启动游戏，会静音自动游玩一首自定义曲直到结算界面，并在日志中写入 `[SmokeTest] PASS`/`FAIL`。不保存记录。检查完请改回 0（仅在游戏启动时读取） |
 
 - **`Sudden`/`Hidden`/`FadeIn`/`FadeOut` 每次启动游戏都会恢复为 0（关闭）。** 模组加载时会将内存值与 `config.txt` 中对应行改写为 0（保留其余行、注释、编码与换行符）。渐入渐出的位置和长度（如 `FadeInStart` 等）会保留，因此启动游戏后只需改 `FadeIn=1` 即可从下一首起在本次会话内生效。
 - 判定条/按键显示的显示规则与行为请参考 `02-systems/PLAY_OVERLAY.md`。
