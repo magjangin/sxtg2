@@ -71,6 +71,16 @@ namespace sxtg2.Hooks.Audio
                 return;
             _lastSyncCheckTime = Time.time;
 
+            ApplySyncCorrection(videoPlayer, bgmNow, expectedTime, videoLength, videoLooping);
+        }
+
+        private static void ApplySyncCorrection(
+            VideoPlayer videoPlayer,
+            double bgmNow,
+            double expectedTime,
+            double videoLength,
+            bool videoLooping)
+        {
             var bgaTime = (float)videoPlayer.time;
             var bgmTime = (float)bgmNow;
             if (bgaTime <= 0 || bgmTime <= 0)
@@ -186,35 +196,7 @@ namespace sxtg2.Hooks.Audio
         {
             try
             {
-                var videoPath = Path.GetFullPath(bgaFilePath);
-
-                if (videoPlayer.isPlaying)
-                {
-                    videoPlayer.Stop();
-                }
-
-                videoPlayer.source = VideoSource.Url;
-                videoPlayer.clip = null;
-                // Unity 2020.3 WindowsMediaFoundation은 %20·UTF-8로 퍼센트 인코딩된 file:// URI를
-                // 그대로 디스크 경로로 열어 "received empty file"을 내므로 원본 로컬 경로를 넘긴다.
-                videoPlayer.url = videoPath;
-
-                videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
-                videoPlayer.skipOnDrop = true;
-
-                if (videoPlayer.gameObject != null && !videoPlayer.gameObject.activeSelf)
-                {
-                    videoPlayer.gameObject.SetActive(true);
-                }
-
-                try
-                {
-                    videoPlayer.Prepare();
-                }
-                catch (Exception ex)
-                {
-                    MelonLogger.Warning($"[BGAPlayerHook] VideoPlayer.Prepare 실패 (계속 진행): {ex.Message}");
-                }
+                ConfigureAndPrepareVideoPlayer(videoPlayer, Path.GetFullPath(bgaFilePath));
 
                 _currentVideoPlayer = videoPlayer;
                 _bgaFilePath = bgaFilePath;
@@ -226,6 +208,33 @@ namespace sxtg2.Hooks.Audio
             {
                 MelonLogger.Error($"[BGAPlayerHook] 일반 BGA 로드 실패: {ex}");
                 return false;
+            }
+        }
+
+        private static void ConfigureAndPrepareVideoPlayer(VideoPlayer videoPlayer, string videoPath)
+        {
+            if (videoPlayer.isPlaying)
+                videoPlayer.Stop();
+
+            videoPlayer.source = VideoSource.Url;
+            videoPlayer.clip = null;
+            // Unity 2020.3 WindowsMediaFoundation은 %20·UTF-8로 퍼센트 인코딩된 file:// URI를
+            // 그대로 디스크 경로로 열어 "received empty file"을 내므로 원본 로컬 경로를 넘긴다.
+            videoPlayer.url = videoPath;
+
+            videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
+            videoPlayer.skipOnDrop = true;
+
+            if (videoPlayer.gameObject != null && !videoPlayer.gameObject.activeSelf)
+                videoPlayer.gameObject.SetActive(true);
+
+            try
+            {
+                videoPlayer.Prepare();
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"[BGAPlayerHook] VideoPlayer.Prepare 실패 (계속 진행): {ex.Message}");
             }
         }
     }
