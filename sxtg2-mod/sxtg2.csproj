@@ -18,6 +18,8 @@
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <RuntimeIdentifiers>win-x64</RuntimeIdentifiers>
     <GamePath Condition=" '$(GamePath)' == '' ">H:\Sixtar Gate STARTRAIL custom mode</GamePath>
+    <!-- 빌드한 폴더의 경로(Windows 계정 이름이 들어갈 수 있다)를 DLL에 남기지 않는다 -->
+    <PathMap>$(MSBuildProjectDirectory)\=mod\</PathMap>
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|x64' ">
     <DebugSymbols>true</DebugSymbols>
