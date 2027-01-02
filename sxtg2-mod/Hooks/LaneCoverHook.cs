@@ -124,26 +124,31 @@ namespace sxtg2.Hooks
                     DumpHierarchy(root, shortNote);
                 }
 
-                // 마스크를 달기 전에 루트 사각형부터 늘린다. 못 늘리면 마스크를 달지 않는다
-                // (작은 사각형에 마스크를 달면 Unity가 노트를 통째로 컬링해서 안 보이게 된다).
-                if (!TryExpandRootRect(root, out string reason))
-                {
-                    LogFailureOnce($"노트 구조가 예상과 달라 가림을 적용하지 않습니다: {reason}");
-                    return;
-                }
-
-                var mask = __result.GetComponent<RectMask2D>();
-                if (mask == null)
-                    mask = __result.gameObject.AddComponent<RectMask2D>();
-
-                var state = new CoverState { Root = root, ShortNote = shortNote, Mask = mask, LastPadding = new Vector4(float.NaN, 0f, 0f, 0f), LastSoftness = -1 };
-                States[__result.GetInstanceID()] = state;
-                Apply(state);
+                AttachCoverState(__result, root, shortNote);
             }
             catch (Exception ex)
             {
                 LogFailureOnce($"가림 준비 오류: {ex.GetType().Name}: {ex.Message}");
             }
+        }
+
+        private static void AttachCoverState(RG_NoteObject note, RectTransform root, RectTransform shortNote)
+        {
+            // 마스크를 달기 전에 루트 사각형부터 늘린다. 못 늘리면 마스크를 달지 않는다
+            // (작은 사각형에 마스크를 달면 Unity가 노트를 통째로 컬링해서 안 보이게 된다).
+            if (!TryExpandRootRect(root, out string reason))
+            {
+                LogFailureOnce($"노트 구조가 예상과 달라 가림을 적용하지 않습니다: {reason}");
+                return;
+            }
+
+            var mask = note.GetComponent<RectMask2D>();
+            if (mask == null)
+                mask = note.gameObject.AddComponent<RectMask2D>();
+
+            var state = new CoverState { Root = root, ShortNote = shortNote, Mask = mask, LastPadding = new Vector4(float.NaN, 0f, 0f, 0f), LastSoftness = -1 };
+            States[note.GetInstanceID()] = state;
+            Apply(state);
         }
 
         // 노트 위치가 갱신될 때마다 경계도 다시 맞춘다.
@@ -225,6 +230,25 @@ namespace sxtg2.Hooks
             if (!TryGetLaneDistances(state.Root, cam, judgeWorld, upWorld, band, out var lane))
                 return false;
 
+            return TryBuildClipResult(state.Mask, maskCanvas, canvasSpace, cam, space, shortNote, judgeWorld, upWorld, headWorld, band, lane, out clip);
+        }
+
+        private static bool TryBuildClipResult(
+            RectMask2D mask,
+            Canvas maskCanvas,
+            Transform canvasSpace,
+            Camera cam,
+            RectTransform space,
+            RectTransform shortNote,
+            Vector3 judgeWorld,
+            Vector3 upWorld,
+            Vector3 headWorld,
+            LaneCoverBand band,
+            LaneDistances lane,
+            out ClipResult clip)
+        {
+            clip = default;
+
             // 여기부터는 RectMask2D가 실제로 쓰는 캔버스·사각형 기준(Clipping.FindCullAndClipWorldRect와 같은 계산).
             // 경계마다 흐림 폭: 페이드 구간이 있으면 그 길이의 2배(셰이더는 softness/2 안쪽에서 알파 1), 없으면 LaneCoverSoftness.
             var hidden = new CoverEdge(canvasSpace, band.HasNear, band.NearFades, judgeWorld + upWorld * lane.Near, judgeWorld + upWorld * lane.NearOpaque);
@@ -232,7 +256,7 @@ namespace sxtg2.Hooks
             bool upward = canvasSpace.InverseTransformVector(upWorld).y > 0f;
             CoverEdge lower = upward ? hidden : sudden;
             CoverEdge upper = upward ? sudden : hidden;
-            Rect maskRect = state.Mask.canvasRect;
+            Rect maskRect = mask.canvasRect;
 
             // RectMask2D는 클립 띠가 자기 사각형과 겹치지 않으면 자식을 전부 컬링한다. 그럴 바엔 가리지 않는다.
             float clipBottom = lower.Present ? lower.Y : maskRect.yMin - Unbounded;

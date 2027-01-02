@@ -107,26 +107,12 @@ namespace sxtg2.Loaders
 
                 long ticks = info.LastWriteTimeUtc.Ticks;
                 long length = info.Length;
-                lock (CacheLock)
-                {
-                    if (FileCache.TryGetValue(fullPath, out var cached) &&
-                        cached.Ticks == ticks &&
-                        cached.Length == length)
-                    {
-                        return cached.Result;
-                    }
-                }
+                if (TryGetCachedResult(fullPath, ticks, length, out var cached))
+                    return cached;
 
                 var result = ParseBmsFromLines(SharedFile.ReadAllText(fullPath).Split(ConfigValueParser.LineSeparators, StringSplitOptions.None));
                 if (result != null)
-                {
-                    lock (CacheLock)
-                    {
-                        if (FileCache.Count >= MaxCacheEntries && !FileCache.ContainsKey(fullPath))
-                            FileCache.Clear();
-                        FileCache[fullPath] = (ticks, length, result);
-                    }
-                }
+                    StoreCachedResult(fullPath, ticks, length, result);
 
                 return result;
             }
@@ -134,6 +120,33 @@ namespace sxtg2.Loaders
             {
                 MelonLogger.Error($"[BmsParser] 파일 읽기 오류 ({filePath}): {ex.GetType().Name}: {ex.Message}");
                 return null;
+            }
+        }
+
+        private static bool TryGetCachedResult(string fullPath, long ticks, long length, out ParseResult result)
+        {
+            lock (CacheLock)
+            {
+                if (FileCache.TryGetValue(fullPath, out var cached) &&
+                    cached.Ticks == ticks &&
+                    cached.Length == length)
+                {
+                    result = cached.Result;
+                    return true;
+                }
+            }
+
+            result = null;
+            return false;
+        }
+
+        private static void StoreCachedResult(string fullPath, long ticks, long length, ParseResult result)
+        {
+            lock (CacheLock)
+            {
+                if (FileCache.Count >= MaxCacheEntries && !FileCache.ContainsKey(fullPath))
+                    FileCache.Clear();
+                FileCache[fullPath] = (ticks, length, result);
             }
         }
 
@@ -218,11 +231,11 @@ namespace sxtg2.Loaders
                     continue;
                 }
 
-                string[] split = line.Substring(1).Split(WhitespaceSeparators, 2);
-                if (split.Length == 2 &&
-                    split[0].Equals("BPM", StringComparison.OrdinalIgnoreCase) &&
+                // "#BPM"(길이 4) 바로 뒤가 공백 구분자일 때만 기본 BPM 선언이다(#BPMxx 확장 정의 제외).
+                int sep = line.IndexOfAny(WhitespaceSeparators, 1);
+                if (sep == 4 &&
                     float.TryParse(
-                        split[1].Trim(),
+                        line.Substring(sep + 1).Trim(),
                         NumberStyles.Float,
                         CultureInfo.InvariantCulture,
                         out float bpm) &&

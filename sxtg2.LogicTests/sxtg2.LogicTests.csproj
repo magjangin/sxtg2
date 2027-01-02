@@ -14,14 +14,19 @@
     <Compile Include="..\sxtg2-mod\Loaders\BmsParser.Notes.cs" Link="UnderTest\BmsParser.Notes.cs" />
     <Compile Include="..\sxtg2-mod\Loaders\BmsParser.Timeline.cs" Link="UnderTest\BmsParser.Timeline.cs" />
     <Compile Include="..\sxtg2-mod\Loaders\BmsParser.Timeline.Build.cs" Link="UnderTest\BmsParser.Timeline.Build.cs" />
+    <Compile Include="..\sxtg2-mod\Loaders\CustomNoteRules.cs" Link="UnderTest\CustomNoteRules.cs" />
     <Compile Include="..\sxtg2-mod\Loaders\LegacyTextDecoder.cs" Link="UnderTest\LegacyTextDecoder.cs" />
     <Compile Include="..\sxtg2-mod\Loaders\TrackInfoParser.cs" Link="UnderTest\TrackInfoParser.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\LaneCoverBand.cs" Link="UnderTest\LaneCoverBand.cs" />
     <Compile Include="..\sxtg2-mod\Features\HudMotion.cs" Link="UnderTest\HudMotion.cs" />
     <Compile Include="..\sxtg2-mod\Features\JudgmentLabel.cs" Link="UnderTest\JudgmentLabel.cs" />
+    <Compile Include="..\sxtg2-mod\Helpers\AtomicFile.cs" Link="UnderTest\AtomicFile.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\ColorParser.cs" Link="UnderTest\ColorParser.cs" />
+    <Compile Include="..\sxtg2-mod\Helpers\ConfigFileText.cs" Link="UnderTest\ConfigFileText.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\ConfigValueParser.cs" Link="UnderTest\ConfigValueParser.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\CustomTrackRules.cs" Link="UnderTest\CustomTrackRules.cs" />
+    <Compile Include="..\sxtg2-mod\Helpers\KeyLabelFormatter.cs" Link="UnderTest\KeyLabelFormatter.cs" />
     <Compile Include="..\sxtg2-mod\Helpers\BgaSyncMath.cs" Link="UnderTest\BgaSyncMath.cs" />
+    <Compile Include="..\sxtg2-mod\Helpers\SharedFile.cs" Link="UnderTest\SharedFile.cs" />
   </ItemGroup>
 </Project>

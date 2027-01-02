@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using GameSetting;
 using UnityEngine;
 using sxtg2.Helpers;
@@ -90,7 +89,7 @@ namespace sxtg2.Features
 
         public static void Draw()
         {
-            if (!SaveCustomKeyConfig.EnableKeyViewer)
+            if (!SaveCustomKeyConfig.EnableKeyViewer || Screen.width <= 0 || Screen.height <= 0)
                 return;
 
             try
@@ -166,48 +165,9 @@ namespace sxtg2.Features
                 HudMotion.KeyMix(normal.a, pressed.a, step));
         }
 
-        private static readonly Dictionary<KeyCode, string> KeyLabels = new Dictionary<KeyCode, string>
-        {
-            { KeyCode.Space, "SPC" },
-            { KeyCode.LeftShift, "LSFT" },
-            { KeyCode.RightShift, "RSFT" },
-            { KeyCode.LeftControl, "LCTL" },
-            { KeyCode.RightControl, "RCTL" },
-            { KeyCode.LeftAlt, "LALT" },
-            { KeyCode.RightAlt, "RALT" },
-            { KeyCode.Semicolon, ";" },
-            { KeyCode.Quote, "'" },
-            { KeyCode.Comma, "," },
-            { KeyCode.Period, "." },
-            { KeyCode.Slash, "/" },
-            { KeyCode.Backslash, "\\" },
-            { KeyCode.LeftBracket, "[" },
-            { KeyCode.RightBracket, "]" },
-            { KeyCode.Minus, "-" },
-            { KeyCode.Equals, "=" },
-            { KeyCode.UpArrow, "↑" },
-            { KeyCode.DownArrow, "↓" },
-            { KeyCode.LeftArrow, "←" },
-            { KeyCode.RightArrow, "→" },
-        };
-
         private static string ToLabel(KeyCode kc)
         {
-            if (kc == KeyCode.None)
-                return "-";
-
-            string name = kc.ToString();
-
-            if (name.StartsWith("Alpha", StringComparison.Ordinal) && name.Length == 6)
-                return name.Substring(5);
-            if (name.StartsWith("Keypad", StringComparison.Ordinal))
-                return "#" + name.Substring(6);
-
-            string label;
-            if (KeyLabels.TryGetValue(kc, out label))
-                return label;
-
-            return name.Length <= 4 ? name : name.Substring(0, 4);
+            return kc == KeyCode.None ? "-" : KeyLabelFormatter.Format(kc.ToString());
         }
 
         private static void DrawBorder(Rect rect, Color color)

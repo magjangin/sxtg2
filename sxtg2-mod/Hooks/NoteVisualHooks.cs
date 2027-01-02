@@ -281,10 +281,14 @@ namespace sxtg2.Hooks
 
             // 원본이 방금 세팅한 sizeDelta.y가 (꼬리y - 헤드y)라서 길이만 배율을 걸면 된다.
             float length = mask.sizeDelta.y * multiplier;
-            if (float.IsNaN(length) || float.IsInfinity(length))
+            float maskCenterY = headY + length / 2f;
+            float tailY = headY + length;
+            if (float.IsNaN(length) || float.IsInfinity(length) ||
+                float.IsNaN(maskCenterY) || float.IsInfinity(maskCenterY) ||
+                float.IsNaN(tailY) || float.IsInfinity(tailY))
                 return;
             mask.sizeDelta = new Vector2(mask.sizeDelta.x, length);
-            mask.anchoredPosition = new Vector2(mask.anchoredPosition.x, headY + length / 2f);
+            mask.anchoredPosition = new Vector2(mask.anchoredPosition.x, maskCenterY);
 
             var texture = _holdTextureRef != null ? _holdTextureRef(note) : null;
             if (texture != null && _holdTextureYOffsetRef != null)
@@ -297,7 +301,7 @@ namespace sxtg2.Hooks
 
             var tail = _tailNoteRef != null ? _tailNoteRef(note) : null;
             if (tail != null)
-                tail.anchoredPosition = new Vector2(tail.anchoredPosition.x, headY + length);
+                tail.anchoredPosition = new Vector2(tail.anchoredPosition.x, tailY);
         }
 
         /// <summary>

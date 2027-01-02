@@ -137,11 +137,14 @@ namespace sxtg2.Loaders
             foreach (var pair in lanes)
             {
                 var bucket = pair.Value;
-                bucket.Sort((left, right) =>
+                if (bucket.Count > 1)
                 {
-                    int cmp = left.Note.Time.CompareTo(right.Note.Time);
-                    return cmp != 0 ? cmp : left.Order.CompareTo(right.Order);
-                });
+                    bucket.Sort((left, right) =>
+                    {
+                        int cmp = left.Note.Time.CompareTo(right.Note.Time);
+                        return cmp != 0 ? cmp : left.Order.CompareTo(right.Order);
+                    });
+                }
 
                 var ordered = new List<ParsedNote>(bucket.Count);
                 for (int i = 0; i < bucket.Count; i++)

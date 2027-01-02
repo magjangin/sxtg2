@@ -114,7 +114,7 @@ namespace sxtg2.Processors
                 }
             }
 
-            if (data.unfinished != null)
+            if (data.unfinished != null && data.unfinished.Count > 0)
             {
                 foreach (var laneNumber in new List<int>(data.unfinished.Keys))
                 {

@@ -105,23 +105,28 @@ namespace sxtg2.Features
 
             try
             {
-                EnsureFields();
-                var items = _setterItemsRef != null ? _setterItemsRef(__instance) : null;
-                int index = items?.FindIndex(i => i != null && i.itemID == ItemId) ?? -1;
-                if (index < 0 || _setterListViewerRef == null)
-                    return;
-
-                var listViewer = _setterListViewerRef(__instance);
-                if (listViewer == null)
-                    return;
-
-                listViewer.SelectIndex(index, 0);
-                __instance.ChangeCursorDelta(0);
+                SelectCustomItemInSetter(__instance);
             }
             catch (Exception ex)
             {
                 MelonLogger.Warning($"[CustomNoteSkin] 인벤토리에서 커스텀 항목 선택 실패: {ex.Message}");
             }
+        }
+
+        private static void SelectCustomItemInSetter(Setter_NoteSkin setter)
+        {
+            EnsureFields();
+            var items = _setterItemsRef != null ? _setterItemsRef(setter) : null;
+            int index = items?.FindIndex(i => i != null && i.itemID == ItemId) ?? -1;
+            if (index < 0 || _setterListViewerRef == null)
+                return;
+
+            var listViewer = _setterListViewerRef(setter);
+            if (listViewer == null)
+                return;
+
+            listViewer.SelectIndex(index, 0);
+            setter.ChangeCursorDelta(0);
         }
 
         [HarmonyPatch(typeof(Setter_NoteSkin), nameof(Setter_NoteSkin.OnInitialize))]
@@ -233,19 +238,21 @@ namespace sxtg2.Features
                 return true;
 
             bool description = key.EndsWith("_Description", StringComparison.Ordinal);
+            __result = GetLocalizedText(description, lan);
+            return false;
+        }
+
+        private static string GetLocalizedText(bool description, ELanguage lan)
+        {
             switch (lan)
             {
                 case ELanguage.KR:
-                    __result = description ? "CustomNotes 폴더의 PNG로 바꾼 노트 (sxtg2)" : "커스텀 노트";
-                    break;
+                    return description ? "CustomNotes 폴더의 PNG로 바꾼 노트 (sxtg2)" : "커스텀 노트";
                 case ELanguage.JP:
-                    __result = description ? "CustomNotesフォルダのPNGで置き換えたノーツ (sxtg2)" : "カスタムノーツ";
-                    break;
+                    return description ? "CustomNotesフォルダのPNGで置き換えたノーツ (sxtg2)" : "カスタムノーツ";
                 default:
-                    __result = description ? "Notes replaced with PNGs from the CustomNotes folder (sxtg2)" : "Custom Notes";
-                    break;
+                    return description ? "Notes replaced with PNGs from the CustomNotes folder (sxtg2)" : "Custom Notes";
             }
-            return false;
         }
 
         /// <summary>곡 선택 확인창의 장착 노트 표시. userData에는 바탕 스킨이 들어 있으므로 커스텀으로 바꿔 보여 준다.</summary>
@@ -258,22 +265,27 @@ namespace sxtg2.Features
 
             try
             {
-                EnsureFields();
-                var item = EnsureItem();
-                if (item == null)
-                    return;
-
-                var noteItem = _confirmNoteItemRef?.Invoke(__instance);
-                if (noteItem != null)
-                    noteItem.Fetch(item);
-                var noteName = _confirmNoteNameRef?.Invoke(__instance);
-                if (noteName != null)
-                    noteName.Refresh(TextKeyPrefix + "DisplayName");
+                RefreshConfirmWindowItem(__instance);
             }
             catch (Exception ex)
             {
                 MelonLogger.Warning($"[CustomNoteSkin] 확인창 노트 스킨 표시 실패: {ex.Message}");
             }
+        }
+
+        private static void RefreshConfirmWindowItem(ConfirmWindow window)
+        {
+            EnsureFields();
+            var item = EnsureItem();
+            if (item == null)
+                return;
+
+            var noteItem = _confirmNoteItemRef?.Invoke(window);
+            if (noteItem != null)
+                noteItem.Fetch(item);
+            var noteName = _confirmNoteNameRef?.Invoke(window);
+            if (noteName != null)
+                noteName.Refresh(TextKeyPrefix + "DisplayName");
         }
 
         /// <summary>마지막 안전장치: 어떤 경로로든 커스텀 ID가 userData에 남은 채 저장되지 않게 한다.</summary>
