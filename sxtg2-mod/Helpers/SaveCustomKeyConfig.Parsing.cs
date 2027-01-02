@@ -97,16 +97,8 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(val))
                 return defaultValue;
 
-            var s = ConfigValueParser.ToHalfWidth(val).ToLowerInvariant();
-
-            if (s == "left" || s == "l" || s == "왼쪽" || s == "좌" || s == "-1")
-                return "Left";
-
-            if (s == "right" || s == "r" || s == "오른쪽" || s == "우" || s == "1")
-                return "Right";
-
-            if (s == "center" || s == "c" || s == "중앙" || s == "가운데" || s == "default" || s == "기본" || s == "0")
-                return "Center";
+            if (ConfigValueParser.TryParseSideSetting(val, out string side))
+                return side;
 
             MelonLogger.Warning($"[SaveCustomKey] {key} 값을 알 수 없습니다: \"{val}\" (Left/Right/Center 중 하나) → 기본값 {defaultValue} 유지");
             return defaultValue;

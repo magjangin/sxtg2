@@ -139,6 +139,23 @@ namespace sxtg2.Helpers
             ["same"] = ShapeFollow, ["default"] = ShapeFollow, ["기본"] = ShapeFollow, ["추종"] = ShapeFollow,
         };
 
+        private static readonly Dictionary<string, string> SideNames = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["left"] = "Left", ["l"] = "Left", ["왼쪽"] = "Left", ["좌"] = "Left", ["-1"] = "Left",
+            ["right"] = "Right", ["r"] = "Right", ["오른쪽"] = "Right", ["우"] = "Right", ["1"] = "Right",
+            ["center"] = "Center", ["c"] = "Center", ["중앙"] = "Center", ["가운데"] = "Center",
+            ["default"] = "Center", ["기본"] = "Center", ["0"] = "Center",
+        };
+
+        public static bool TryParseSideSetting(string val, out string side)
+        {
+            side = null;
+            if (string.IsNullOrEmpty(val))
+                return false;
+
+            return SideNames.TryGetValue(ToHalfWidth(val), out side);
+        }
+
         /// <summary>
         /// UnityWebRequest용 file:// URI를 세그먼트별 퍼센트 인코딩으로 만든다.
         /// new Uri(path).AbsoluteUri는 경로의 "%41" 같은 조각을 이스케이프로 풀어 버려 없는 파일을 요청할 수 있다.

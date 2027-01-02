@@ -22,8 +22,8 @@
 ## 仓库结构
 
 ```text
-sxtg2-mod/              # MelonLoader 主模组项目（v1.10.18，33 个 C# 文件）
-sxtg2.LogicTests/       # .NET 8 逻辑测试运行项目（87 个测试）
+sxtg2-mod/              # MelonLoader 主模组项目（v1.10.19，33 个 C# 文件）
+sxtg2.LogicTests/       # .NET 8 逻辑测试运行项目（95 个测试）
 sxtg2 커스텀 리드미/    # 项目、系统和用户文档
 CHANGELOG.md            # 各版本更新日志（v1.6.0 起）
 sxtg2.sln               # Visual Studio 解决方案

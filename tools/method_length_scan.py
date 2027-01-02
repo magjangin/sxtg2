@@ -126,9 +126,32 @@ def scan_file(path: Path) -> list[tuple[int, str, str]]:
 
 
 def main():
-    root = Path(__file__).resolve().parents[1] / "sxtg2"
+    import argparse
+
+    parser = argparse.ArgumentParser(description="Rough C# method length scan")
+    parser.add_argument(
+        "target",
+        nargs="?",
+        default=str(Path(__file__).resolve().parents[1] / "sxtg2"),
+        help="Target directory to scan (default: repo/sxtg2)",
+    )
+    parser.add_argument(
+        "--threshold",
+        type=int,
+        default=60,
+        help="Minimum method body line count to report (default: 60)",
+    )
+    parser.add_argument(
+        "--limit",
+        type=int,
+        default=45,
+        help="Maximum rows to print (default: 45)",
+    )
+    args = parser.parse_args()
+
+    root = Path(args.target)
     if not root.is_dir():
-        print("sxtg2 folder not found", file=sys.stderr)
+        print(f"Folder not found: {root}", file=sys.stderr)
         sys.exit(1)
     all_m: list[tuple[int, str, str]] = []
     for path in sorted(root.rglob("*.cs")):
@@ -137,19 +160,19 @@ def main():
             continue
         all_m.extend(scan_file(path))
     all_m.sort(key=lambda x: -x[0])
-    threshold = 60
-    print(f"Methods with body >= {threshold} lines (heuristic; properties/lambdas may false-positive):\n")
+    threshold = args.threshold
+    print(f"Methods with body >= {threshold} lines in {root} (heuristic; properties/lambdas may false-positive):\n")
     shown = 0
     for length, name, loc in all_m:
         if length < threshold:
             break
         print(f"{length:4d}  {name:40s}  {loc}")
         shown += 1
-        if shown >= 45:
-            print("\n... (truncated after 45)")
+        if shown >= args.limit:
+            print(f"\n... (truncated after {args.limit})")
             break
     if shown == 0:
-        print("(none >= threshold; try lowering threshold in script)")
+        print("(none >= threshold; try lowering --threshold)")
 
 
 if __name__ == "__main__":

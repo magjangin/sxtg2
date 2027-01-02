@@ -351,7 +351,7 @@ namespace sxtg2.Features
                 BGMPlayerHook.DisposeQuietly(created);
             }
 
-            if (previewSource == null)
+            if (previewSource == null || previewSource.gameObject == null)
             {
                 UnityEngine.Object.Destroy(clip);
                 RestoreMenuBgm(bgmSource);
@@ -365,7 +365,7 @@ namespace sxtg2.Features
 
             if (requestVersion == _previewRequestVersion)
             {
-                if (previewSource != null)
+                if (previewSource != null && previewSource.gameObject != null)
                     previewSource.Stop();
                 RestoreMenuBgm(bgmSource);
             }
@@ -384,7 +384,7 @@ namespace sxtg2.Features
 
         private static void RestoreMenuBgm(AudioSource bgmSource)
         {
-            if (bgmSource == null)
+            if (bgmSource == null || bgmSource.gameObject == null)
                 return;
 
             bgmSource.volume = Util.GetBGMVolume();

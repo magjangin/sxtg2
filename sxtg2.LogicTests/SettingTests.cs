@@ -159,6 +159,21 @@ internal static partial class Program
         Assert.True(!ConfigValueParser.TryParseShapeSetting("-2", allowFollow: true, out _), "RangeShape에서 -2는 거부되어야 합니다.");
     }
 
+    private static void ConfigValueParser_TryParseSideSetting_HandlesAliasesAndFullWidth()
+    {
+        foreach (string v in new[] { "left", "LEFT", "l", "왼쪽", "좌", "-1", "　ＬＥＦＴ　", "－１" })
+            Assert.True(ConfigValueParser.TryParseSideSetting(v, out string s) && s == "Left", $"'{v}' → '{s}'");
+
+        foreach (string v in new[] { "right", "Right", "r", "오른쪽", "우", "1", "１" })
+            Assert.True(ConfigValueParser.TryParseSideSetting(v, out string s) && s == "Right", $"'{v}' → '{s}'");
+
+        foreach (string v in new[] { "center", "C", "중앙", "가운데", "default", "기본", "0", "０" })
+            Assert.True(ConfigValueParser.TryParseSideSetting(v, out string s) && s == "Center", $"'{v}' → '{s}'");
+
+        foreach (string v in new[] { null, "", "   ", "top", "2", "middle" })
+            Assert.True(!ConfigValueParser.TryParseSideSetting(v, out _), $"잘못된 값 '{v}'이 허용됨");
+    }
+
     private static void AssertBand(LaneCoverBand band, float nearEdge, float nearOpaque, float farOpaque, float farEdge)
     {
         bool Same(float a, float b) => Math.Abs(a - b) < 0.001f;

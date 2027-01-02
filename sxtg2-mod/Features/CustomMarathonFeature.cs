@@ -79,7 +79,7 @@ namespace sxtg2.Features
             CustomTrackData firstTrack = null;
             foreach (var raw in musicSelect.trackDatas)
             {
-                if (!(raw is CustomTrackData track) || !seenIds.Add(track.ID))
+                if (!(raw is CustomTrackData track) || string.IsNullOrEmpty(track.ID) || !seenIds.Add(track.ID))
                     continue;
                 if (firstTrack == null && string.Equals(track.ID, selected.ID, StringComparison.Ordinal))
                     firstTrack = track;
@@ -249,7 +249,13 @@ namespace sxtg2.Features
             {
                 if (!IsBackable(_result))
                     return;
-                _backToMusicSelect?.Invoke(_result);
+                if (_backToMusicSelect == null)
+                {
+                    MelonLogger.Warning("[CustomMarathon] ManagerResult.BackToMusicSelect를 찾지 못해 자동 진행을 중단합니다.");
+                    Abort("BackToMusicSelect 없음");
+                    return;
+                }
+                _backToMusicSelect(_result);
             }
             catch (Exception ex)
             {
@@ -340,6 +346,9 @@ namespace sxtg2.Features
         private static void DrawLoadingBanner()
         {
             if (!string.Equals(SceneManager.GetActiveScene().name, "PlayLoading", StringComparison.Ordinal))
+                return;
+
+            if (_run.Current < 0 || _run.Current >= _run.Tracks.Count)
                 return;
 
             var track = _run.Tracks[_run.Current];

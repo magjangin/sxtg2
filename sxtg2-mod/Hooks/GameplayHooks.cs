@@ -61,7 +61,7 @@ namespace sxtg2.Hooks
                     userData.bgaMode == BGAMode.ON &&
                     BGAPlayerHook.ReplacePlaySceneBGA(___bgaPlayer, customTrack.AlbumFolder))
                 {
-                    if (___bgaPlayer != null)
+                    if (___bgaPlayer != null && ___bgaPlayer.gameObject != null)
                         ___bgaPlayer.gameObject.SetActive(true);
                     if (___defaultBGAcanvas != null)
                         ___defaultBGAcanvas.SetActive(false);
