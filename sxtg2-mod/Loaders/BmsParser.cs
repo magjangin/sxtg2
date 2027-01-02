@@ -231,11 +231,11 @@ namespace sxtg2.Loaders
                     continue;
                 }
 
-                string[] split = line.Substring(1).Split(WhitespaceSeparators, 2);
-                if (split.Length == 2 &&
-                    split[0].Equals("BPM", StringComparison.OrdinalIgnoreCase) &&
+                // "#BPM"(길이 4) 바로 뒤가 공백 구분자일 때만 기본 BPM 선언이다(#BPMxx 확장 정의 제외).
+                int sep = line.IndexOfAny(WhitespaceSeparators, 1);
+                if (sep == 4 &&
                     float.TryParse(
-                        split[1].Trim(),
+                        line.Substring(sep + 1).Trim(),
                         NumberStyles.Float,
                         CultureInfo.InvariantCulture,
                         out float bpm) &&
