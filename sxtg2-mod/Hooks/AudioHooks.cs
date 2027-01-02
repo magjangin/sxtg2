@@ -310,7 +310,7 @@ namespace sxtg2.Hooks.Audio
                 videoPlayer.audioOutputMode = VideoAudioOutputMode.None;
                 videoPlayer.skipOnDrop = true;
 
-                if (!videoPlayer.gameObject.activeSelf)
+                if (videoPlayer.gameObject != null && !videoPlayer.gameObject.activeSelf)
                 {
                     videoPlayer.gameObject.SetActive(true);
                 }
