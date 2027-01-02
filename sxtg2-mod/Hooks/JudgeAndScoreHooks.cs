@@ -183,18 +183,25 @@ namespace sxtg2.Hooks
                 var type = AccessTools.TypeByName(typeName);
                 if (type == null) continue;
 
-                var methods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
-                foreach (var methodName in targetMethods)
+                foreach (var m in CollectMatchingMethods(type, targetMethods, seen))
+                    yield return m;
+            }
+        }
+
+        private static IEnumerable<MethodBase> CollectMatchingMethods(
+            Type type,
+            string[] targetMethods,
+            HashSet<MethodBase> seen)
+        {
+            var methods = type.GetMethods(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance);
+            foreach (var methodName in targetMethods)
+            {
+                foreach (var m in methods)
                 {
-                    foreach (var m in methods)
-                    {
-                        if (m.Name != methodName) continue;
-                        var paramsInfo = m.GetParameters();
-                        if (paramsInfo.Length >= 1 && paramsInfo[0].ParameterType == _eJudgesType && seen.Add(m))
-                        {
-                            yield return m;
-                        }
-                    }
+                    if (m == null || m.Name != methodName) continue;
+                    var paramsInfo = m.GetParameters();
+                    if (paramsInfo.Length >= 1 && paramsInfo[0].ParameterType == _eJudgesType && seen.Add(m))
+                        yield return m;
                 }
             }
         }

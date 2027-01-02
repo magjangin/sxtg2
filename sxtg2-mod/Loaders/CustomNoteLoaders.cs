@@ -30,7 +30,15 @@ namespace sxtg2.Loaders
                 return;
             }
 
-            Directory.CreateDirectory(folderPath);
+            try
+            {
+                Directory.CreateDirectory(folderPath);
+            }
+            catch (Exception ex)
+            {
+                MelonLogger.Warning($"{LogPrefix} CustomNotes 폴더 생성 실패: {ex.Message}");
+                return;
+            }
 
             LoadCustomSpritesFromFolder(folderPath);
         }

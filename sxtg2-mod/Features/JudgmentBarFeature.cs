@@ -134,7 +134,7 @@ namespace sxtg2.Features
 
         public static void DrawJudgmentBar()
         {
-            if (!SaveCustomKeyConfig.EnableJudgmentBar)
+            if (!SaveCustomKeyConfig.EnableJudgmentBar || Screen.width <= 0 || Screen.height <= 0)
                 return;
 
             try
