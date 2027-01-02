@@ -20,10 +20,8 @@ namespace sxtg2.Features
     public static class JudgmentBar
     {
         private static readonly List<HitTick> HitHistory = new List<HitTick>();
-        private static float _lastHitOffsetMs = 0f;
         private static float _lastHitTime = -999f;
         private static Color _lastHitColor = Color.white;
-        private static int _lastHitJudge = -1;
         private static string _lastHitText = string.Empty;
         private static OffsetTrend _trend;
         private static SteadyGlow _glow;
@@ -53,10 +51,8 @@ namespace sxtg2.Features
             HitHistory.Clear();
             _trend.Reset();
             _glow.Reset();
-            _lastHitOffsetMs = 0f;
             _lastHitTime = -999f;
             _lastHitColor = Color.white;
-            _lastHitJudge = -1;
             _lastHitText = string.Empty;
             Array.Copy(DefaultRangeMs, RangeMs, RangeMs.Length);
         }
@@ -124,10 +120,8 @@ namespace sxtg2.Features
                     return;
                 Color tickColor = JudgeColor(judgeIndex);
 
-                _lastHitOffsetMs = offsetMs;
                 _lastHitTime = Time.time;
                 _lastHitColor = tickColor;
-                _lastHitJudge = judgeIndex;
                 _lastHitText = JudgmentLabel.Format(offsetMs, (judgeIndex >= 0 && judgeIndex < JudgeNames.Length) ? JudgeNames[judgeIndex] : "?");
 
                 double hitAt = HudMotion.Now();
