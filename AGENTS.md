@@ -23,7 +23,7 @@ dotnet run --project "sxtg2.LogicTests\sxtg2.LogicTests.csproj" --configuration 
 dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
 
 # 게임을 켜서 시험 곡을 직접 치고 노트 시각 대조(약 2분, 소리·저장·서버 전송 없음, 끝나면 설정과 시험 곡을 되돌림)
-# v1.10.18: @@sxtg2@@
+# v1.10.18: 노트 183개, 시각 오차 최대 0.003ms, 놓친 노트 0개로 통과.
 # v1.10.17: 2027-01-01 게시 전 PASS(183노트, 최대 오차 0.003ms, 놓친 노트 0)
 # v1.10.11: 2026-12-30 MelonLoader 0.7.5에서 게시 전 PASS(183노트, 최대 오차 0.003ms). 플레이 동작은 v1.10.9와 같음(리팩토링)
 # v1.10.9: 2026-12-29 게시 전 PASS(183노트, 최대 오차 0.003ms, 판정바·키뷰어 켠 채 예외 0)
