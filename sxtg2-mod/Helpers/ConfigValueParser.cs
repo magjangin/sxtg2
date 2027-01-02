@@ -149,34 +149,9 @@ namespace sxtg2.Helpers
             if (string.IsNullOrEmpty(fullPath))
                 return string.Empty;
 
-            string normalized = fullPath.Replace('\\', '/');
-            // Windows 확장 길이 경로 접두사(\\?\UNC\server\share..., \\?\C:\...)는 호스트가 '?'로 해석되지 않도록 벗긴다.
-            if (normalized.StartsWith("//?/UNC/", StringComparison.OrdinalIgnoreCase))
-                normalized = "//" + normalized.Substring(8);
-            else if (normalized.StartsWith("//?/", StringComparison.Ordinal))
-                normalized = normalized.Substring(4);
+            string normalized = StripExtendedPrefix(fullPath.Replace('\\', '/'));
             var builder = new StringBuilder("file://", normalized.Length + 16);
-            int restStart;
-            if (normalized.StartsWith("//", StringComparison.Ordinal))
-            {
-                int hostEnd = normalized.IndexOf('/', 2);
-                if (hostEnd < 0)
-                    hostEnd = normalized.Length;
-
-                builder.Append(normalized, 2, hostEnd - 2);
-                restStart = hostEnd;
-            }
-            else if (normalized.Length >= 2 && normalized[1] == ':' &&
-                     ((normalized[0] >= 'A' && normalized[0] <= 'Z') || (normalized[0] >= 'a' && normalized[0] <= 'z')))
-            {
-                builder.Append('/').Append(normalized, 0, 2);
-                restStart = 2;
-            }
-            else
-            {
-                restStart = 0;
-            }
-
+            int restStart = AppendRoot(builder, normalized);
             int pos = restStart;
             int builderStartLen = builder.Length;
             while (pos < normalized.Length)
@@ -199,6 +174,34 @@ namespace sxtg2.Helpers
             }
 
             return builder.ToString();
+        }
+
+        /// <summary>Windows 확장 길이 경로 접두사(\\?\UNC\server\share..., \\?\C:\...)는 호스트가 '?'로 해석되지 않도록 벗긴다.</summary>
+        private static string StripExtendedPrefix(string path)
+        {
+            if (path.StartsWith("//?/UNC/", StringComparison.OrdinalIgnoreCase))
+                return "//" + path.Substring(8);
+            return path.StartsWith("//?/", StringComparison.Ordinal) ? path.Substring(4) : path;
+        }
+
+        /// <summary>UNC 호스트나 드라이브 글자를 그대로 붙이고, 이어서 인코딩할 자리를 돌려준다.</summary>
+        private static int AppendRoot(StringBuilder builder, string path)
+        {
+            if (path.StartsWith("//", StringComparison.Ordinal))
+            {
+                int hostEnd = path.IndexOf('/', 2);
+                if (hostEnd < 0)
+                    hostEnd = path.Length;
+                builder.Append(path, 2, hostEnd - 2);
+                return hostEnd;
+            }
+
+            bool hasDrive = path.Length >= 2 && path[1] == ':' &&
+                            ((path[0] >= 'A' && path[0] <= 'Z') || (path[0] >= 'a' && path[0] <= 'z'));
+            if (!hasDrive)
+                return 0;
+            builder.Append('/').Append(path, 0, 2);
+            return 2;
         }
 
         public static bool IsPlaySceneName(string sceneName)

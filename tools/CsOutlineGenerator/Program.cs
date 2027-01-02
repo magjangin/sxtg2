@@ -13,7 +13,7 @@ namespace CsOutlineGenerator
 {
     internal static class Program
     {
-        private static async Task<int> Main(string[] args)
+        private static int Main(string[] args)
         {
             Console.OutputEncoding = Encoding.UTF8;
             Console.WriteLine("==================================================");
@@ -35,9 +35,7 @@ namespace CsOutlineGenerator
 
             if (!Directory.Exists(inputDir))
             {
-                Console.ForegroundColor = ConsoleColor.Red;
-                Console.WriteLine($"[ERROR] 입력 디렉터리를 찾을 수 없습니다: {inputDir}");
-                Console.ResetColor();
+                WriteColored(ConsoleColor.Red, $"[ERROR] 입력 디렉터리를 찾을 수 없습니다: {inputDir}");
                 return 1;
             }
 
@@ -53,101 +51,80 @@ namespace CsOutlineGenerator
                 return 0;
             }
 
+            if (IsOrHolds(outputDir, inputDir) || IsOrHolds(outputDir, currentDir))
+            {
+                // 출력 폴더는 통째로 지우고 다시 만든다. 원본이나 작업 폴더를 지울 자리면 시작하지 않는다.
+                WriteColored(ConsoleColor.Red, $"[ERROR] 원본이나 현재 폴더를 지우게 되는 출력 경로입니다: {outputDir}");
+                return 1;
+            }
+
             if (Directory.Exists(outputDir))
             {
-                try
-                {
-                    Directory.Delete(outputDir, recursive: true);
-                }
-                catch
-                {
-                    // 기존 디렉터리 삭제 실패 시 덮어쓰기
-                }
+                try { Directory.Delete(outputDir, recursive: true); }
+                catch { /* 지우지 못하면 그 위에 덮어쓴다 */ }
             }
             Directory.CreateDirectory(outputDir);
 
-            long originalTotalBytes = 0;
-            long outlineTotalBytes = 0;
-            int successCount = 0;
-            var failureList = new ConcurrentBag<string>();
-
-            var rewriter = new OutlineSyntaxRewriter();
-            var parseOptions = new CSharpParseOptions(LanguageVersion.Latest);
-
             Console.WriteLine("[INFO] Roslyn 기반 AST 아웃라인 변환 시작...");
             var stopwatch = System.Diagnostics.Stopwatch.StartNew();
-
-            Parallel.ForEach(csFiles, filePath =>
+            var failures = new ConcurrentBag<string>();
+            var sizes = new ConcurrentBag<(long Original, long Outline)>();
+            Parallel.ForEach(csFiles, file =>
             {
-                try
-                {
-                    string code = File.ReadAllText(filePath, Encoding.UTF8);
-                    long fileOriginalBytes = Encoding.UTF8.GetByteCount(code);
-                    System.Threading.Interlocked.Add(ref originalTotalBytes, fileOriginalBytes);
-
-                    SyntaxTree tree = CSharpSyntaxTree.ParseText(code, parseOptions);
-                    CompilationUnitSyntax root = tree.GetCompilationUnitRoot();
-
-                    SyntaxNode strippedRoot = rewriter.Visit(root);
-
-                    // 표준 포맷팅 및 정리
-                    string outlineCode = strippedRoot.NormalizeWhitespace().ToFullString();
-
-                    string relativePath = Path.GetRelativePath(inputDir, filePath);
-                    string targetFilePath = Path.Combine(outputDir, relativePath);
-                    string targetFileDir = Path.GetDirectoryName(targetFilePath)!;
-
-                    if (!Directory.Exists(targetFileDir))
-                    {
-                        Directory.CreateDirectory(targetFileDir);
-                    }
-
-                    File.WriteAllText(targetFilePath, outlineCode, Encoding.UTF8);
-
-                    long fileOutlineBytes = Encoding.UTF8.GetByteCount(outlineCode);
-                    System.Threading.Interlocked.Add(ref outlineTotalBytes, fileOutlineBytes);
-                    System.Threading.Interlocked.Increment(ref successCount);
-                }
-                catch (Exception ex)
-                {
-                    failureList.Add($"{Path.GetFileName(filePath)}: {ex.Message}");
-                }
+                try { sizes.Add(WriteOutline(file, Path.Combine(outputDir, Path.GetRelativePath(inputDir, file)))); }
+                catch (Exception ex) { failures.Add($"{Path.GetFileName(file)}: {ex.Message}"); }
             });
 
-            stopwatch.Stop();
+            PrintSummary(sizes.ToArray(), csFiles.Length, stopwatch.Elapsed, outputDir);
+            if (failures.IsEmpty)
+                return 0;
+
+            WriteColored(ConsoleColor.Yellow, $"[WARN] 처리 중 오류가 발생한 파일 ({failures.Count}개):\n" + string.Join("\n", failures.Take(10).Select(e => "  - " + e)));
+            return 1;
+        }
+
+        private static bool IsOrHolds(string folder, string target)
+        {
+            string outer = Path.TrimEndingDirectorySeparator(folder) + Path.DirectorySeparatorChar;
+            string inner = Path.TrimEndingDirectorySeparator(target) + Path.DirectorySeparatorChar;
+            return inner.StartsWith(outer, StringComparison.OrdinalIgnoreCase);
+        }
+
+        private static (long Original, long Outline) WriteOutline(string source, string target)
+        {
+            string code = File.ReadAllText(source, Encoding.UTF8);
+            var root = CSharpSyntaxTree.ParseText(code, new CSharpParseOptions(LanguageVersion.Latest)).GetCompilationUnitRoot();
+            string outline = new OutlineSyntaxRewriter().Visit(root).NormalizeWhitespace().ToFullString();
+
+            Directory.CreateDirectory(Path.GetDirectoryName(target)!);
+            File.WriteAllText(target, outline, Encoding.UTF8);
+            return (Encoding.UTF8.GetByteCount(code), Encoding.UTF8.GetByteCount(outline));
+        }
+
+        private static void PrintSummary((long Original, long Outline)[] sizes, int total, TimeSpan elapsed, string outputDir)
+        {
+            static string Size(long bytes) => $"{bytes:N0} bytes ({bytes / 1024.0 / 1024.0:F2} MB)";
+            long original = sizes.Sum(s => s.Original), outline = sizes.Sum(s => s.Outline);
+            double reduction = original > 0 ? (1.0 - (double)outline / original) * 100.0 : 0.0;
+            bool complete = sizes.Length == total;
 
             Console.WriteLine();
             Console.WriteLine("==================================================");
-            Console.ForegroundColor = ConsoleColor.Green;
-            Console.WriteLine(" [SUCCESS] AI 아웃라인 생성 완료!");
-            Console.ResetColor();
-            Console.WriteLine($" - 처리 파일: {successCount} / {csFiles.Length}개 성공");
-            Console.WriteLine($" - 소요 시간: {stopwatch.ElapsedMilliseconds} ms ({stopwatch.Elapsed.TotalSeconds:F2}초)");
-            Console.WriteLine($" - 원본 총 크기: {originalTotalBytes:N0} bytes ({originalTotalBytes / 1024.0 / 1024.0:F2} MB)");
-            Console.WriteLine($" - 아웃라인 크기: {outlineTotalBytes:N0} bytes ({outlineTotalBytes / 1024.0 / 1024.0:F2} MB)");
-
-            double reduction = originalTotalBytes > 0
-                ? (1.0 - ((double)outlineTotalBytes / originalTotalBytes)) * 100.0
-                : 0.0;
-
-            Console.ForegroundColor = ConsoleColor.Cyan;
-            Console.WriteLine($" - 토큰/용량 절감율: {reduction:F1}% 감소 (토큰 대폭 절약)");
-            Console.ResetColor();
+            WriteColored(complete ? ConsoleColor.Green : ConsoleColor.Yellow, complete ? " [SUCCESS] AI 아웃라인 생성 완료!" : " [WARN] 일부 파일을 변환하지 못했습니다.");
+            Console.WriteLine($" - 처리 파일: {sizes.Length} / {total}개 성공");
+            Console.WriteLine($" - 소요 시간: {elapsed.TotalMilliseconds:F0} ms ({elapsed.TotalSeconds:F2}초)");
+            Console.WriteLine($" - 원본 총 크기: {Size(original)}");
+            Console.WriteLine($" - 아웃라인 크기: {Size(outline)}");
+            WriteColored(ConsoleColor.Cyan, $" - 토큰/용량 절감율: {reduction:F1}% 감소 (토큰 대폭 절약)");
             Console.WriteLine($" - 저장 위치: {outputDir}");
             Console.WriteLine("==================================================");
+        }
 
-            if (!failureList.IsEmpty)
-            {
-                Console.ForegroundColor = ConsoleColor.Yellow;
-                Console.WriteLine($"[WARN] 처리 중 오류가 발생한 파일 ({failureList.Count}개):");
-                foreach (var err in failureList.Take(10))
-                {
-                    Console.WriteLine($"  - {err}");
-                }
-                Console.ResetColor();
-            }
-
-            return 0;
+        private static void WriteColored(ConsoleColor color, string text)
+        {
+            Console.ForegroundColor = color;
+            Console.WriteLine(text);
+            Console.ResetColor();
         }
     }
 
