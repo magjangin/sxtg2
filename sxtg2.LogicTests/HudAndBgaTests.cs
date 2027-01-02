@@ -219,4 +219,25 @@ internal static partial class Program
             Assert.True(got == expected, $"{keyName ?? "(null)"} → '{got}' (기대 '{expected}')");
         }
     }
+
+    private static void CustomNoteRules_ExtractsTypeAndOrdersCandidates()
+    {
+        Assert.True(CustomNoteRules.ExtractNoteType(null) == null, "null 이름은 null이어야 합니다.");
+        Assert.True(CustomNoteRules.ExtractNoteType("") == null, "빈 이름은 null이어야 합니다.");
+        Assert.True(CustomNoteRules.ExtractNoteType("Default_Blue(Clone)") == "Blue", "_Blue 판별 실패");
+        Assert.True(CustomNoteRules.ExtractNoteType("_red") == "Red", "_red 판별 실패");
+        Assert.True(CustomNoteRules.ExtractNoteType("Skin_GATE(Clone)") == "Gate", "_GATE 판별 실패");
+        Assert.True(CustomNoteRules.ExtractNoteType("Default_White(Clone)") == null, "알 수 없는 타입은 null이어야 합니다.");
+
+        Assert.True(string.Join(",", CustomNoteRules.GetNoteSpriteCandidates(null)) == "", "null 타입 후보가 비어 있어야 합니다.");
+        Assert.True(string.Join(",", CustomNoteRules.GetNoteSpriteCandidates("Red")) == "Red", "Red 후보 오류");
+        Assert.True(string.Join(",", CustomNoteRules.GetNoteSpriteCandidates("Gate")) == "Gate,Blue", "Gate는 Blue 폴백을 포함해야 합니다.");
+
+        Assert.True(
+            string.Join(",", CustomNoteRules.GetPrioritizedSpriteCandidates("Red", "Tail", "TailNote")) == "RedTail,TailRed,Tail,TailNote",
+            "RedTail 우선순위 오류");
+        Assert.True(
+            string.Join(",", CustomNoteRules.GetPrioritizedSpriteCandidates(null, "Hold", "HoldTexture")) == "Hold,HoldTexture",
+            "타입 없는 Hold 우선순위 오류");
+    }
 }

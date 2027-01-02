@@ -105,6 +105,7 @@
     <Compile Include="Loaders\BmsParser.Timeline.cs" />
     <Compile Include="Loaders\BmsParser.Timeline.Build.cs" />
     <Compile Include="Loaders\CustomNoteLoaders.cs" />
+    <Compile Include="Loaders\CustomNoteRules.cs" />
     <Compile Include="Loaders\LegacyTextDecoder.cs" />
     <Compile Include="Loaders\TrackInfoParser.cs" />
     <Compile Include="Main\Main.cs" />

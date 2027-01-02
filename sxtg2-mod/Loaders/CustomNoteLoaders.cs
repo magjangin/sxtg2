@@ -35,47 +35,29 @@ namespace sxtg2.Loaders
             LoadCustomSpritesFromFolder(folderPath);
         }
 
-        // 노트 GameObject 이름(예: "_Blue(Clone)", "Default_Blue(Clone)")에서 타입을 뽑는다.
-        // 이름 끝에 "(Clone)"이 붙으므로 밑줄 위치로 자르지 않고 "_blue" 같은 표식이 들어 있는지로 판별한다.
-        public static string ExtractNoteType(string gameObjectName)
-        {
-            if (string.IsNullOrEmpty(gameObjectName))
-                return null;
-
-            if (gameObjectName.IndexOf("_blue", StringComparison.OrdinalIgnoreCase) >= 0)
-                return "Blue";
-            if (gameObjectName.IndexOf("_red", StringComparison.OrdinalIgnoreCase) >= 0)
-                return "Red";
-            if (gameObjectName.IndexOf("_gate", StringComparison.OrdinalIgnoreCase) >= 0)
-                return "Gate";
-            return null;
-        }
+        public static string ExtractNoteType(string gameObjectName) =>
+            CustomNoteRules.ExtractNoteType(gameObjectName);
 
         // 메인 노트(shortNote)용. Gate만 Blue로 폴백하고, 나머지는 없으면 원본 스프라이트를 그대로 둔다.
-        public static Sprite GetCustomSpriteForNote(string noteType)
-        {
-            if (string.IsNullOrEmpty(noteType))
-                return null;
-
-            return GetSprite(noteType) ?? (noteType == "Gate" ? GetSprite("Blue") : null);
-        }
+        public static Sprite GetCustomSpriteForNote(string noteType) =>
+            FindFirstSprite(CustomNoteRules.GetNoteSpriteCandidates(noteType));
 
         // 끝노트(tailNote)/홀드 몸통(holdTexture)용. 없으면 원본을 그대로 둔다(메인 노트 스프라이트로 폴백하지 않음).
-        public static Sprite GetTailNoteSprite(string noteType) => GetPrioritizedSprite(noteType, "Tail", "TailNote");
+        public static Sprite GetTailNoteSprite(string noteType) =>
+            FindFirstSprite(CustomNoteRules.GetPrioritizedSpriteCandidates(noteType, "Tail", "TailNote"));
 
-        public static Sprite GetHoldTextureSprite(string noteType) => GetPrioritizedSprite(noteType, "Hold", "HoldTexture");
+        public static Sprite GetHoldTextureSprite(string noteType) =>
+            FindFirstSprite(CustomNoteRules.GetPrioritizedSpriteCandidates(noteType, "Hold", "HoldTexture"));
 
-        // [Type][Suffix] → [Suffix][Type] → [Suffix] → [genericName] 순서로 탐색 (예: RedTail → TailRed → Tail → TailNote)
-        private static Sprite GetPrioritizedSprite(string noteType, string suffix, string genericName)
+        private static Sprite FindFirstSprite(IEnumerable<string> candidates)
         {
-            if (!string.IsNullOrEmpty(noteType))
+            foreach (string name in candidates)
             {
-                Sprite typed = GetSprite(noteType + suffix) ?? GetSprite(suffix + noteType);
-                if (typed != null)
-                    return typed;
+                Sprite sprite = GetSprite(name);
+                if (sprite != null)
+                    return sprite;
             }
-
-            return GetSprite(suffix) ?? GetSprite(genericName);
+            return null;
         }
 
         private static Sprite GetSprite(string name)
