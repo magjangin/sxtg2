@@ -330,6 +330,20 @@ namespace sxtg2.Helpers
             AutoPlay = false;
             AllPerfect = false;
             BlockSave = true;
+            MaxScore = DefaultMaxScore;
+            EnableCustomNotes = true;
+            SmokeTest = false;
+            EnableCustomMarathon = false;
+            CustomMarathonAutoNext = 0f;
+
+            ResetOverlayDefaults();
+            ResetNoteEffectDefaults();
+            ResetLaneCoverDefaults();
+            RefreshLaneCoverCache();
+        }
+
+        private static void ResetOverlayDefaults()
+        {
             EnableJudgmentBar = true;
             JudgmentBarVertical = true;
             JudgmentBarShape = 0;
@@ -339,8 +353,10 @@ namespace sxtg2.Helpers
             KeyViewerPressedColor = new Color(0.15f, 0.75f, 0.85f, 0.85f);
             KeyViewerNormalColor = new Color(0.08f, 0.08f, 0.08f, 0.65f);
             KeyViewerGatePressedColor = new Color(1.0f, 0.25f, 0.5f, 0.9f);
-            MaxScore = DefaultMaxScore;
+        }
 
+        private static void ResetNoteEffectDefaults()
+        {
             EnableNoteSway = false;
             NoteSwayAmplitude = 12f;
             NoteSwaySpeed = 0.8f;
@@ -351,14 +367,14 @@ namespace sxtg2.Helpers
             NoteSpeedChaosMin = 0.6f;
             NoteSpeedChaosMax = 1.8f;
             NoteSpeedChaosPerLane = false;
+        }
 
-            EnableCustomNotes = true;
-
+        private static void ResetLaneCoverDefaults()
+        {
             SuddenPercent = 0f;
             HiddenPercent = 0f;
             LaneCoverSoftness = 24f;
             LaneCoverDebug = false;
-            SmokeTest = false;
 
             EnableFadeIn = false;
             FadeInStart = 100f;
@@ -366,11 +382,6 @@ namespace sxtg2.Helpers
             EnableFadeOut = false;
             FadeOutStart = 20f;
             FadeOutLength = 20f;
-
-            EnableCustomMarathon = false;
-            CustomMarathonAutoNext = 0f;
-
-            RefreshLaneCoverCache();
         }
     }
 }

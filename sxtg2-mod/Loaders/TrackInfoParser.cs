@@ -94,22 +94,17 @@ namespace sxtg2.Loaders
                 // 1. {searchKey}.txt 파일 찾기 (macOS NFD 한글 파일명도 NFC로 정규화해 비교)
                 if (!string.IsNullOrEmpty(searchKey))
                 {
-                    string trackIdFileName = SharedFile.Compose($"{searchKey}.txt");
-                    for (int i = 0; i < normalizedNames.Length; i++)
-                    {
-                        if (normalizedNames[i].Equals(trackIdFileName, StringComparison.OrdinalIgnoreCase))
-                            return txtFiles[i];
-                    }
+                    string exactMatch = FindByExactName(txtFiles, normalizedNames, SharedFile.Compose($"{searchKey}.txt"));
+                    if (exactMatch != null)
+                        return exactMatch;
                 }
 
                 // 2. 기본 파일명 찾기 (trackinfo.txt, info.txt)
                 foreach (var defaultFileName in TRACK_INFO_FILE_NAMES)
                 {
-                    for (int i = 0; i < normalizedNames.Length; i++)
-                    {
-                        if (normalizedNames[i].Equals(defaultFileName, StringComparison.OrdinalIgnoreCase))
-                            return txtFiles[i];
-                    }
+                    string defaultMatch = FindByExactName(txtFiles, normalizedNames, defaultFileName);
+                    if (defaultMatch != null)
+                        return defaultMatch;
                 }
 
                 // 3. 첫 번째 txt 파일 사용
@@ -120,6 +115,16 @@ namespace sxtg2.Loaders
                 MelonLogger.Error($"[TrackInfoParser] 파일 검색 중 오류: {ex.GetType().Name}: {ex.Message}");
                 return null;
             }
+        }
+
+        private static string FindByExactName(string[] txtFiles, string[] normalizedNames, string targetName)
+        {
+            for (int i = 0; i < normalizedNames.Length; i++)
+            {
+                if (normalizedNames[i].Equals(targetName, StringComparison.OrdinalIgnoreCase))
+                    return txtFiles[i];
+            }
+            return null;
         }
 
         /// <summary>
@@ -240,37 +245,44 @@ namespace sxtg2.Loaders
                 // 구분자가 있으면 칸마다 하나씩(읽지 못한 칸은 UnreadableLevel), 없으면 공백으로 나눈 숫자를 차례로 읽는다.
                 // 전에는 읽지 못한 칸을 버려 "3, 6, 9+, 12"가 3/6/12/12로 앞으로 당겨졌다.
                 bool hasSlots = value.IndexOfAny(DifficultySlotSeparators) >= 0;
-                foreach (string slot in value.Split(hasSlots ? DifficultySlotSeparators : DifficultySpaces, StringSplitOptions.RemoveEmptyEntries))
+                char[] splitChars = hasSlots ? DifficultySlotSeparators : DifficultySpaces;
+                foreach (string slot in value.Split(splitChars, StringSplitOptions.RemoveEmptyEntries))
                 {
-                    if (string.IsNullOrWhiteSpace(slot))
-                        continue; // 겹친 구분자·줄 끝 쉼표
-
-                    int before = difficulties.Count;
-                    foreach (string token in slot.Split(DifficultySpaces, StringSplitOptions.RemoveEmptyEntries))
-                    {
-                        if (TryReadLevel(token, out int level))
-                            difficulties.Add(level);
-                    }
-                    if (hasSlots && difficulties.Count == before)
-                        difficulties.Add(UnreadableLevel);
+                    ParseDifficultySlot(slot, hasSlots, difficulties);
                 }
 
-                bool hasValidLevel = false;
-                for (int i = 0; i < difficulties.Count; i++)
-                {
-                    if (difficulties[i] >= 0)
-                    {
-                        hasValidLevel = true;
-                        break;
-                    }
-                }
-                if (!hasValidLevel)
+                if (!HasValidLevel(difficulties))
                     difficulties.Clear(); // 이름만 적은 줄("난이도 : comet, nova")
             }
             catch (Exception ex)
             {
                 MelonLogger.Warning($"[TrackInfoParser] 난이도 파싱 실패: {ex.Message}");
             }
+        }
+
+        private static void ParseDifficultySlot(string slot, bool hasSlots, List<int> difficulties)
+        {
+            if (string.IsNullOrWhiteSpace(slot))
+                return; // 겹친 구분자·줄 끝 쉼표
+
+            int before = difficulties.Count;
+            foreach (string token in slot.Split(DifficultySpaces, StringSplitOptions.RemoveEmptyEntries))
+            {
+                if (TryReadLevel(token, out int level))
+                    difficulties.Add(level);
+            }
+            if (hasSlots && difficulties.Count == before)
+                difficulties.Add(UnreadableLevel);
+        }
+
+        private static bool HasValidLevel(List<int> difficulties)
+        {
+            for (int i = 0; i < difficulties.Count; i++)
+            {
+                if (difficulties[i] >= 0)
+                    return true;
+            }
+            return false;
         }
     }
 }
