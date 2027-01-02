@@ -22,7 +22,18 @@ namespace sxtg2
         public override void OnInitializeMelon()
         {
             LogRuntimeVersion();
+            InitializeCoreServices();
+            ApplyPatches();
 
+            if (SaveCustomKeyConfig.SmokeTest)
+                SmokeTest.Begin(HarmonyInstance);
+
+            RegisterSceneTracking();
+            MelonLogger.Msg("[Main] sxtg2 모드 초기화 완료");
+        }
+
+        private static void InitializeCoreServices()
+        {
             try
             {
                 ModLog.RegisterPreferences();
@@ -37,9 +48,12 @@ namespace sxtg2
             {
                 MelonLogger.Error($"[Main] 초기화 실패: {ex}");
             }
+        }
 
-            // 설정을 먼저 읽은 뒤 패치한다(JudgeScoreMaxHook.Prepare가 설정 값을 로그에 남김).
-            // 위 초기화가 실패해도 패치는 건다. 예전에는 MelonLoader가 초기화와 상관없이 자동으로 걸었다.
+        // 설정을 먼저 읽은 뒤 패치한다(JudgeScoreMaxHook.Prepare가 설정 값을 로그에 남김).
+        // 위 초기화가 실패해도 패치는 건다. 예전에는 MelonLoader가 초기화와 상관없이 자동으로 걸었다.
+        private void ApplyPatches()
+        {
             try
             {
                 SafePatcher.PatchAll(HarmonyInstance);
@@ -48,10 +62,10 @@ namespace sxtg2
             {
                 MelonLogger.Error($"[Main] 패치 적용 실패: {ex}");
             }
+        }
 
-            if (SaveCustomKeyConfig.SmokeTest)
-                SmokeTest.Begin(HarmonyInstance);
-
+        private static void RegisterSceneTracking()
+        {
             try
             {
                 UnityEngine.SceneManagement.SceneManager.activeSceneChanged += OnActiveSceneChanged;
@@ -62,8 +76,6 @@ namespace sxtg2
             {
                 MelonLogger.Warning($"[Main] 씬 감지 이벤트 등록 실패: {ex.Message}");
             }
-
-            MelonLogger.Msg("[Main] sxtg2 모드 초기화 완료");
         }
 
         // 이 모드가 맞춰진 레거시 Mono 빌드의 Unity 버전. 2026-11-06 이후 정식판은 IL2CPP라 이 DLL이 맞지 않는다.

@@ -234,39 +234,44 @@ namespace sxtg2.Helpers
 
             try
             {
-                // 반드시 읽기에 성공한 뒤에 리셋한다. 지워진 줄이 이전 값으로 남는 걸 막는 용도라
-                // 읽기 실패 시점에 먼저 리셋해버리면 설정이 날아간다.
-                if (isReload)
-                    ResetToDefaults();
-
-                var seenKeys = ApplyConfigLines(lines, isReload);
-                Validate();
-
-                // 파일 전체를 다시 쓰는 건 게임을 켤 때만 한다. 곡마다 하는 재로드 중에 하면, 마침 에디터가 저장하던
-                // 파일을 반쯤 읽고 "빠진 항목이 있다"며 덮어써 버릴 수 있다.
-                if (!isReload)
-                    RewriteIfOutdated(filePath, lines, seenKeys);
-
-                // 파일을 다시 쓴 뒤에 바꿔야 점검용 값이 사용자의 설정 파일에 남지 않는다.
-                if (!isReload)
-                    _smokeTestSession = SmokeTest;
-                if (_smokeTestSession)
-                    ApplySmokeTestValues();
-
-                // 최초 로드는 전체를 남기고, 재로드는 바뀐 항목만 LogDiff가 남긴다.
-                // 플레이할 때마다 이 긴 줄이 찍히면 로그가 못 쓰게 되므로 재로드 시엔 상세 레벨로 내린다.
-                if (isReload)
-                {
-                    if (ModLog.Level == ModLogLevel.Verbose)
-                        ModLog.Verbose($"[SaveCustomKey] 재로드 후 전체 설정 - {Summary()}");
-                }
-                else
-                    MelonLogger.Msg($"[SaveCustomKey] 설정 로드 완료 - {Summary()}");
+                ApplyLoadedConfigLines(filePath, lines, isReload);
             }
             catch (Exception ex)
             {
                 MelonLogger.Error($"[SaveCustomKey] 설정 파싱 실패: {ex}");
             }
+        }
+
+        private static void ApplyLoadedConfigLines(string filePath, string[] lines, bool isReload)
+        {
+            // 반드시 읽기에 성공한 뒤에 리셋한다. 지워진 줄이 이전 값으로 남는 걸 막는 용도라
+            // 읽기 실패 시점에 먼저 리셋해버리면 설정이 날아간다.
+            if (isReload)
+                ResetToDefaults();
+
+            var seenKeys = ApplyConfigLines(lines, isReload);
+            Validate();
+
+            // 파일 전체를 다시 쓰는 건 게임을 켤 때만 한다. 곡마다 하는 재로드 중에 하면, 마침 에디터가 저장하던
+            // 파일을 반쯤 읽고 "빠진 항목이 있다"며 덮어써 버릴 수 있다.
+            if (!isReload)
+                RewriteIfOutdated(filePath, lines, seenKeys);
+
+            // 파일을 다시 쓴 뒤에 바꿔야 점검용 값이 사용자의 설정 파일에 남지 않는다.
+            if (!isReload)
+                _smokeTestSession = SmokeTest;
+            if (_smokeTestSession)
+                ApplySmokeTestValues();
+
+            // 최초 로드는 전체를 남기고, 재로드는 바뀐 항목만 LogDiff가 남긴다.
+            // 플레이할 때마다 이 긴 줄이 찍히면 로그가 못 쓰게 되므로 재로드 시엔 상세 레벨로 내린다.
+            if (isReload)
+            {
+                if (ModLog.Level == ModLogLevel.Verbose)
+                    ModLog.Verbose($"[SaveCustomKey] 재로드 후 전체 설정 - {Summary()}");
+            }
+            else
+                MelonLogger.Msg($"[SaveCustomKey] 설정 로드 완료 - {Summary()}");
         }
 
         /// <summary>게임을 켤 때 SmokeTest=1이었는지. 도중에 켜지면 하던 플레이가 바뀌므로 다시 읽기에서는 보지 않는다.</summary>
