@@ -142,4 +142,27 @@ internal static partial class Program
             TryDelete(path);
         }
     }
+
+    private static void SharedFile_ListSongFiles_SortsNormalizedAndFiltersMacSidecar()
+    {
+        string dir = Path.Combine(Path.GetTempPath(), $"sxtg2_list_{Guid.NewGuid():N}");
+        Directory.CreateDirectory(dir);
+        try
+        {
+            string nfdA = "\u1100\u1161.bms"; // 가.bms (NFD)
+            string nfcB = "나.bms";
+            File.WriteAllText(Path.Combine(dir, nfcB), "#BPM 120\n");
+            File.WriteAllText(Path.Combine(dir, nfdA), "#BPM 120\n");
+            File.WriteAllText(Path.Combine(dir, "._hidden.bms"), "#BPM 120\n");
+
+            string[] names = Array.ConvertAll(SharedFile.ListSongFiles(dir, "*.bms"), f => SharedFile.Compose(Path.GetFileName(f)));
+            Assert.True(names.Length == 2 && names[0] == "가.bms" && names[1] == "나.bms",
+                $"정규화 정렬/부속 필터 실패: {string.Join("|", names)}");
+        }
+        finally
+        {
+            if (Directory.Exists(dir))
+                Directory.Delete(dir, recursive: true);
+        }
+    }
 }

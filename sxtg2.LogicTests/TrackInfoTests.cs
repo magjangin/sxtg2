@@ -216,4 +216,20 @@ internal static partial class Program
                 Directory.Delete(tempDir, recursive: true);
         }
     }
+
+    private static void TrackInfo_PreservesColonsAndEqualsInValues()
+    {
+        var info = ReadInfo("제목 : Song: Part 2 = Remix", "아티스트 = A:B", "# 주석 : ignored", "// 주석 = ignored", "제목 : ");
+        Assert.True(info.Title == "Song: Part 2 = Remix", $"제목 내 구분자 보존 실패: '{info.Title}'");
+        Assert.True(info.Artist == "A:B", $"아티스트 내 구분자 보존 실패: '{info.Artist}'");
+    }
+
+    private static void TrackInfo_HandlesMissingFolderAndEmptyInfo()
+    {
+        var missing = TrackInfoParser.ParseTrackInfo(Path.Combine(Path.GetTempPath(), "sxtg2-missing-" + Guid.NewGuid().ToString("N")), "song");
+        Assert.True(missing.Title == "" && missing.Artist == "" && missing.Difficulties.Count == 0, "없는 폴더는 빈 TrackInfo여야 합니다.");
+
+        var empty = ReadInfo("", "   ", "# comment", "// comment");
+        Assert.True(empty.Title == "" && empty.Artist == "" && empty.Difficulties.Count == 0, "주석/빈 파일은 빈 TrackInfo여야 합니다.");
+    }
 }

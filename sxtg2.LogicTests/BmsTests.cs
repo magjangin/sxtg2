@@ -594,4 +594,96 @@ internal static partial class Program
         Assert.NotNull(empty, "빈/주석 차트도 기본 결과를 반환해야 합니다.");
         Assert.True(empty!.Notes.Count == 0, "주석만 있는 차트는 노트가 0개여야 합니다.");
     }
+
+    private static void BmsControlFlow_HandlesPinnedNestedAndMismatchedBlocks()
+    {
+        // 제어 구문이 없으면 동일 참조를 돌려준다(불필요한 할당 없음).
+        string[] plain = { "#BPM 120", "#00111:01" };
+        Assert.True(ReferenceEquals(BmsControlFlow.Apply(plain, out var plainReport), plain), "제어 구문 없을 때 동일 배열 참조 유지 실패");
+        Assert.True(!plainReport.HasControlFlow, "제어 구문 없음 보고 오류");
+
+        // #SETRANDOM 2 + 중첩 #SETSWITCH 3(#DEF 폴백) + 닫히지 않은 #IF
+        string[] nested =
+        {
+            "#BPM 120",
+            "#SETRANDOM 2",
+            "#IF 1",
+            "#00111:01",
+            "#ELSE",
+            "#SETSWITCH 3",
+            "#CASE 1",
+            "#00112:01",
+            "#SKIP",
+            "#DEF",
+            "#00113:01",
+            "#ENDSW",
+            "#ENDIF",
+            "#ENDRANDOM",
+            "#ENDIF"
+        };
+        string[] filtered = BmsControlFlow.Apply(nested, out var report);
+        Assert.True(report.RandomBlocks == 1 && report.SwitchBlocks == 1, $"블록 집계 오류: R={report.RandomBlocks}, S={report.SwitchBlocks}");
+        Assert.True(report.UnpinnedBlocks == 0, $"고정 블록이 unpinned로 집계됨: {report.UnpinnedBlocks}");
+        Assert.True(report.Mismatches == 1, $"여분 #ENDIF 불일치 1 기대, 실제 {report.Mismatches}");
+        Assert.True(filtered.Contains("#00113:01") && !filtered.Contains("#00111:01") && !filtered.Contains("#00112:01"),
+            "중첩 분기 필터링 결과가 예상과 다릅니다.");
+
+        // 닫히지 않은 #IF는 UnclosedBlocks와 Mismatches 모두에 잡혀야 한다.
+        BmsControlFlow.Apply(new[] { "#RANDOM 2", "#IF 1", "#00111:01" }, out var unclosedReport);
+        Assert.True(unclosedReport.UnclosedBlocks == 1 && unclosedReport.Mismatches == 1 && unclosedReport.UnpinnedBlocks == 1,
+            $"미종료 블록 보고 오류: unclosed={unclosedReport.UnclosedBlocks}, mismatch={unclosedReport.Mismatches}, unpinned={unclosedReport.UnpinnedBlocks}");
+    }
+
+    private static void ParseBmsFromText_CombinesThreeCharWavBpmStopAndMeasureLength()
+    {
+        // 0마디 0.5배(2박) @120 = 1.0초 → 1마디 시작에서 BPM001(240) + STOP001(192 @240 = 1.0초) → 2마디 시작(1.0 + 1.0(4박@240) + 1.0(STOP) = 3.0초)
+        string bms = """
+#BPM 120
+#WAV001 hit.wav
+#BPM001 240
+#STOP001 192
+#00002:0.5
+#00108:001
+#00109:001
+#00211:001
+""";
+        var result = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(result, "복합 3자리 차트 파싱 실패");
+        var note = result!.Notes.Single();
+        Assert.True(note.OriginalNoteValue == "001", $"3자리 원본 값 001 기대, 실제 {note.OriginalNoteValue}");
+        Assert.True(Math.Abs(note.Time - 3.0f) < 0.0001f, $"예상 3.0초, 실제 {note.Time}");
+    }
+
+    private static void ParseBmsFromText_PairsThreeBackToBackGatesInAnyOrder()
+    {
+        string bms = string.Join("\n",
+            "#BPM 120",
+            "#00411:05",
+            "#00311:04",
+            "#00312:05",
+            "#00212:04",
+            "#00211:05",
+            "#00111:04");
+        var result = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(result, "연속 3개 게이트 파싱 실패");
+        float[] lengths = result!.Notes.OrderBy(n => n.Time).Select(n => n.Length).ToArray();
+        Assert.True(lengths.Length == 3 && lengths.All(l => Math.Abs(l - 2f) < 0.0001f),
+            $"연속 3개 게이트 길이 2,2,2 기대, 실제 {string.Join(", ", lengths)}");
+        Assert.True(result.Statistics.MissingEndNotes.Count == 0 && result.Statistics.OrphanEndNotes.Count == 0,
+            "연속 3개 게이트에서 짝 누락이 발생했습니다.");
+    }
+
+    private static void ParseBmsFromText_HandlesMultipleHexBpmChangesInOneMeasure()
+    {
+        // 0마디 4박 @120 = 2.0초
+        // 1마디 0~2박 @120 = 1.0초, 1마디 2~4박 @240(0xF0) = 0.5초 -> 2마디 시작 = 3.5초
+        string bms = """
+#BPM 120
+#00103:78F0
+#00211:01
+""";
+        var result = BmsParser.ParseBmsFromText(bms);
+        Assert.NotNull(result, "한 마디 복수 16진 변속 파싱 실패");
+        Assert.True(Math.Abs(result!.Notes.Single().Time - 3.5f) < 0.0001f, $"예상 3.5초, 실제 {result.Notes.Single().Time}");
+    }
 }
