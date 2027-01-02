@@ -1,8 +1,8 @@
 # sxtg2 (AGENTS.md)
 
-Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.5 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.10.18`, 2027-01-02).
+Sixtar Gate STARTRAIL **레거시 Mono 빌드**(Unity `2020.3.9f1` x64, MelonLoader `0.7.5 (net6)`) 전용 커스텀 차트·스킨·오버레이 모드(`v1.10.19`, 2027-01-02).
 2026-11-06 IL2CPP 전환 이후 현행 후속 저장소는 **[magjangin/sxtg2-update](https://github.com/magjangin/sxtg2-update)**이며, 이 저장소의 대상 게임 경로는 스팀 라이브러리 밖 수동 사본 `H:\Sixtar Gate STARTRAIL custom mode`(원본 버전 미확인, `Mods\sxtg2.dll`)다.
-타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 33개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 87개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
+타깃 프레임워크: 모드 `sxtg2-mod\sxtg2.csproj` (`v4.7.2` 구형 csproj, C# 33개) / 테스트 `sxtg2.LogicTests` (`net8.0`, 95개) / 도구 `tools\CsOutlineGenerator` (`net10.0`).
 
 ## 상시 불변식 (Invariants)
 
@@ -23,6 +23,7 @@ dotnet run --project "sxtg2.LogicTests\sxtg2.LogicTests.csproj" --configuration 
 dotnet build "tools\CsOutlineGenerator\CsOutlineGenerator.csproj" -c Release
 
 # 게임을 켜서 시험 곡을 직접 치고 노트 시각 대조(약 2분, 소리·저장·서버 전송 없음, 끝나면 설정과 시험 곡을 되돌림)
+# v1.10.19: 풀코스 감사·리팩토링·단위 테스트(95개) 통과, 게임 실행 미실시(빌드+로직 테스트만 검증).
 # v1.10.18: 노트 183개, 시각 오차 최대 0.003ms, 놓친 노트 0개로 통과.
 # v1.10.17: 2027-01-01 게시 전 PASS(183노트, 최대 오차 0.003ms, 놓친 노트 0)
 # v1.10.11: 2026-12-30 MelonLoader 0.7.5에서 게시 전 PASS(183노트, 최대 오차 0.003ms). 플레이 동작은 v1.10.9와 같음(리팩토링)
@@ -42,6 +43,18 @@ python "tools\playtest\run.py" --dll "sxtg2-mod\bin\Release\sxtg2.dll"
 4. **핵심 훅·주입 파이프라인:** [hooks-and-pipeline.md](docs/hooks-and-pipeline.md)
 5. **실패 기록(Dead Ends):** [rationale-and-dead-ends.md §2](docs/rationale-and-dead-ends.md)
 6. **빌드·배포:** 아래 명령, 배포 경로 `H:\Sixtar Gate STARTRAIL custom mode\Mods\sxtg2.dll`, 릴리스 에셋은 `.dll` 개별 첨부 → [§4~5](docs/environment-and-architecture.md)
+
+## Do-Not-Touch (보호 구역 — 버그·파손 근거 없이 수정 금지)
+
+- `BmsControlFlow.cs`: 리듬게임 모드 8곳 공유 파일(namespace만 상이). 단독 수정 금지.
+- `LaneCoverHook.cs`: 판정선 계산("노트 그림 위치 − 남은 낙하 거리"), 매 프레임 재계산, `RectMask2D` 장착 전 루트 사각형 확대·피벗 보정.
+- `JudgmentBarFeature.cs`: `TryJudgeShortNote` Prefix `__state`로 `adjustSync` 차감 전 원래 `judgeTime` 전달(`FastSlowMeter.OnGetJudge` 전환 금지).
+- `JudgeAndScoreHooks.cs`: `AllPerfectJudgeHook`의 `FastSlowMeter` 제외 및 상속 `OnGetJudge` 중복 제거, `JudgeScoreMaxHook` Transpiler 상시 패치.
+- `CustomNoteSkinFeature.cs`: `userData.noteSkin`에 `"커스텀"` ID 잔류 금지(`Finalizer` + `SaveUserData` 안전장치).
+- `AudioHooks.cs`: `VideoPlayer.url`은 `Uri.AbsoluteUri` 대신 `Path.GetFullPath` 원본 경로 사용(Unity `2020.3.9f1` WMF), `BgaSyncMath.IsPastEnd` 사용, 요청 실패 시 `_isLoading` 즉시 해제.
+- `SaveCustomKeyConfig.IO.cs`: 씬 전환 콜백 예외 격리, 읽기 성공 후에만 `ResetToDefaults`, 파일 전체 재정리는 시작 시에만 수행.
+- `BmsParser.cs` / `BmsParser.Notes.cs` / `CustomChartInjector.cs`: `MoveSameTimeEndFirst`(열린 게이트가 있을 때만 이동), `#mmmcc:` 제한, `DefinitionTokenWidth`, `Length <= 0f` 홀드→일반 노트 변환, 최소 BPM `1` 클램프.
+- `LegacyTextDecoder.cs` (`MultiByteToWideChar` P/Invoke), `ModHelpers.cs` (`ThumbnailLoader.TrimCache`는 씬 진입 시에만 실행), `Main.cs` (`[assembly: HarmonyDontPatchAll]`, `2020.3.9f1` 가드).
 
 ## 문서 라우팅 테이블
 
