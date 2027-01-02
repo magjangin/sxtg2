@@ -99,6 +99,11 @@ namespace sxtg2.Features
         {
             if (_step == Step.Title && _scene.Contains("Title") && stayed > SettleSeconds)
             {
+                if (RG_SceneManager.Instance == null)
+                {
+                    Finish(false, "RG_SceneManager.Instance를 찾지 못함");
+                    return;
+                }
                 _step = Step.MusicSelect;
                 RG_SceneManager.Instance.MoveScene("MusicSelect");
             }
@@ -132,11 +137,23 @@ namespace sxtg2.Features
                 return;
             }
 
+            if (RG_SceneManager.Instance == null)
+            {
+                Finish(false, "RG_SceneManager.Instance를 찾지 못함");
+                return;
+            }
+
             _step = Step.Playing;
             _song = track.DisplayName;
             RG_SceneManager.Instance.MoveScene("Play", (scene, mode) =>
             {
-                var play = RG_SceneManager.Instance.GetManagerFromScene(scene).GetGameObject().GetComponent<ManagerPlay>();
+                var managerObj = RG_SceneManager.Instance?.GetManagerFromScene(scene)?.GetGameObject();
+                var play = managerObj != null ? managerObj.GetComponent<ManagerPlay>() : null;
+                if (play == null)
+                {
+                    Finish(false, "Play 씬에서 ManagerPlay를 찾지 못함");
+                    return;
+                }
                 play.playSceneMode = PlaySceneMode.Defualt;
                 play.debugMode = false;
                 play.Set(track, ELevels.Nova, EPlayStyle.STANDARD);
@@ -149,11 +166,22 @@ namespace sxtg2.Features
             var judge = play == null || !play.initialized ? null : play.judgeModule;
             var chart = judge == null ? null : _chart(judge);
             var cursor = judge == null ? null : _cursor(judge);
-            if (chart == null || cursor == null || cursor.Count < LaneCount)
+            if (chart == null || chart.laneData == null || chart.laneData.Count < LaneCount || cursor == null || cursor.Count < LaneCount)
                 return;
 
             if (_middle < 0f)
-                _middle = Enumerable.Range(0, LaneCount).Select(l => chart.laneData[l]).Where(l => l.Count > 0).Max(l => l[l.Count - 1].timing) / 2f;
+            {
+                float maxTiming = 0f;
+                for (int l = 0; l < LaneCount; l++)
+                {
+                    if (!chart.laneData.TryGetValue(l, out var laneNotes) || laneNotes == null || laneNotes.Count == 0)
+                        continue;
+                    float last = laneNotes[laneNotes.Count - 1].timing;
+                    if (last > maxTiming)
+                        maxTiming = last;
+                }
+                _middle = maxTiming / 2f;
+            }
             float now = play.CurTime;
             for (int lane = 0; lane < LaneCount; lane++)
             {
@@ -163,8 +191,7 @@ namespace sxtg2.Features
                     play.OnLaneKeyUp((LaneIndex)lane);
                 }
 
-                var notes = chart.laneData[lane];
-                if (cursor[lane] >= notes.Count)
+                if (!chart.laneData.TryGetValue(lane, out var notes) || notes == null || cursor[lane] >= notes.Count)
                     continue;
                 float at = notes[cursor[lane]].timing;
                 if (now < at + (at < _middle ? Lean : -Lean))

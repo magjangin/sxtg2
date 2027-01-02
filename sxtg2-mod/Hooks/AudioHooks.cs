@@ -9,106 +9,6 @@ using sxtg2.Helpers;
 
 namespace sxtg2.Hooks.Audio
 {
-    internal static class BgaFileResolver
-    {
-        public static string FindForAlbum(string albumFolder)
-        {
-            try
-            {
-                var albumFile = FindFirstMp4(albumFolder);
-                if (!string.IsNullOrEmpty(albumFile))
-                {
-                    MelonLogger.Msg($"[BGAPlayerHook] 앨범 폴더에서 BGA 파일 발견: {Path.GetFileName(albumFile)}");
-                    return albumFile;
-                }
-
-                return null;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[BGAPlayerHook] BGA 파일 검색 실패: {ex.Message}");
-                return null;
-            }
-        }
-
-        private static string FindFirstMp4(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
-            {
-                return null;
-            }
-
-            var files = SharedFile.ListSongFiles(folder, "*.mp4");
-            return files.Length > 0 ? files[0] : null;
-        }
-    }
-
-    internal static class BgmFileResolver
-    {
-        private static readonly string[] AudioPatterns = { "*.ogg", "*.mp3", "*.wav" };
-        private static readonly string[] AudioExtensions = { ".ogg", ".mp3", ".wav" };
-
-        public static string FindForAlbum(string albumFolder)
-        {
-            try
-            {
-                var albumFile = FindNamedAudioFile(albumFolder, "music")
-                    ?? FindFirstAudioFile(albumFolder);
-                if (!string.IsNullOrEmpty(albumFile))
-                {
-                    MelonLogger.Msg($"[BGMPlayerHook] 앨범 폴더에서 BGM 파일 발견: {Path.GetFileName(albumFile)}");
-                    return albumFile;
-                }
-
-                return null;
-            }
-            catch (Exception ex)
-            {
-                MelonLogger.Warning($"[BGMPlayerHook] BGM 파일 검색 실패: {ex.Message}");
-                return null;
-            }
-        }
-
-        public static string FindPreviewForAlbum(string albumFolder)
-        {
-            return FindNamedAudioFile(albumFolder, "demo")
-                ?? FindNamedAudioFile(albumFolder, "music")
-                ?? FindFirstAudioFile(albumFolder);
-        }
-
-        private static string FindNamedAudioFile(string folder, string baseName)
-        {
-            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
-                return null;
-
-            foreach (string extension in AudioExtensions)
-            {
-                string path = Path.Combine(folder, baseName + extension);
-                if (File.Exists(path))
-                    return path;
-            }
-
-            return null;
-        }
-
-        private static string FindFirstAudioFile(string folder)
-        {
-            if (string.IsNullOrEmpty(folder) || !Directory.Exists(folder))
-            {
-                return null;
-            }
-
-            foreach (var pattern in AudioPatterns)
-            {
-                var files = SharedFile.ListSongFiles(folder, pattern);
-                if (files.Length > 0)
-                    return files[0];
-            }
-
-            return null;
-        }
-    }
-
     public static class BGABGMSyncHook
     {
         private static float _lastSyncCheckTime = 0f;
@@ -190,7 +90,7 @@ namespace sxtg2.Hooks.Audio
             }
             else
             {
-                AdjustPlaybackSpeed(videoPlayer, timeDifference, absDifference);
+                AdjustPlaybackSpeed(videoPlayer, timeDifference);
             }
         }
 
@@ -205,31 +105,23 @@ namespace sxtg2.Hooks.Audio
                 ModLog.Verbose($"[BGABGMSyncHook] BGM 재생 감지 -> BGA 재생 재개 (시점: {expectedTime:F2}s)");
         }
 
-        private static void AdjustPlaybackSpeed(VideoPlayer videoPlayer, float timeDifference, float absDifference)
+        private static void AdjustPlaybackSpeed(VideoPlayer videoPlayer, float timeDifference)
         {
             if (!videoPlayer.canSetPlaybackSpeed)
                 return;
 
-            bool isAdjusting = Mathf.Abs(videoPlayer.playbackSpeed - 1.0f) > 0.001f;
-            float threshold = isAdjusting ? 0.01f : 0.05f;
+            float currentSpeed = videoPlayer.playbackSpeed;
+            if (!BgaSyncMath.ComputeTargetPlaybackSpeed(currentSpeed, timeDifference, out float targetSpeed))
+                return;
 
-            if (absDifference > threshold)
-            {
-                float adjustmentFactor = (absDifference > 0.1f) ? 0.05f : 0.02f;
-                float targetSpeed = (timeDifference > 0) ? (1.0f - adjustmentFactor) : (1.0f + adjustmentFactor);
+            videoPlayer.playbackSpeed = targetSpeed;
+            if (ModLog.Level != ModLogLevel.Verbose)
+                return;
 
-                if (Mathf.Abs(videoPlayer.playbackSpeed - targetSpeed) > 0.001f)
-                {
-                    videoPlayer.playbackSpeed = targetSpeed;
-                    if (ModLog.Level == ModLogLevel.Verbose)
-                        ModLog.Verbose($"[BGABGMSyncHook] 소프트 동기화: 속도 {targetSpeed:F3} (차이 {timeDifference:F4})");
-                }
-            }
-            else if (isAdjusting)
-            {
-                videoPlayer.playbackSpeed = 1.0f;
+            if (Mathf.Abs(targetSpeed - 1.0f) <= 0.001f)
                 ModLog.Verbose("[BGABGMSyncHook] 동기화 안정: 속도 1.0 복귀");
-            }
+            else
+                ModLog.Verbose($"[BGABGMSyncHook] 소프트 동기화: 속도 {targetSpeed:F3} (차이 {timeDifference:F4})");
         }
     }
 

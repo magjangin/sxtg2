@@ -285,4 +285,24 @@ internal static partial class Program
         Assert.True(!ConfigValueParser.IsPlaySceneName("LOADING_PLAY"), "LOADING 포함 씬은 제외되어야 합니다.");
         Assert.True(!ConfigValueParser.IsPlaySceneName(""), "빈 이름은 제외되어야 합니다.");
     }
+
+    private static void ColorParser_ParsesKeywordsAndCommaSeparatedValues()
+    {
+        bool okCyan = ColorParser.TryParseKeyword("cyan", out var cyan);
+        bool okCyanKr = ColorParser.TryParseKeyword("시안", out var cyanKr);
+        Assert.True(okCyan && okCyanKr, "시안 키워드 파싱 실패");
+        Assert.True(cyan.Equals(cyanKr), "영문/한글 시안 색상이 달라서는 안 됩니다.");
+        Assert.True(!ColorParser.TryParseKeyword(null, out _) && !ColorParser.TryParseKeyword("unknown", out _), "잘못된 키워드는 거부해야 합니다.");
+
+        Assert.True(ColorParser.TryParseCommaSeparated("255, 128, 0", out var orange), "0~255 RGB 파싱 실패");
+        Assert.True(Math.Abs(orange.R - 1f) < 1e-4f && Math.Abs(orange.G - 128f / 255f) < 1e-4f && orange.B == 0f && orange.A == 1f, "0~255 RGB 정규화 오류");
+
+        Assert.True(ColorParser.TryParseCommaSeparated("0.2, 0.5, 0.8, 0.9", out var normalized), "0~1 RGBA 파싱 실패");
+        Assert.True(Math.Abs(normalized.A - 0.9f) < 1e-4f, "0~1 알파 값 오류");
+
+        Assert.True(ColorParser.TryParseCommaSeparated("-10, 300, 0, 255", out var clamped), "범위 클램프 파싱 실패");
+        Assert.True(clamped.R == 0f && clamped.G == 1f && clamped.A == 1f, "0~1 클램프 오류");
+
+        Assert.True(!ColorParser.TryParseCommaSeparated("1,2", out _) && !ColorParser.TryParseCommaSeparated("1,2,3,4,5", out _), "잘못된 요소 개수는 거부해야 합니다.");
+    }
 }

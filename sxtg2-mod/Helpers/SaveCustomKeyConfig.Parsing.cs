@@ -126,85 +126,21 @@ namespace sxtg2.Helpers
 
             string s = ConfigValueParser.ToHalfWidth(val).ToLowerInvariant();
 
-            if (TryParseColorKeyword(s, out Color keywordColor))
-                return keywordColor;
+            if (ColorParser.TryParseKeyword(s, out ColorRgba keywordColor))
+                return ToUnityColor(keywordColor);
 
             string hexCandidate = s.StartsWith("#", StringComparison.Ordinal) ? s : "#" + s;
             if (ColorUtility.TryParseHtmlString(hexCandidate, out Color parsedColor))
                 return parsedColor;
 
-            if (TryParseCommaSeparatedColor(s, out Color rgbaColor))
-                return rgbaColor;
+            if (ColorParser.TryParseCommaSeparated(s, out ColorRgba rgbaColor))
+                return ToUnityColor(rgbaColor);
 
             MelonLogger.Warning($"[SaveCustomKey] {key} 색상 값을 읽지 못했습니다: \"{val}\" → 기본값 유지");
             return defaultColor;
         }
 
-        private static bool TryParseColorKeyword(string s, out Color color) => ColorKeywords.TryGetValue(s, out color);
-
-        private static readonly Dictionary<string, Color> ColorKeywords = BuildColorKeywords(
-            ("cyan 시안 청록 청록색 민트 민트색", new Color(0.15f, 0.75f, 0.85f, 0.85f)),
-            ("magenta pink 마젠타 분홍 분홍색 핑 핫핑크", new Color(1.0f, 0.25f, 0.5f, 0.9f)),
-            ("yellow 노랑 노란색 황색", new Color(1.0f, 0.85f, 0.20f, 0.9f)),
-            ("red 빨강 빨간색 적색", new Color(0.95f, 0.25f, 0.25f, 0.9f)),
-            ("blue 파랑 파란색 청색", new Color(0.20f, 0.50f, 0.85f, 0.9f)),
-            ("green 초록 초록색 녹색", new Color(0.25f, 0.85f, 0.35f, 0.9f)),
-            ("white 흰색 하양 백색", new Color(0.95f, 0.95f, 0.95f, 0.9f)),
-            ("black 검정 검은색 흑색", new Color(0.08f, 0.08f, 0.08f, 0.85f)),
-            ("orange 주황 주황색", new Color(1.0f, 0.55f, 0.15f, 0.9f)),
-            ("purple violet 보라 보라색 자색", new Color(0.65f, 0.35f, 0.85f, 0.9f)),
-            ("sky skyblue 하늘 하늘색", new Color(0.40f, 0.75f, 1.0f, 0.9f)));
-
-        private static Dictionary<string, Color> BuildColorKeywords(params (string Names, Color Color)[] rows)
-        {
-            var table = new Dictionary<string, Color>(StringComparer.Ordinal);
-            foreach (var (names, color) in rows)
-            {
-                foreach (string name in names.Split(' '))
-                    table.Add(name, color);
-            }
-            return table;
-        }
-
-        private static bool TryParseCommaSeparatedColor(string s, out Color color)
-        {
-            color = default;
-            var parts = s.Split(',');
-            if (parts.Length != 3 && parts.Length != 4)
-                return false;
-
-            if (!TryParseColorComponent(parts[0], out float r) ||
-                !TryParseColorComponent(parts[1], out float g) ||
-                !TryParseColorComponent(parts[2], out float b))
-            {
-                return false;
-            }
-
-            float a = 1f;
-            if (parts.Length == 4 && !TryParseColorComponent(parts[3], out a))
-                return false;
-
-            if (r > 1f || g > 1f || b > 1f || a > 1f)
-            {
-                r /= 255f;
-                g /= 255f;
-                b /= 255f;
-                if (a > 1f)
-                    a /= 255f;
-            }
-
-            color = new Color(
-                Mathf.Clamp01(r),
-                Mathf.Clamp01(g),
-                Mathf.Clamp01(b),
-                Mathf.Clamp01(a));
-            return true;
-        }
-
-        private static bool TryParseColorComponent(string raw, out float value)
-        {
-            return ConfigValueParser.TryParseNumber(raw, out value);
-        }
+        private static Color ToUnityColor(ColorRgba rgba) => new Color(rgba.R, rgba.G, rgba.B, rgba.A);
 
         public static bool ParseFlexibleBool(string val, bool defaultValue)
         {

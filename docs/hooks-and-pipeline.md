@@ -47,12 +47,12 @@
 3. `CheckBGMStart` Prefix가 BGM 로드가 끝날 때까지 시작을 보류, `OnUpdate`의 `BGABGMSyncHook`가 BGA를 BGM 시간에 맞춤(`isPrepared` 확인, 루프 영상은 길이로 나눈 나머지, 루프가 아닌 영상이 BGM보다 짧으면 끝난 뒤 그대로 둠 — `Helpers\BgaSyncMath.cs`)
 4. 결과 화면: `ResultSaveBlockHook`가 서버 전송·하이스코어 저장 차단, 마라톤이면 다음 곡으로
 
-## 5. 모드 소스 파일 (`sxtg2-mod/`, C# 34개)
+## 5. 모드 소스 파일 (`sxtg2-mod/`, C# 39개)
 
 - **진입점·패치 관리:** `Main\Main.cs`, `Main\SafePatcher.cs`
-- **훅:** `Hooks\GameplayHooks.cs`, `Hooks\AudioHooks.cs`, `Hooks\JudgeAndScoreHooks.cs`, `Hooks\NoteVisualHooks.cs`, `Hooks\LaneCoverHook.cs`, `Hooks\LaneCoverHook.Debug.cs`
-- **기능 모듈:** `Features\MusicSelectFeature.cs`, `Features\SmokeTest.cs`(`SmokeTest=1`일 때만 훅 4개를 직접 붙임), `Features\JudgmentBarFeature.cs`, `Features\JudgmentLabel.cs`, `Features\HudMotion.cs`, `Features\CustomMarathonFeature.cs`, `Features\CustomNoteSkinFeature.cs`, `Features\KeyViewerFeature.cs`
-- **헬퍼:** `Helpers\ModHelpers.cs`, `Helpers\BgaSyncMath.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\LaneCoverBand.cs`, `Helpers\SaveCustomKeyConfig.cs`, `Helpers\SaveCustomKeyConfig.IO.cs`, `Helpers\SaveCustomKeyConfig.Parsing.cs`
+- **훅:** `Hooks\GameplayHooks.cs`, `Hooks\AudioHooks.cs`, `Hooks\AudioFileResolvers.cs`, `Hooks\JudgeAndScoreHooks.cs`, `Hooks\NoteVisualHooks.cs`, `Hooks\LaneCoverHook.cs`, `Hooks\LaneCoverHook.Debug.cs`
+- **기능 모듈:** `Features\MusicSelectFeature.cs`, `Features\SmokeTest.cs`(`SmokeTest=1`일 때만 훅 4개를 직접 붙임), `Features\JudgmentBarFeature.cs`(`.Rendering`), `Features\JudgmentLabel.cs`, `Features\HudMotion.cs`, `Features\CustomMarathonFeature.cs`(`.Overlay`), `Features\CustomNoteSkinFeature.cs`, `Features\KeyViewerFeature.cs`
+- **헬퍼:** `Helpers\ModHelpers.cs`, `Helpers\BgaSyncMath.cs`, `Helpers\ColorParser.cs`, `Helpers\ConfigValueParser.cs`, `Helpers\CustomTrackRules.cs`, `Helpers\LaneCoverBand.cs`, `Helpers\SaveCustomKeyConfig.cs`, `Helpers\SaveCustomKeyConfig.IO.cs`, `Helpers\SaveCustomKeyConfig.Parsing.cs`
 - **로더:** `Loaders\BmsParser.cs`(`.Notes`·`.Timeline`·`.Timeline.Build`), `Loaders\BmsControlFlow.cs`, `Loaders\LegacyTextDecoder.cs`, `Loaders\TrackInfoParser.cs`, `Loaders\CustomNoteLoaders.cs`
 - **프로세서·모델·메타:** `Processors\CustomChartInjector.cs`, `Models\CustomTrackData.cs`, `Properties\AssemblyInfo.cs`
-- 로직 테스트(`sxtg2.LogicTests`)는 `BmsParser.cs`, `LaneCoverBand.cs`, `HudMotion.cs`, `JudgmentLabel.cs`, `ConfigValueParser.cs`, `BgaSyncMath.cs`를 그대로 링크해 검사한다.
+- 로직 테스트(`sxtg2.LogicTests`)는 `BmsParser.cs`, `BmsControlFlow.cs`, `LegacyTextDecoder.cs`, `TrackInfoParser.cs`, `LaneCoverBand.cs`, `HudMotion.cs`, `JudgmentLabel.cs`, `ConfigValueParser.cs`, `ColorParser.cs`, `CustomTrackRules.cs`, `BgaSyncMath.cs`를 그대로 링크해 검사한다.

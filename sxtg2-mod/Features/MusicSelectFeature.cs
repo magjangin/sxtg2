@@ -1,7 +1,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using System.Globalization;
 using System.IO;
 using System.Linq;
 using HarmonyLib;
@@ -88,10 +87,7 @@ namespace sxtg2.Features
 
         private static bool IsIgnoredAlbumDirectory(string path)
         {
-            string name = Path.GetFileName(path);
-            return string.IsNullOrEmpty(name) ||
-                   string.Equals(name, "__MACOSX", StringComparison.OrdinalIgnoreCase) ||
-                   name.StartsWith("._", StringComparison.Ordinal);
+            return CustomTrackRules.IsIgnoredAlbumDirectoryName(Path.GetFileName(path));
         }
 
         private static IEnumerable<string> EnumerateAlbumFolders(string hwaFolder)
@@ -134,63 +130,19 @@ namespace sxtg2.Features
 
             return new CustomTrackData(donor, albumFolder, bmsPath)
             {
-                ID = BuildStableCustomId(bmsPath),
+                ID = CustomTrackRules.BuildStableCustomId(bmsPath),
                 DisplayName = title,
                 AlphabetName = title,
                 Composer = composer,
                 ComposerEN = composer,
                 visibilityOnList = true,
                 BGAOffset = 0f,
-                Level = BuildLevelArray(trackInfo.Difficulties, donor.Level),
-                Level_LITE = BuildLevelArray(trackInfo.Difficulties, donor.Level_LITE),
+                Level = CustomTrackRules.BuildLevelArray(trackInfo.Difficulties, donor.Level),
+                Level_LITE = CustomTrackRules.BuildLevelArray(trackInfo.Difficulties, donor.Level_LITE),
                 artistInfoDic = donor.artistInfoDic != null
                     ? new Dictionary<string, string>(donor.artistInfoDic, donor.artistInfoDic.Comparer)
                     : new Dictionary<string, string>(StringComparer.Ordinal)
             };
-        }
-
-        private static string BuildStableCustomId(string path)
-        {
-            const ulong offsetBasis = 14695981039346656037UL;
-            const ulong prime = 1099511628211UL;
-            ulong hash = offsetBasis;
-
-            string albumName = Path.GetFileName(Path.GetDirectoryName(path) ?? string.Empty) ?? string.Empty;
-            string stablePath = albumName + "/" + Path.GetFileName(path);
-            foreach (char character in stablePath.ToUpperInvariant())
-            {
-                hash ^= character;
-                hash *= prime;
-            }
-
-            return $"CUSTOM_{hash:X16}";
-        }
-
-        private static string[] BuildLevelArray(List<int> difficulties, string[] fallback)
-        {
-            var levels = new string[4];
-            bool hasCustomLevels = difficulties != null && difficulties.Count > 0;
-
-            for (int i = 0; i < levels.Length; i++)
-            {
-                int value = hasCustomLevels
-                    ? difficulties[Math.Min(i, difficulties.Count - 1)]
-                    : TrackInfoParser.UnreadableLevel;
-                if (value >= 0)
-                {
-                    levels[i] = value.ToString("D2", CultureInfo.InvariantCulture);
-                }
-                else if (fallback != null && i < fallback.Length && !string.IsNullOrEmpty(fallback[i]))
-                {
-                    levels[i] = fallback[i];
-                }
-                else
-                {
-                    levels[i] = "00";
-                }
-            }
-
-            return levels;
         }
     }
 
@@ -254,37 +206,23 @@ namespace sxtg2.Features
 
             try
             {
-                if (__instance != null)
-                {
-                    StopCoroutine(__instance, ref ___previewCoroutine);
-                    StopCoroutine(__instance, ref ___previewStopperCoroutine);
-                }
-                if (___previewSource != null)
-                    ___previewSource.Stop();
-                if (___bgmSource != null)
-                    ___bgmSource.Stop();
-
-                string previewFile = BgmFileResolver.FindPreviewForAlbum(customTrack.AlbumFolder);
-                if (string.IsNullOrEmpty(previewFile))
-                {
-                    ReleaseLoadedPreviewClip(___previewSource);
-                    RestoreMenuBgm(___bgmSource);
-                    MelonLogger.Warning(
-                        $"[ManagerMusicSelectHook] 프리뷰 파일을 찾지 못했습니다: {customTrack.DisplayName}");
-                    return false;
-                }
-
-                if (__instance == null)
-                {
-                    RestoreMenuBgm(___bgmSource);
-                    return false;
-                }
-
-                ___previewCoroutine = __instance.StartCoroutine(LoadAndPlayPreview(
-                    ___previewSource,
+                StopCurrentPlayback(
+                    __instance,
                     ___bgmSource,
-                    previewFile,
-                    requestVersion));
+                    ___previewSource,
+                    ref ___previewCoroutine,
+                    ref ___previewStopperCoroutine);
+
+                if (!TryStartCustomPreview(
+                        __instance,
+                        customTrack,
+                        ___previewSource,
+                        ___bgmSource,
+                        requestVersion,
+                        ref ___previewCoroutine))
+                {
+                    RestoreMenuBgm(___bgmSource);
+                }
             }
             catch (Exception ex)
             {
@@ -293,6 +231,52 @@ namespace sxtg2.Features
             }
 
             return false;
+        }
+
+        private static void StopCurrentPlayback(
+            ManagerMusicSelect manager,
+            AudioSource bgmSource,
+            AudioSource previewSource,
+            ref Coroutine previewCoroutine,
+            ref Coroutine previewStopperCoroutine)
+        {
+            if (manager != null)
+            {
+                StopCoroutine(manager, ref previewCoroutine);
+                StopCoroutine(manager, ref previewStopperCoroutine);
+            }
+            if (previewSource != null)
+                previewSource.Stop();
+            if (bgmSource != null)
+                bgmSource.Stop();
+        }
+
+        private static bool TryStartCustomPreview(
+            ManagerMusicSelect manager,
+            CustomTrackData customTrack,
+            AudioSource previewSource,
+            AudioSource bgmSource,
+            int requestVersion,
+            ref Coroutine previewCoroutine)
+        {
+            string previewFile = BgmFileResolver.FindPreviewForAlbum(customTrack.AlbumFolder);
+            if (string.IsNullOrEmpty(previewFile))
+            {
+                ReleaseLoadedPreviewClip(previewSource);
+                MelonLogger.Warning(
+                    $"[ManagerMusicSelectHook] 프리뷰 파일을 찾지 못했습니다: {customTrack.DisplayName}");
+                return false;
+            }
+
+            if (manager == null)
+                return false;
+
+            previewCoroutine = manager.StartCoroutine(LoadAndPlayPreview(
+                previewSource,
+                bgmSource,
+                previewFile,
+                requestVersion));
+            return true;
         }
 
         private static void StopCoroutine(
@@ -312,43 +296,20 @@ namespace sxtg2.Features
             string filePath,
             int requestVersion)
         {
-            UnityWebRequest created = BGMPlayerHook.CreateAudioRequest(filePath, "[ManagerMusicSelectHook] 프리뷰");
-            if (created == null)
+            AudioClip clip = null;
+            yield return FetchPreviewClip(filePath, requestVersion, loaded => clip = loaded);
+
+            if (requestVersion != _previewRequestVersion)
             {
-                // 요청을 못 만들면 PlayPreviewPrefix가 이미 멈춘 메뉴 BGM이 무음으로 남으므로 되살린다.
-                RestoreMenuBgm(bgmSource);
+                if (clip != null)
+                    UnityEngine.Object.Destroy(clip);
                 yield break;
             }
 
-            AudioClip clip;
-            _activePreviewRequest = created;
-            try
+            if (clip == null)
             {
-                yield return created.SendWebRequest();
-
-                if (requestVersion != _previewRequestVersion)
-                    yield break;
-
-                if (created.result != UnityWebRequest.Result.Success)
-                {
-                    MelonLogger.Warning(
-                        $"[ManagerMusicSelectHook] 프리뷰 로드 실패: {created.error}");
-                    RestoreMenuBgm(bgmSource);
-                    yield break;
-                }
-
-                clip = DownloadHandlerAudioClip.GetContent(created);
-                if (clip == null)
-                {
-                    RestoreMenuBgm(bgmSource);
-                    yield break;
-                }
-            }
-            finally
-            {
-                if (ReferenceEquals(_activePreviewRequest, created))
-                    _activePreviewRequest = null;
-                BGMPlayerHook.DisposeQuietly(created);
+                RestoreMenuBgm(bgmSource);
+                yield break;
             }
 
             if (previewSource == null || previewSource.gameObject == null)
@@ -359,16 +320,57 @@ namespace sxtg2.Features
             }
 
             PlayPreviewClip(previewSource, clip, filePath);
+            yield return WaitAndStopPreview(previewSource, bgmSource, clip.length, requestVersion);
+        }
 
-            if (clip.length > 0f && !float.IsNaN(clip.length) && !float.IsInfinity(clip.length))
-                yield return new WaitForSeconds(clip.length);
+        private static IEnumerator FetchPreviewClip(
+            string filePath,
+            int requestVersion,
+            Action<AudioClip> onLoaded)
+        {
+            UnityWebRequest created = BGMPlayerHook.CreateAudioRequest(filePath, "[ManagerMusicSelectHook] 프리뷰");
+            if (created == null)
+                yield break;
 
-            if (requestVersion == _previewRequestVersion)
+            _activePreviewRequest = created;
+            try
             {
-                if (previewSource != null && previewSource.gameObject != null)
-                    previewSource.Stop();
-                RestoreMenuBgm(bgmSource);
+                yield return created.SendWebRequest();
+
+                if (requestVersion != _previewRequestVersion)
+                    yield break;
+
+                if (created.result != UnityWebRequest.Result.Success)
+                {
+                    MelonLogger.Warning($"[ManagerMusicSelectHook] 프리뷰 로드 실패: {created.error}");
+                    yield break;
+                }
+
+                onLoaded(DownloadHandlerAudioClip.GetContent(created));
             }
+            finally
+            {
+                if (ReferenceEquals(_activePreviewRequest, created))
+                    _activePreviewRequest = null;
+                BGMPlayerHook.DisposeQuietly(created);
+            }
+        }
+
+        private static IEnumerator WaitAndStopPreview(
+            AudioSource previewSource,
+            AudioSource bgmSource,
+            float clipLength,
+            int requestVersion)
+        {
+            if (clipLength > 0f && !float.IsNaN(clipLength) && !float.IsInfinity(clipLength))
+                yield return new WaitForSeconds(clipLength);
+
+            if (requestVersion != _previewRequestVersion)
+                yield break;
+
+            if (previewSource != null && previewSource.gameObject != null)
+                previewSource.Stop();
+            RestoreMenuBgm(bgmSource);
         }
 
         private static void PlayPreviewClip(AudioSource previewSource, AudioClip clip, string filePath)

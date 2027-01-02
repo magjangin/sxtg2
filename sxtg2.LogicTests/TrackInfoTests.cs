@@ -232,4 +232,26 @@ internal static partial class Program
         var empty = ReadInfo("", "   ", "# comment", "// comment");
         Assert.True(empty.Title == "" && empty.Artist == "" && empty.Difficulties.Count == 0, "주석/빈 파일은 빈 TrackInfo여야 합니다.");
     }
+
+    private static void CustomTrackRules_BuildsStableIdsAndLevelsCrossPlatform()
+    {
+        string winId = CustomTrackRules.BuildStableCustomId(@"H:\hwa\AlbumA\song.bms");
+        string unixId = CustomTrackRules.BuildStableCustomId("/mnt/hwa/albuma/SONG.BMS");
+        Assert.True(winId == unixId && winId.StartsWith("CUSTOM_", StringComparison.Ordinal) && winId.Length == 23,
+            $"OS/대소문자별 커스텀 ID 불일치: '{winId}' vs '{unixId}'");
+
+        Assert.True(CustomTrackRules.BuildStableCustomId(null) == CustomTrackRules.BuildStableCustomId(string.Empty),
+            "빈 경로 ID가 일치하지 않습니다.");
+
+        Assert.True(CustomTrackRules.IsIgnoredAlbumDirectoryName("__MACOSX"), "__MACOSX는 무시해야 합니다.");
+        Assert.True(CustomTrackRules.IsIgnoredAlbumDirectoryName("._Album"), "._ 접두 폴더는 무시해야 합니다.");
+        Assert.True(CustomTrackRules.IsIgnoredAlbumDirectoryName(string.Empty), "빈 이름은 무시해야 합니다.");
+        Assert.True(!CustomTrackRules.IsIgnoredAlbumDirectoryName("MyAlbum"), "일반 앨범 폴더는 허용해야 합니다.");
+
+        string[] filled = CustomTrackRules.BuildLevelArray(new[] { 3, -1, 12 }, new[] { "01", "05", "09", "15" });
+        Assert.True(string.Join(",", filled) == "03,05,12,12", $"난이도 배열 조합 오류: {string.Join(",", filled)}");
+
+        string[] fallbackOnly = CustomTrackRules.BuildLevelArray(null, new[] { "02", null });
+        Assert.True(string.Join(",", fallbackOnly) == "02,00,00,00", $"폴백 난이도 배열 오류: {string.Join(",", fallbackOnly)}");
+    }
 }
