@@ -9,8 +9,7 @@ namespace sxtg2.Hooks
     public static partial class LaneCoverHook
     {
         private static void RecordDebug(Canvas canvas, Vector3 judgeWorld, RectTransform space, RectTransform shortNote,
-            Vector3 nearWorld, Vector3 farWorld, Vector3 nearFadeWorld, Vector3 farFadeWorld,
-            bool hasNear, bool hasFar, bool hasNearFade, bool hasFarFade)
+            in CoverEdge near, in CoverEdge far)
         {
             if (!SaveCustomKeyConfig.LaneCoverDebug)
                 return;
@@ -20,14 +19,14 @@ namespace sxtg2.Hooks
             _debugCanvas = canvas;
             _debugJudge = judgeWorld;
             _debugAnchorJudge = space.TransformPoint(new Vector3(0f, anchorY, 0f));
-            _debugNear = nearWorld;
-            _debugFar = farWorld;
-            _debugNearFade = nearFadeWorld;
-            _debugFarFade = farFadeWorld;
-            _debugHasNear = hasNear;
-            _debugHasFar = hasFar;
-            _debugHasNearFade = hasNearFade;
-            _debugHasFarFade = hasFarFade;
+            _debugNear = near.World;
+            _debugFar = far.World;
+            _debugNearFade = near.FadeWorld;
+            _debugFarFade = far.FadeWorld;
+            _debugHasNear = near.Present;
+            _debugHasFar = far.Present;
+            _debugHasNearFade = near.Present && near.Fades;
+            _debugHasFarFade = far.Present && far.Fades;
             _hasDebug = true;
         }
 
@@ -77,18 +76,18 @@ namespace sxtg2.Hooks
         }
 
         // 처음 적용할 때와, 판정선이 눈에 띄게 움직였을 때만 남긴다(씬마다 움직임 로그는 4줄까지). 좌표는 화면 위에서부터의 픽셀.
-        private static void LogJudgeLine(Camera cam, float judgeScreenY, LaneCoverBand cover, Vector3 nearWorld, Vector3 farWorld,
-            Vector3 nearFadeWorld, Vector3 farFadeWorld, RectTransform shortNote)
+        private static void LogJudgeLine(Camera cam, float judgeScreenY, LaneCoverBand cover,
+            in CoverEdge near, in CoverEdge far, RectTransform shortNote)
         {
             if (!float.IsNaN(_loggedJudgeY) && (Mathf.Abs(judgeScreenY - _loggedJudgeY) < 20f || _moveLogCount >= 4))
                 return;
 
             float ScreenTopY(Vector3 world) => Screen.height - RectTransformUtility.WorldToScreenPoint(cam, world).y;
-            string band = $"아래 경계 y {ScreenTopY(nearWorld):0}, 위 경계 y {ScreenTopY(farWorld):0}";
+            string band = $"아래 경계 y {ScreenTopY(near.World):0}, 위 경계 y {ScreenTopY(far.World):0}";
             if (cover.NearFades)
-                band += $", 페이드 아웃 시작 y {ScreenTopY(nearFadeWorld):0}";
+                band += $", 페이드 아웃 시작 y {ScreenTopY(near.FadeWorld):0}";
             if (cover.FarFades)
-                band += $", 페이드 인 끝 y {ScreenTopY(farFadeWorld):0}";
+                band += $", 페이드 인 끝 y {ScreenTopY(far.FadeWorld):0}";
             if (float.IsNaN(_loggedJudgeY))
             {
                 ModLog.Msg($"[LaneCover] 서든 {SaveCustomKeyConfig.SuddenPercent:0.#}% / 히든 {SaveCustomKeyConfig.HiddenPercent:0.#}% / " +

@@ -53,6 +53,17 @@ internal static partial class Program
         Assert.True(longStart.Length > 0f, "3글자 Long 노트 길이가 계산되지 않았습니다.");
     }
 
+    private static void ParseBmsFromText_ReadsHeadersSeparatedByFullWidthBlanks()
+    {
+        foreach (char blank in new[] { '\u3000', '\u00A0', '\t' })
+        {
+            var result = BmsParser.ParseBmsFromText($"#BPM{blank}160\n#BPM01{blank}240\n#00108:01\n#00211:01000100\n");
+            Assert.True(result!.BaseBpm == 160f, $"U+{(int)blank:X4}: 예상 BPM 160, 실제 {result.BaseBpm}");
+            Assert.True(result.Notes.Select(n => Math.Round(n.Time, 3)).SequenceEqual(new[] { 2.5, 3.0 }),
+                $"U+{(int)blank:X4}: 예상 2.5·3.0초, 실제 {string.Join(", ", result.Notes.Select(n => n.Time))}");
+        }
+    }
+
     private static void ParseBmsFromText_UsesBpmRegardlessOfHeaderOrder()
     {
         string bms = """

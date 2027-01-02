@@ -213,7 +213,7 @@ namespace sxtg2.Loaders
             /// <summary>"#BPM01 값"처럼 지시어 바로 뒤에 키가 붙은 줄인가.</summary>
             private static bool HasDefinitionKey(string line, string directive)
                 => line.Length > directive.Length + 2 && line.StartsWith(directive, StringComparison.OrdinalIgnoreCase) &&
-                   line[directive.Length] != ' ' && line[directive.Length] != '\t';
+                   !char.IsWhiteSpace(line[directive.Length]);
 
             private static bool TryParsePositive(string text, out double value)
                 => double.TryParse(text.Trim(), NumberStyles.Float, CultureInfo.InvariantCulture, out value) &&

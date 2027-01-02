@@ -82,8 +82,9 @@ namespace sxtg2.Loaders
         private static readonly Dictionary<string, (long Ticks, long Length, ParseResult Result)> FileCache =
             new Dictionary<string, (long, long, ParseResult)>(StringComparer.OrdinalIgnoreCase);
 
-        private static readonly char[] WhitespaceSeparators = { ' ', '\t' };
-        private static readonly char[] WavKeySeparators = { ' ', '\t', ':' };
+        // 전각 공백(일본어·한국어 입력)과 줄바꿈 없는 공백(웹에서 복사)도 이름과 값 사이의 빈칸이다
+        private static readonly char[] WhitespaceSeparators = { ' ', '\t', '\u3000', '\u00A0' };
+        private static readonly char[] WavKeySeparators = { ' ', '\t', '\u3000', '\u00A0', ':' };
 
         private const int MaxCacheEntries = 64;
         private const int DefaultNoteValueWidth = 2;
